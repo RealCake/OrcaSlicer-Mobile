@@ -1,5 +1,4 @@
 #if 1
-#define compress mcut_compress
 /* WARNING: these are NOT the original Shewchuk's predicates,
  * but rather a modified version used in Cinolib (https://github.com/mlivesu/cinolib)
  *
@@ -1421,42 +1420,42 @@ REAL *h;
 /*                                                                           */
 /*****************************************************************************/
 
-int compress(elen, e, h)                         /* e and h may be the same. */
-int elen;
-REAL *e;
-REAL *h;
-{
-  REAL Q, q;
-  INEXACT REAL Qnew;
-  int eindex, hindex;
-  INEXACT REAL bvirt;
-  REAL enow, hnow;
-  int top, bottom;
-
-  bottom = elen - 1;
-  Q = e[bottom];
-  for (eindex = elen - 2; eindex >= 0; eindex--) {
-    enow = e[eindex];
-    Fast_Two_Sum(Q, enow, Qnew, q);
-    if (q != 0) {
-      h[bottom--] = Qnew;
-      Q = q;
-    } else {
-      Q = Qnew;
-    }
-  }
-  top = 0;
-  for (hindex = bottom + 1; hindex < elen; hindex++) {
-    hnow = h[hindex];
-    Fast_Two_Sum(hnow, Q, Qnew, q);
-    if (q != 0) {
-      h[top++] = q;
-    }
-    Q = Qnew;
-  }
-  h[top] = Q;
-  return top + 1;
-}
+//int compress(elen, e, h)                         /* e and h may be the same. */
+//int elen;
+//REAL *e;
+//REAL *h;
+//{
+//  REAL Q, q;
+//  INEXACT REAL Qnew;
+//  int eindex, hindex;
+//  INEXACT REAL bvirt;
+//  REAL enow, hnow;
+//  int top, bottom;
+//
+//  bottom = elen - 1;
+//  Q = e[bottom];
+//  for (eindex = elen - 2; eindex >= 0; eindex--) {
+//    enow = e[eindex];
+//    Fast_Two_Sum(Q, enow, Qnew, q);
+//    if (q != 0) {
+//      h[bottom--] = Qnew;
+//      Q = q;
+//    } else {
+//      Q = Qnew;
+//    }
+//  }
+//  top = 0;
+//  for (hindex = bottom + 1; hindex < elen; hindex++) {
+//    hnow = h[hindex];
+//    Fast_Two_Sum(hnow, Q, Qnew, q);
+//    if (q != 0) {
+//      h[top++] = q;
+//    }
+//    Q = Qnew;
+//  }
+//  h[top] = Q;
+//  return top + 1;
+//}
 
 /*****************************************************************************/
 /*                                                                           */
@@ -2771,7 +2770,7 @@ REAL permanent;
   REAL cxtaa[8], cxtbb[8], cytaa[8], cytbb[8];
   int cxtaalen, cxtbblen, cytaalen, cytbblen;
   REAL axtbc[8], aytbc[8], bxtca[8], bytca[8], cxtab[8], cytab[8];
-  int axtbclen=0, aytbclen=0, bxtcalen, bytcalen=0, cxtablen, cytablen=0;
+  int axtbclen = 0, aytbclen = 0, bxtcalen = 0, bytcalen = 0, cxtablen = 0, cytablen = 0;
   REAL axtbct[16], aytbct[16], bxtcat[16], bytcat[16], cxtabt[16], cytabt[16];
   int axtbctlen, aytbctlen, bxtcatlen, bytcatlen, cxtabtlen, cytabtlen;
   REAL axtbctt[8], aytbctt[8], bxtcatt[8];
@@ -5687,42 +5686,42 @@ REAL* h;
 /*                                                                           */
 /*****************************************************************************/
 
-int compress(elen, e, h) /* e and h may be the same. */
-    int elen;
-REAL* e;
-REAL* h;
-{
-    REAL Q, q;
-    INEXACT REAL Qnew;
-    int eindex, hindex;
-    INEXACT REAL bvirt;
-    REAL enow, hnow;
-    int top, bottom;
-
-    bottom = elen - 1;
-    Q = e[bottom];
-    for (eindex = elen - 2; eindex >= 0; eindex--) {
-        enow = e[eindex];
-        Fast_Two_Sum(Q, enow, Qnew, q);
-        if (q != 0) {
-            h[bottom--] = Qnew;
-            Q = q;
-        } else {
-            Q = Qnew;
-        }
-    }
-    top = 0;
-    for (hindex = bottom + 1; hindex < elen; hindex++) {
-        hnow = h[hindex];
-        Fast_Two_Sum(hnow, Q, Qnew, q);
-        if (q != 0) {
-            h[top++] = q;
-        }
-        Q = Qnew;
-    }
-    h[top] = Q;
-    return top + 1;
-}
+//int compress(elen, e, h) /* e and h may be the same. */
+//    int elen;
+//REAL* e;
+//REAL* h;
+//{
+//    REAL Q, q;
+//    INEXACT REAL Qnew;
+//    int eindex, hindex;
+//    INEXACT REAL bvirt;
+//    REAL enow, hnow;
+//    int top, bottom;
+//
+//    bottom = elen - 1;
+//    Q = e[bottom];
+//    for (eindex = elen - 2; eindex >= 0; eindex--) {
+//        enow = e[eindex];
+//        Fast_Two_Sum(Q, enow, Qnew, q);
+//        if (q != 0) {
+//            h[bottom--] = Qnew;
+//            Q = q;
+//        } else {
+//            Q = Qnew;
+//        }
+//    }
+//    top = 0;
+//    for (hindex = bottom + 1; hindex < elen; hindex++) {
+//        hnow = h[hindex];
+//        Fast_Two_Sum(hnow, Q, Qnew, q);
+//        if (q != 0) {
+//            h[top++] = q;
+//        }
+//        Q = Qnew;
+//    }
+//    h[top] = Q;
+//    return top + 1;
+//}
 
 /*****************************************************************************/
 /*                                                                           */

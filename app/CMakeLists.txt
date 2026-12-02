@@ -493,7 +493,6 @@ add_library(slic3r
         src/main/jni/expat/xmlrole.c
         src/main/jni/expat/xmltok.c
 
-        src/main/jni/nanosvg/nanosvg.c
 
         src/main/jni/miniz/miniz.c
 
@@ -1289,6 +1288,8 @@ add_library(slic3r
         src/main/jni/slicebeam/GLModel.cpp
         src/main/jni/slicebeam/GLShader.cpp
         src/main/jni/slicebeam/android_dep_shims.cpp
+        src/main/jni/nanosvg/nanosvg.c
+        src/main/jni/nanosvg/nanosvgrast.c
 
 #        $<TARGET_OBJECTS:simd>
 )

@@ -1,50 +1,3 @@
-/***************************************************************************
- *  This file is part of the MCUT project, which is comprised of a library 
- *  for surface mesh cutting, example programs and test programs.
- * 
- *  Copyright (C) 2024 CutDigital Enterprise Ltd
- *  
- *  MCUT is dual-licensed software that is available under an Open Source 
- *  license as well as a commercial license. The Open Source license is the 
- *  GNU Lesser General Public License v3+ (LGPL). The commercial license 
- *  option is for users that wish to use MCUT in their products for commercial 
- *  purposes but do not wish to release their software under the LGPL. 
- *  Email <contact@cut-digital.com> for further information.
- *
- *  You may not use this file except in compliance with the License. A copy of 
- *  the Open Source license can be obtained from
- *
- *      https://www.gnu.org/licenses/lgpl-3.0.en.html.
- *
- *  For your convenience, a copy of this License has been included in this
- *  repository.
- *
- *  MCUT is distributed in the hope that it will be useful, but THE SOFTWARE IS 
- *  PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
- *  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR 
- *  A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
- *  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, 
- *  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF 
- *  OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- *
- * Author(s):
- *
- *    Floyd M. Chitalu    CutDigital Enterprise Ltd.
- *
- **************************************************************************/
-
-#include <algorithm>
-#include <array>
-#include <fstream>
-#include <stack>
-
-#include <memory>
-
-#include <numeric> // iota
-#include <stdio.h>
-#include <string.h>
-#include <unordered_map>
-
 #include "mcut/internal/frontend.h"
 #include "mcut/internal/preproc.h"
 
@@ -52,7 +5,16 @@
 #include "mcut/internal/math.h"
 #include "mcut/internal/utils.h"
 
+#include <algorithm>
+#include <array>
+#include <fstream>
 
+#include <memory>
+
+#include <numeric> // iota
+#include <stdio.h>
+#include <string.h>
+#include <unordered_map>
 
 #include "mcut/internal/cdt/cdt.h"
 #include "mcut/internal/timer.h"
@@ -62,18 +24,6 @@ thread_local std::stack<std::unique_ptr<mini_timer>> g_thrd_loc_timerstack;
 #endif
 
 thread_local std::string per_thread_api_log_str;
-
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-#if 1
-thread_local PoolAllocator<uint32_t> expansionObject::mempool =
-	PoolAllocator<uint8_t>(); //MultiPool(2048, 64);
-thread_local PoolAllocator<uint32_t> nfgMemoryPool = PoolAllocator<uint8_t>();
-#else
-thread_local MultiPool expansionObject::mempool = MultiPool(2048, 64); //MultiPool(2048, 64);
-thread_local MultiPool nfgMemoryPool;
-#endif
-#endif
-
 
 threadsafe_list<std::shared_ptr<context_t>> g_contexts = {};
 threadsafe_list<std::shared_ptr<event_t>> g_events = {};
@@ -91,10 +41,6 @@ void create_context_impl(McContext* pOutContext, McFlags flags, uint32_t helperT
     std::call_once(g_objects_counter_init_flag, []() { g_objects_counter.store(0xDECAF); /*any non-ero value*/ });
 
     const McContext handle = reinterpret_cast<McContext>(g_objects_counter.fetch_add(1, std::memory_order_relaxed));
-    
-    // Here we actually create the context object (as shared ptr) and stored in a global 
-    // variable g_contexts. Note that g_contexts can be accessed by multiple threads 
-    // simultaneously.
     g_contexts.push_front(std::shared_ptr<context_t>(
         new context_t(handle, flags
 #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
@@ -204,7 +150,6 @@ inline int trailing_zeroes(uint32_t v)
 #if __linux__
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstrict-aliasing"
-#pragma GCC diagnostic ignored "-Wuninitialized"
 #endif
 
     r = (*(uint32_t*)&f >> 23) - 0x7f;
@@ -357,17 +302,6 @@ void get_info_impl(
             memcpy(pMem, reinterpret_cast<const McConnectedComponentFaceWindingOrder*>(&wo), sizeof(McConnectedComponentFaceWindingOrder));
         }
     } break;
-    case MC_CONTEXT_DISPATCH_INTERSECTION_TYPE:
-    {
-        if (pMem == nullptr) {
-            *pNumBytes = sizeof(McDispatchIntersectionType);
-        }
-        else {
-            const McDispatchIntersectionType dit = context_ptr->get_most_recent_dispatch_intersection_type();
-            memcpy(pMem, reinterpret_cast<const McDispatchIntersectionType*>(&dit), sizeof(McDispatchIntersectionType));
-        }
-    }
-    break;
 
     default:
         throw std::invalid_argument("unknown info parameter");
@@ -624,12 +558,7 @@ void wait_for_events_impl(
         } else {
             if (event_ptr->m_future.valid()) {
 
-                /*while(event_ptr->m_command_exec_status != McEventCommandExecStatus::MC_COMPLETE)
-					std::this_thread::yield();*/
-
-                // block until event task is finished
-				event_ptr->m_future.wait();
-
+                event_ptr->m_future.wait(); // block until event task is finished
 
                 runtimeStatusFromAllPrecedingEvents = (McResult)event_ptr->m_runtime_exec_status.load();
                 if (runtimeStatusFromAllPrecedingEvents != McResult::MC_NO_ERROR) {
@@ -733,30 +662,29 @@ void generate_supertriangle_from_mesh_vertices(
     // size (number of bytes) of input floating point type
     const std::size_t flt_size = (have_double ? sizeof(double) : sizeof(float));
     // normalized input normal vector
-	const vec3_<double> n =
-		normalize(vec3_<double>(pNormalVector[0], pNormalVector[1], pNormalVector[2]));
+    const vec3 n = normalize(vec3(pNormalVector[0], pNormalVector[1], pNormalVector[2]));
 
     // minimum projection of mesh vertices along the normal vector
-	double proj_min = 1e10;
+    double proj_min = 1e10;
     // maximum projection of mesh vertices along the normal vector
-	double proj_max = -proj_min;
+    double proj_max = -proj_min;
 
     // mesh bbox extents
-	vec3_<double> bbox_min(1e10);
-	vec3_<double> bbox_max(-1e10);
+    vec3 bbox_min(1e10);
+    vec3 bbox_max(-1e10);
 
-    vec3_<double> mean(0.0);
+    vec3 mean(0.0);
 
     // mesh-vertex with the most-minimum projection onto the normal vector
-	vec3_<double> most_min_vertex_pos;
+    vec3 most_min_vertex_pos;
     // mesh-vertex with the most-maximum projection onto the normal vector
-	vec3_<double> most_max_vertex_pos;
+    vec3 most_max_vertex_pos;
 
     for (uint32_t i = 0; i < numMeshVertices; ++i) { // for each vertex
 
         // input (raw) pointer in bytes
         const McChar* vptr = ((McChar*)pMeshVertices) + (i * flt_size * 3);
-		vec3_<double> coords; // coordinates of current vertex
+        vec3 coords; // coordinates of current vertex
 
         for (uint32_t j = 0; j < 3; ++j) { // for each component
 
@@ -776,8 +704,8 @@ void generate_supertriangle_from_mesh_vertices(
 
             coords[j] = coord;
         }
-        mean = mean + coords;
-		const double dot = dot_product(n, coords);
+        mean = mean+coords;
+        const double dot = dot_product(n, coords);
 
         if (dot < proj_min) {
             most_min_vertex_pos = coords;
@@ -789,58 +717,52 @@ void generate_supertriangle_from_mesh_vertices(
             proj_max = dot;
         }
     }
-    mean = mean / numMeshVertices;
+    mean = mean/numMeshVertices;
     // length of bounding box diagonal
-	const double bbox_diag = length(bbox_max - bbox_min);
+    const double bbox_diag = length(bbox_max - bbox_min);
     // length from vertex with most-minimum projection to vertex with most-maximum projection
-	const double max_span = length(most_max_vertex_pos - most_min_vertex_pos);
+    const double max_span = length(most_max_vertex_pos - most_min_vertex_pos);
     // parameter indicating distance along the span from vertex with most-minimum projection to vertex with most-maximum projection
-	const double alpha = clamp(sectionOffset, eps, 1.0 - eps);
+    const double alpha = clamp(sectionOffset, eps, 1.0 - eps);
     // actual distance along the span from vertex with most-minimum projection to vertex with most-maximum projection
-	const double shiftby = (alpha * max_span);
+    const double shiftby = (alpha * max_span);
 
-    const vec3_<double> centroid = most_min_vertex_pos + (n * shiftby);
+    const vec3 centroid = most_min_vertex_pos + (n * shiftby);
 
     // absolute value of the largest component of the normal vector
-	double max_normal_comp_val_abs = -1e10;
+    double max_normal_comp_val_abs = -1e10;
     // index of the largest component of the normal vector
     uint32_t max_normal_comp_idx = 0;
 
     for (uint32_t i = 0; i < 3; ++i) {
 
         const double comp = n[i];
-//#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-		//const double comp_abs = absolute_value(comp);
-//#else
-		const double comp_abs = std::abs(comp);
-//#endif
+        const double comp_abs = std::fabs(comp);
+
         if (comp_abs > max_normal_comp_val_abs) {
             max_normal_comp_idx = i;
             max_normal_comp_val_abs = comp_abs;
         }
     }
 
-    vec3_<double> w(0.0);
+    vec3 w(0.0);
     w[max_normal_comp_idx] = 1.0;
     if (w == n) {
         w[max_normal_comp_idx] = 0.0;
         w[(max_normal_comp_idx + 1) % 3] = 1.0;
     }
 
-    const vec3_<double> u = cross_product(n, w);
-	const vec3_<double> v = cross_product(n, u);
+    const vec3 u = cross_product(n, w);
+    const vec3 v = cross_product(n, u);
 
     const double mean_dot_n = dot_product(mean, n);
-	vec3_<double> mean_on_plane = mean - n * mean_dot_n;
+    vec3 mean_on_plane = mean - n*mean_dot_n;
 
-    vec3_<double> uv_pos = normalize((u + v));
-	vec3_<double> uv_neg = normalize((u - v));
-	vec3_<double> vertex0 = mean_on_plane + uv_pos * (bbox_diag * double(2.0));
-	vec3_<double> vertex1 = mean_on_plane + uv_neg * (bbox_diag * double(2.0));
-	vec3_<double> vertex2 =
-		mean_on_plane -
-				   (normalize(uv_pos + uv_neg) *
-						 (bbox_diag * double(2.0))); // supertriangle_origin + (u * bbox_diag * 4);
+    vec3 uv_pos = normalize( (u + v) );
+    vec3 uv_neg = normalize( (u - v) );
+    vec3 vertex0 = mean_on_plane + uv_pos * ( bbox_diag * 2);
+    vec3 vertex1 = mean_on_plane + uv_neg * ( bbox_diag * 2);
+    vec3 vertex2 = mean_on_plane - (normalize(uv_pos + uv_neg) * ( bbox_diag * 2));// supertriangle_origin + (u * bbox_diag * 4);
 
     supertriangle_vertices.resize(9 * flt_size);
 
@@ -848,10 +770,9 @@ void generate_supertriangle_from_mesh_vertices(
     for (uint32_t i = 0; i < 3; ++i) {
         void* dst = supertriangle_vertices.data() + (counter * flt_size);
         if (have_double) {
-			double tmp = vertex0[i];
-			memcpy(dst, &tmp, flt_size);
+            memcpy(dst, &vertex0[i], flt_size);
         } else {
-            float tmp = (float)vertex0[i];
+            float tmp = vertex0[i];
             memcpy(dst, &tmp, flt_size);
         }
         counter++;
@@ -861,14 +782,9 @@ void generate_supertriangle_from_mesh_vertices(
     for (uint32_t i = 0; i < 3; ++i) {
         void* dst = supertriangle_vertices.data() + (counter * flt_size);
         if (have_double) {
-
-			double tmp = (double)vertex1[i];
-
-			memcpy(dst, &tmp, flt_size);
+            memcpy(dst, &vertex1[i], flt_size);
         } else {
-
-            float tmp = (float)vertex1[i];
-
+            float tmp = vertex1[i];
             memcpy(dst, &tmp, flt_size);
         }
         counter++;
@@ -878,14 +794,9 @@ void generate_supertriangle_from_mesh_vertices(
     for (uint32_t i = 0; i < 3; ++i) {
         void* dst = supertriangle_vertices.data() + (counter * flt_size);
         if (have_double) {
-
-			double tmp = (double)vertex2[i];
-
-            memcpy(dst, &tmp, flt_size);
+            memcpy(dst, &vertex2[i], flt_size);
         } else {
-
-            float tmp = (float)vertex2[i];
-
+            float tmp = vertex2[i];
             memcpy(dst, &tmp, flt_size);
         }
         counter++;
@@ -1043,8 +954,7 @@ void triangulate_face(
     const uint32_t cc_face_vcount,
     const std::vector<vertex_descriptor_t>& cc_face_vertices,
     const hmesh_t& cc,
-    const fd_t cc_face_iter,
-    const double multiplier)
+    const fd_t cc_face_iter)
 {
     //
     // init vars (which we do not want to be re-inititalizing)
@@ -1055,10 +965,9 @@ void triangulate_face(
     // NOTE: the elements of this array might be reversed, which occurs
     // when the winding-order/orientation of "cc_face_iter" is flipped
     // due to projection (see call to project_to_2d())
-    std::vector<vec2_<double>> cc_face_vcoords2d; // resized by project_to_2d(...)
+    std::vector<vec2> cc_face_vcoords2d; // resized by project_to_2d(...)
                                          // edge of face, which are used by triangulator as "fixed edges" to
-	std::vector<vec2> cc_face_vcoords2d_;
-                                         // constrain the CDT
+    // constrain the CDT
     std::vector<cdt::edge_t> cc_face_edges;
 
     // used to check that all indices where used in the triangulation.
@@ -1093,56 +1002,26 @@ void triangulate_face(
 
     {
         vec3 cc_face_normal_vector;
-		scalar_t cc_face_plane_eq_dparam; //
+        double cc_face_plane_eq_dparam; //
         const int largest_component_of_normal = compute_polygon_plane_coefficients(
             cc_face_normal_vector,
             cc_face_plane_eq_dparam,
             cc_face_vcoords3d.data(),
-            (int)cc_face_vcount, multiplier);
+            (int)cc_face_vcount);
 
-        if(squared_length(cc_face_normal_vector) == scalar_t(0.0))
-		{
-			context_uptr->dbg_cb(MC_DEBUG_SOURCE_KERNEL,
-								 MC_DEBUG_TYPE_OTHER,
-								 0,
-								 MC_DEBUG_SEVERITY_HIGH,
-								 "face f" + std::to_string(cc_face_iter) +
-									 " has zero area (applying pseudo triangulation)");
-			auto v0 = cc_face_vertices[0];
-			for(int tv = 1; tv < cc_face_vertices.size()-1; ++tv)
-			{
-				cc_face_triangulation.push_back(0);
-				cc_face_triangulation.push_back(tv);
-				cc_face_triangulation.push_back((tv + 1) % cc_face_vertices.size());
-			}
-			return;
-		}
-
-        project_to_2d(cc_face_vcoords2d_, cc_face_vcoords3d, cc_face_normal_vector, largest_component_of_normal, multiplier);
-
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-		for(auto v2d_iter = 0; v2d_iter < cc_face_vcoords2d_.size(); ++v2d_iter)
-		{
-			auto& v = cc_face_vcoords2d_[v2d_iter];
-			auto deq_x = v[0].get_d(); // scalar_t::dequantize(v[0], multiplier);
-			auto deq_y = v[1].get_d(); // scalar_t::dequantize(v[1], multiplier);
-			cc_face_vcoords2d.push_back(vec2_<double>(deq_x, deq_y));
-		}
-#else
-		cc_face_vcoords2d = cc_face_vcoords2d_;
-#endif
+        project_to_2d(cc_face_vcoords2d, cc_face_vcoords3d, cc_face_normal_vector, largest_component_of_normal);
 
         //
         // determine the signed area to check if the 2D face polygon
         // is CW (negative) or CCW (positive)
         //
 
-        auto signed_area = 0.;
+        double signed_area = 0;
 
         for (uint32_t i = 0; i < cc_face_vcount - 2; ++i) {
-			auto cur = cc_face_vcoords2d[i];
-			auto nxt = cc_face_vcoords2d[(i + 1) % cc_face_vcount];
-			auto nxtnxt = cc_face_vcoords2d[(i + 2) % cc_face_vcount];
+            vec2 cur = cc_face_vcoords2d[i];
+            vec2 nxt = cc_face_vcoords2d[(i + 1) % cc_face_vcount];
+            vec2 nxtnxt = cc_face_vcoords2d[(i + 2) % cc_face_vcount];
             signed_area += orient2d(cur, nxt, nxtnxt);
         }
 
@@ -1309,12 +1188,11 @@ void triangulate_face(
     //
 
     // Find the duplicates (if any)
-	const cdt::duplicates_info_t duplicates_info_pre =
-		cdt::find_duplicates<double>(
+    const cdt::duplicates_info_t duplicates_info_pre = cdt::find_duplicates<double>(
         cc_face_vcoords2d.cbegin(),
         cc_face_vcoords2d.cend(),
-									 cdt::get_x_coord_vec2d<double>,
-									 cdt::get_y_coord_vec2d<double>);
+        cdt::get_x_coord_vec2d<double>,
+        cdt::get_y_coord_vec2d<double>);
 
     // number of duplicate vertices (if any)
     const uint32_t duplicate_vcount = (uint32_t)duplicates_info_pre.duplicates.size();
@@ -1345,14 +1223,14 @@ void triangulate_face(
             // the other duplicate vertex of pair
             const std::int32_t other_dvertex_id = (std::uint32_t)SAFE_ACCESS(duplicates_info_pre.mapping, perturbed_dvertex_id);
 
-            vec2_<double>& perturbed_dvertex_coords = SAFE_ACCESS(cc_face_vcoords2d, perturbed_dvertex_id); // will be modified by shifting/perturbation
-			const vec2_<double>& prev_vtx_coords = SAFE_ACCESS(cc_face_vcoords2d, prev_vtx_id);
-			const vec2_<double>& next_vtx_coords = SAFE_ACCESS(cc_face_vcoords2d, next_vtx_id);
+            vec2& perturbed_dvertex_coords = SAFE_ACCESS(cc_face_vcoords2d, perturbed_dvertex_id); // will be modified by shifting/perturbation
+            const vec2& prev_vtx_coords = SAFE_ACCESS(cc_face_vcoords2d, prev_vtx_id);
+            const vec2& next_vtx_coords = SAFE_ACCESS(cc_face_vcoords2d, next_vtx_id);
 
             // vector along incident edge, pointing from current to previous vertex (NOTE: clockwise dir, reverse)
-			const vec2_<double> to_prev = prev_vtx_coords - perturbed_dvertex_coords;
+            const vec2 to_prev = prev_vtx_coords - perturbed_dvertex_coords;
             // vector along incident edge, pointing from current to next vertex (NOTE: counter-clockwise dir, normal)
-			const vec2_<double> to_next = next_vtx_coords - perturbed_dvertex_coords;
+            const vec2 to_next = next_vtx_coords - perturbed_dvertex_coords;
 
             //
             // There is a rare case in which MCUT will produce a CC from complete (not partial)! cut where at least
@@ -1376,7 +1254,7 @@ void triangulate_face(
 
             if (have_adjacent_duplicates) {
                 // const bool same_as_prev = std::abs(idx_dist_to_prev)==1;
-				const vec2_<double>& shiftby = (same_as_prev) ? to_next : to_prev;
+                const vec2& shiftby = (same_as_prev) ? to_next : to_prev;
                 // if(same_as_prev)
                 //{
                 //     shiftby = to_next;
@@ -1391,12 +1269,11 @@ void triangulate_face(
                 // positive-value if three points are in CCW order (sign_t::ON_POSITIVE_SIDE)
                 // negative-value if three points are in CW order (sign_t::ON_NEGATIVE_SIDE)
                 // zero if collinear (sign_t::ON_ORIENTED_BOUNDARY)
-				const double orient2d_res =
-					orient2d(perturbed_dvertex_coords, next_vtx_coords, prev_vtx_coords);
+                const double orient2d_res = orient2d(perturbed_dvertex_coords, next_vtx_coords, prev_vtx_coords);
                 const sign_t orient2d_sgn = sign(orient2d_res);
 
                 const double to_prev_sqr_len = squared_length(to_prev);
-				const double to_next_sqr_len = squared_length(to_next);
+                const double to_next_sqr_len = squared_length(to_next);
 
                 //
                 // Now we must determine which side is the perturbation_vector must be
@@ -1417,13 +1294,13 @@ void triangulate_face(
                 // the location represented by perturbed_dvertex_coords) to cause a minute dent due to small
                 // loss of area.
                 // Normalization happens below
-				vec2_<double> perturbation_vector = ((to_prev + to_next) / 2.0) * flip;
+                vec2 perturbation_vector = ((to_prev + to_next) / 2.0) * flip;
 
                 // "orient2d()" is exact in the sense that it can depend on computations with numbers
                 // whose magnitude is lower than the threshold "orient2d_ccwerrboundA". It follows
                 // that this threshold is too "small" a number for us to be able to reliably compute
                 // stuff with the result of "orient2d()" that is near this threshold.
-				const double errbound = 1e-2;
+                const double errbound = 1e-2;
 
                 // We use "errbound", rather than "orient2d_res", to determine if the incident edges
                 // are parallel to give us sufficient room of numerical-precision to reliably compute
@@ -1433,13 +1310,8 @@ void triangulate_face(
                 // (within some threshold) to the edges being parallel, can induce unpredicatable
                 // numerical instabilities, where the mean-vector will be too close to the zero-vector
                 // and can complicate the task of perturbation.
-
-#if 0//MCUT_WITH_ARBITRARY_PRECISION_NUMBERS // I think this can be made exact (i.e. without "errbound")
-				const bool incident_edges_are_parallel =
-					absolute_value(orient2d_res) <= absolute_value(scalar_t::quantize(errbound, multiplier));
-#else
                 const bool incident_edges_are_parallel = std::fabs(orient2d_res) <= std::fabs(errbound);
-#endif
+
                 if (incident_edges_are_parallel) {
                     //
                     // pick the shortest of the two incident edges and compute the
@@ -1448,19 +1320,19 @@ void triangulate_face(
                     //
 
                     // flip sign so that the edge is in the CCW dir by pointing from "prev" to "cur"
-					vec2_<double> edge_vec(-to_prev.x(), -to_prev.y());
+                    vec2 edge_vec(-to_prev.x(), -to_prev.y());
 
                     if (to_prev_sqr_len > to_next_sqr_len) {
                         edge_vec = to_next; // pick shortest (NOTE: "to_next" is already in CCW dir)
                     }
 
                     // rotate the selected edge by 90 degrees
-					const vec2_<double> edge_vec_rotated90(-edge_vec.y(), edge_vec.x());
+                    const vec2 edge_vec_rotated90(-edge_vec.y(), edge_vec.x());
 
                     perturbation_vector = edge_vec_rotated90;
                 }
 
-                const vec2_<double> perturbation_dir = normalize(perturbation_vector);
+                const vec2 perturbation_dir = normalize(perturbation_vector);
 
                 //
                 // Compute the maximum length between any two vertices in "cc_face_iter" as the
@@ -1473,11 +1345,11 @@ void triangulate_face(
                 //
 
                 // largest squared length between any two vertices in "cc_face_iter"
-				double largest_sqrd_length = -1.0;
+                double largest_sqrd_length = -1.0;
 
                 for (uint32_t i = 0; i < cc_face_vcount; ++i) {
 
-                    const vec2_<double>& a = SAFE_ACCESS(cc_face_vcoords2d, i);
+                    const vec2& a = SAFE_ACCESS(cc_face_vcoords2d, i);
 
                     for (uint32_t j = 0; j < cc_face_vcount; ++j) {
 
@@ -1485,7 +1357,7 @@ void triangulate_face(
                             continue; // skip -> comparison is redundant
                         }
 
-                        const vec2_<double>& b = SAFE_ACCESS(cc_face_vcoords2d, j);
+                        const vec2& b = SAFE_ACCESS(cc_face_vcoords2d, j);
 
                         const double sqrd_length = squared_length(b - a);
                         largest_sqrd_length = std::max(sqrd_length, largest_sqrd_length);
@@ -1496,21 +1368,16 @@ void triangulate_face(
                 // construct the segment with-which will will find the closest
                 // intersection point from "perturbed_dvertex_coords" to "perturbed_dvertex_coords + perturbation_dir*std::sqrt(largest_sqrd_length)"";
                 //
-#if 0//MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-				const scalar_t shift_len = square_root(largest_sqrd_length, multiplier);
-#else
-                const double shift_len = std::sqrt(largest_sqrd_length);
-#endif
-				const vec2_<double> shift = perturbation_dir * shift_len;
 
-                vec2_<double> intersection_point_on_edge =
-					perturbed_dvertex_coords +
-					shift; // some location potentially outside of polygon
+                const double shift_len = std::sqrt(largest_sqrd_length);
+                const vec2 shift = perturbation_dir * shift_len;
+
+                vec2 intersection_point_on_edge = perturbed_dvertex_coords + shift; // some location potentially outside of polygon
 
                 {
                     struct {
-						vec2_<double> start;
-						vec2_<double> end;
+                        vec2 start;
+                        vec2 end;
                     } segment;
                     segment.start = perturbed_dvertex_coords;
                     segment.end = perturbed_dvertex_coords + shift;
@@ -1529,78 +1396,14 @@ void triangulate_face(
                             continue; // impossible to properly intersect incident edges
                         }
 
-                        const vec2_<double>& edge_start_coords =
-							SAFE_ACCESS(cc_face_vcoords2d, edge_start_idx);
-						const vec2_<double>& edge_end_coords =
-							SAFE_ACCESS(cc_face_vcoords2d, edge_end_idx);
+                        const vec2& edge_start_coords = SAFE_ACCESS(cc_face_vcoords2d, edge_start_idx);
+                        const vec2& edge_end_coords = SAFE_ACCESS(cc_face_vcoords2d, edge_end_idx);
 
                         double segment_tval; // parameter along segment
-						double edge_tval; // parameter along current edge
-						vec2_<double> ipoint; // intersection point between segment and current edge
+                        double edge_tval; // parameter along current edge
+                        vec2 ipoint; // intersection point between segment and current edge
 
-                        auto compute_segment_intersection_d =
-							[](const vec2_<double>& a,
-							   const vec2_<double>& b,
-							   const vec2_<double>& c,
-							   const vec2_<double>& d,
-							   vec2_<double>& p,
-								double& s,
-								double& t) { // TODO: clean this up later by forwarding args to "compute_segment_intersection"
-								// double s, t; /* The two parameters of the parametric eqns. */
-								double num, denom; /* Numerator and denominator of equations. */
-								char code = '?'; /* Return char characterizing intersection.*/
-
-								denom = a[0] * (d[1] - c[1]) + //
-										b[0] * (c[1] - d[1]) + //
-										d[0] * (b[1] - a[1]) + //
-										c[0] * (a[1] - b[1]);
-
-								/* If denom is zero, then segments are parallel: handle separately. */
-								if(denom == double(0.0))
-								{
-									return Parallellntd(a, b, c, d, p);
-								}
-
-								num = a[0] * (d[1] - c[1]) + //
-									  c[0] * (a[1] - d[1]) + //
-									  d[0] * (c[1] - a[1]);
-
-								if((num == double(0.0)) || (num == denom))
-								{
-									code = 'v';
-								}
-
-								s = num / denom;
-
-								num = -(a[0] * (c[1] - b[1]) + //
-										b[0] * (a[1] - c[1]) + //
-										c[0] * (b[1] - a[1]));
-
-								if((num == double(0.0)) || (num == denom))
-								{
-									code = 'v';
-								}
-
-								t = num / denom;
-
-								if((double(0.0) < s) && (s < double(1.0)) && (double(0.0) < t) &&
-								   (t < double(1.0)))
-								{
-									code = '1';
-								}
-								else if((double(0.0) > s) || (s > double(1.0)) ||
-										(double(0.0) > t) || (t > double(1.0)))
-								{
-									code = '0';
-								}
-
-								p[0] = a[0] + s * (b[0] - a[0]);
-								p[1] = a[1] + s * (b[1] - a[1]);
-
-								return code;
-						};
-
-                        const char result = compute_segment_intersection_d(
+                        const char result = compute_segment_intersection(
                             segment.start, segment.end, edge_start_coords, edge_end_coords,
                             ipoint, segment_tval, edge_tval);
 
@@ -1615,15 +1418,13 @@ void triangulate_face(
                             // pick the closest vertex of edge and compute "segment_tval" as a ratio of vector length
 
                             // length from segment start to the start of edge
-							const double sqr_dist_to_edge_start =
-								squared_length(edge_start_coords - segment.start);
+                            const double sqr_dist_to_edge_start = squared_length(edge_start_coords - segment.start);
                             // length from segment start to the end of edge
-							const double sqr_dist_to_edge_end =
-								squared_length(edge_end_coords - segment.start);
+                            const double sqr_dist_to_edge_end = squared_length(edge_end_coords - segment.start);
 
                             // length from start of segment to either start of edge or end of edge (depending on which is closer)
-							double sqr_dist_to_closest = sqr_dist_to_edge_start;
-							const vec2_<double>* ipoint_ptr = &edge_start_coords;
+                            double sqr_dist_to_closest = sqr_dist_to_edge_start;
+                            const vec2* ipoint_ptr = &edge_start_coords;
 
                             if (sqr_dist_to_edge_start > sqr_dist_to_edge_end) {
                                 sqr_dist_to_closest = sqr_dist_to_edge_end;
@@ -1631,11 +1432,8 @@ void triangulate_face(
                             }
 
                             // ratio along segment
-#if 0//MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-							segment_tval = square_root(sqr_dist_to_closest, multiplier) / shift_len;
-#else
                             segment_tval = std::sqrt(sqr_dist_to_closest) / shift_len;
-#endif
+
                             if (segment_min_tval > segment_tval) {
                                 segment_min_tval = segment_tval;
                                 intersection_point_on_edge = *ipoint_ptr; // closest point
@@ -1643,23 +1441,17 @@ void triangulate_face(
                         }
                     }
 
-                    MCUT_ASSERT(
-						segment_min_tval <=
-						1.); // ... because we started from max length between any two vertices
+                    MCUT_ASSERT(segment_min_tval <= 1.0); // ... because we started from max length between any two vertices
                 }
 
                 // Shortened perturbation vector: shortening from the vector that is as long as the
                 // max length between any two vertices in "cc_face_iter", to a vector that runs
                 // from "perturbed_dvertex_coords" and upto the boundary-point of the "cc_face_iter", along
                 // "perturbation_vector" and passing through the interior of "cc_face_iter")
-				const vec2_<double> revised_perturbation_vector =
-					(intersection_point_on_edge - perturbed_dvertex_coords);
-				const double revised_perturbation_len = std::sqrt(squared_length(revised_perturbation_vector));
-#if 0//MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-                const scalar_t scale = (scalar_t::quantize(errbound,multiplier) * revised_perturbation_len);
-#else
-				const double scale = (errbound * revised_perturbation_len);
-#endif
+                const vec2 revised_perturbation_vector = (intersection_point_on_edge - perturbed_dvertex_coords);
+                const double revised_perturbation_len = length(revised_perturbation_vector);
+
+                const double scale = (errbound * revised_perturbation_len);
                 // The translation by which we perturb "perturbed_dvertex_coords"
                 //
                 // NOTE: since "perturbation_vector" was constructed from "to_prev" and "to_next",
@@ -1667,7 +1459,7 @@ void triangulate_face(
                 // the interior of the polygon represented by "cc_face_iter".
                 // Thus, the cases with "orient2d_sgn == sign_t::ON_POSITIVE_SIDE" and
                 // "orient2d_sgn == sign_t::ON_ORIENTED_BOUNDARY", result in the same displacement vector
-				const vec2_<double> displacement = (perturbation_dir * scale);
+                const vec2 displacement = (perturbation_dir * scale);
 
                 // perturb
                 perturbed_dvertex_coords = perturbed_dvertex_coords + displacement;
@@ -1684,13 +1476,12 @@ void triangulate_face(
         cc_face_edges.push_back(cdt::edge_t(i, (i + 1) % cc_face_vcount));
     }
 
-
     // check for duplicate vertices again
-	const cdt::duplicates_info_t duplicates_info_post =
-		cdt::find_duplicates<double>(cc_face_vcoords2d.cbegin(),
-									 cc_face_vcoords2d.cend(),
-									   cdt::get_x_coord_vec2d<double>,
-									   cdt::get_y_coord_vec2d<double>);
+    const cdt::duplicates_info_t duplicates_info_post = cdt::find_duplicates<double>(
+        cc_face_vcoords2d.cbegin(),
+        cc_face_vcoords2d.cend(),
+        cdt::get_x_coord_vec2d<double>,
+        cdt::get_y_coord_vec2d<double>);
 
     if (!duplicates_info_post.duplicates.empty()) {
         // This should not happen! Probably a good idea to email the author
@@ -1702,8 +1493,8 @@ void triangulate_face(
     }
 
     // allocate triangulator
-	cdt::triangulator_t<double> cdt(cdt::vertex_insertion_order_t::AS_GIVEN);
-	cdt.insert_vertices(cc_face_vcoords2d); // potentially perturbed (if duplicates exist)
+    cdt::triangulator_t<double> cdt(cdt::vertex_insertion_order_t::AS_GIVEN);
+    cdt.insert_vertices(cc_face_vcoords2d); // potentially perturbed (if duplicates exist)
     cdt.insert_edges(cc_face_edges);
     cdt.erase_outer_triangles(); // do the constrained delaunay triangulation
 
@@ -2079,16 +1870,7 @@ void get_connected_component_data_impl_detail(
 
                         // for each component of coordinate
                         for (int i = 0; i < 3; ++i) {
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-							
-							const float val = static_cast<float>(scalar_t::dequantize(
-												  coords[i], cc_uptr->multiplier)) +
-											  cc_uptr->srcmesh_cutmesh_com[i] -
-											  cc_uptr->pre_quantization_translation[i];
-#else
-							const float val = static_cast<float>(coords[i]);
-#endif
-                            
+                            const float val = static_cast<float>(coords[i]);
                             *(casted_ptr + elem_offset) = val;
                             elem_offset += 1;
                         }
@@ -2165,16 +1947,7 @@ void get_connected_component_data_impl_detail(
 
                         // for each component of coordinate
                         for (int i = 0; i < 3; ++i) {
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-							const double val =
-								scalar_t::dequantize(coords[i], cc_uptr->multiplier) +
-								cc_uptr->srcmesh_cutmesh_com[i] -
-								cc_uptr->pre_quantization_translation[i];
-#else
-
                             const double val = static_cast<double>(coords[i]);
-							 
-#endif
                             *(casted_ptr + elem_offset) = val;
                             elem_offset += 1;
                         }
@@ -2210,15 +1983,15 @@ void get_connected_component_data_impl_detail(
     case MC_CONNECTED_COMPONENT_DATA_DISPATCH_PERTURBATION_VECTOR: {
         SCOPED_TIMER("MC_CONNECTED_COMPONENT_DATA_DISPATCH_PERTURBATION_VECTOR");
         if (pMem == nullptr) {
-            *pNumBytes = sizeof(McDouble)*3;
+            *pNumBytes = sizeof(vec3);
         } else {
-            if (bytes > sizeof(McDouble)*3) {
+            if (bytes > sizeof(vec3)) {
                 throw std::invalid_argument("out of bounds memory access");
             }
-            if (bytes % (sizeof(McDouble)*3) != 0) {
+            if (bytes % sizeof(vec3) != 0) {
                 throw std::invalid_argument("invalid number of bytes");
             }
-            
+
             ((McDouble*)pMem)[0] = cc_uptr->perturbation_vector[0];
             ((McDouble*)pMem)[1] = cc_uptr->perturbation_vector[1];
             ((McDouble*)pMem)[2] = cc_uptr->perturbation_vector[2];
@@ -2294,7 +2067,7 @@ void get_connected_component_data_impl_detail(
                 throw std::invalid_argument("invalid number of bytes");
             }
 
-            const uint32_t num_indices_to_copy = (uint32_t)(bytes / sizeof(uint32_t));
+            const uint32_t num_indices_to_copy = bytes / sizeof(uint32_t);
             uint32_t* casted_ptr = reinterpret_cast<uint32_t*>(pMem);
 
 #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
@@ -2342,7 +2115,7 @@ void get_connected_component_data_impl_detail(
                 //
 
                 auto fn_face_indices_copy = [flip_winding_order, &cc_uptr, &partial_sum_vec, &casted_ptr, &num_indices_to_copy](face_array_iterator_t block_start_, face_array_iterator_t block_end_) {
-                    const uint32_t base_face_offset = (uint32_t)std::distance(cc_uptr->kernel_hmesh_data->mesh->faces_begin(), block_start_);
+                    const uint32_t base_face_offset = std::distance(cc_uptr->kernel_hmesh_data->mesh->faces_begin(), block_start_);
 
                     MCUT_ASSERT(base_face_offset < (uint32_t)cc_uptr->face_sizes_cache.size());
 
@@ -2635,7 +2408,7 @@ void get_connected_component_data_impl_detail(
                 //
 
                 auto fn_face_adjface_indices_copy = [&cc_uptr, &partial_sum_vec, &casted_ptr](face_array_iterator_t block_start_, face_array_iterator_t block_end_) {
-                    const uint32_t base_face_offset = (uint32_t)std::distance(cc_uptr->kernel_hmesh_data->mesh->faces_begin(), block_start_);
+                    const uint32_t base_face_offset = std::distance(cc_uptr->kernel_hmesh_data->mesh->faces_begin(), block_start_);
 
                     MCUT_ASSERT(base_face_offset < (uint32_t)cc_uptr->face_adjacent_faces_size_cache.size());
 
@@ -2940,7 +2713,7 @@ void get_connected_component_data_impl_detail(
     } break;
     case MC_CONNECTED_COMPONENT_DATA_SEAM_VERTEX: {
         if (cc_uptr->type == MC_CONNECTED_COMPONENT_TYPE_INPUT) {
-            throw std::invalid_argument("cannot query seam vertices on connected component of type 'input'");
+            throw std::invalid_argument("cannot query seam vertices on input connected component");
         }
 
         const uint32_t seam_vertex_count = (uint32_t)cc_uptr->kernel_hmesh_data->seam_vertices.size();
@@ -2956,7 +2729,7 @@ void get_connected_component_data_impl_detail(
                 throw std::invalid_argument("invalid number of bytes");
             }
 
-            const uint32_t elems_to_copy = (uint32_t)(bytes / sizeof(uint32_t));
+            const uint32_t elems_to_copy = bytes / sizeof(uint32_t);
 
             uint32_t* casted_ptr = reinterpret_cast<uint32_t*>(pMem);
 
@@ -2997,261 +2770,10 @@ void get_connected_component_data_impl_detail(
 #endif
         }
     } break;
-    case MC_CONNECTED_COMPONENT_DATA_SEAM_VERTEX_SEQUENCE: {
-        if (cc_uptr->type == MC_CONNECTED_COMPONENT_TYPE_INPUT) {
-            throw std::invalid_argument("cannot query seam vertices on connected component of type 'MC_CONNECTED_COMPONENT_TYPE_INPUT'");
-        }
-
-        const std::shared_ptr<hmesh_t>& cc = cc_uptr->kernel_hmesh_data->mesh;
-
-        const uint32_t seam_vertex_count = (uint32_t)cc_uptr->kernel_hmesh_data->seam_vertices.size();
-        MCUT_ASSERT(seam_vertex_count >= 2);
-
-        if (cc_uptr->seam_vertex_sequence_array_cache.empty()) {
-            std::vector<uint32_t>& seam_vertex_sequence_array = cc_uptr->seam_vertex_sequence_array_cache;
-
-            McUint32 total_seq_count = 0;
-            const uint32_t total_seq_count_idx = (uint32_t)seam_vertex_sequence_array.size();
-            MCUT_ASSERT(total_seq_count_idx == 0);
-
-            seam_vertex_sequence_array.push_back(MC_UNDEFINED_VALUE); // location that we will used to store total_seq_count at the end
-
-            seam_vertex_sequence_array.reserve(seam_vertex_count + 32);
-            McSize seam_vertex_sequence_array_start_offset = 1;
-
-            std::unordered_map<vd_t, bool> traversed_seam_vertices;
-            traversed_seam_vertices.reserve(seam_vertex_count);
-            for (uint32_t i = 0; i < seam_vertex_count; ++i) {
-                const vd_t descr = cc_uptr->kernel_hmesh_data->seam_vertices[i];
-                traversed_seam_vertices[descr] = false;
-            }
-
-            do { // each iteration determines a fully-connected sequence of seam vertices
-
-                std::stack<std::pair<vd_t, hd_t>> disjoint_seq_stack; // stores the next vertices on the left and right side of seed vertex
-
-                //  find any seam vertex that is not traversed, use that as a starting point -> the "seed"
-                std::unordered_map<vd_t, bool>::iterator seed_fiter = std::find_if( // O(n)
-                    traversed_seam_vertices.begin(),
-                    traversed_seam_vertices.end(),
-                    [](const std::pair<vd_t, bool>& elem) {
-                        return elem.second == false;
-                    });
-
-                seed_fiter->second = true; // marked the seed as traversed
-
-                const McSize cur_seq_size_value_idx = seam_vertex_sequence_array.size();
-                const McSize cur_seq_flag_value_idx = cur_seq_size_value_idx + 1;
-
-                // seam_vertex_sequence_array_start_offset += 2; // spaces occupied by cur_seq_size_value_idx and cur_seq_flag_value_idx
-                seam_vertex_sequence_array.push_back(MC_UNDEFINED_VALUE);
-                seam_vertex_sequence_array.push_back(MC_UNDEFINED_VALUE);
-
-                // Starting from the seed, each iteration of the following loop will
-                // find a sorted sequence of seam vertices, with a flag stating
-                // whether this sequence is a loop or not
-                // while (seed_fiter != traversed_seam_vertices.end()) {
-
-                // the seed vertex may be a vertex anywhere along a cut path/seam,
-                // and we build (collect all vertices of) its respective sequence by walking to
-                // the left and right side/neighbours.
-                // The fact that we walk left and right implies that two dijoint draft sequences
-                // will be found which will need to be merged later. These disjoint draft sequences
-                // are stored in "disjoint_vertex_sequences_of_same_seam".
-
-                const McUint32 seed_vertex_descr = (McUint32)seed_fiter->first;
-                seam_vertex_sequence_array.push_back(seed_vertex_descr);
-
-                //
-                // find the left and right neighbours of the current seed vertex
-                // which we will use to start the processing of build the sequence
-                // to which the "seed" belongs.
-                //
-
-                const std::vector<hd_t>& halfedges_around_seed_vertex = cc->get_halfedges_around_vertex(vd_t(seed_vertex_descr));
-
-                // for each halfedge whose target is the seed
-                for (std::vector<hd_t>::const_iterator it = halfedges_around_seed_vertex.cbegin(); it != halfedges_around_seed_vertex.cend(); ++it) {
-                    const hd_t h = *it;
-                    const vd_t src = cc->source(h); // get the halfedge's source
-
-                    // is it even a seam vertex first of all?
-                    std::unordered_map<vd_t, bool>::iterator fiter = traversed_seam_vertices.find(src);
-                    const bool is_seam_vertex = fiter != traversed_seam_vertices.cend();
-
-                    if (is_seam_vertex) {
-                        bool& is_traversed = fiter->second;
-
-                        if (!is_traversed) {
-                            // push since this neighbour is a seam vertex that has not been traversed
-                            disjoint_seq_stack.push(std::make_pair(src, h));
-
-                            is_traversed = true; // mark the neighbour as traversed (because we immediately traverse it next)
-                        }
-                    }
-                }
-
-                MCUT_ASSERT(disjoint_seq_stack.size() == 1 || disjoint_seq_stack.size() == 2);
-
-                // this means will we are guarranteed to find just one sequence i.e. the draft disjoint sequence
-                // is the actual output sequence (and its an open sequence). disjoint_seq_stack will have one element
-                // if the seed vertex is a terminal vertex of the seam
-                const bool stack_initialised_with_one_element = disjoint_seq_stack.size() == 1;
-
-                // An iteration will find a single sequence (which may be a loop, or a an open sequence that does not form a loop,
-
-                do {
-
-                    std::pair<vd_t, hd_t> cur_vh_pair = disjoint_seq_stack.top();
-                    disjoint_seq_stack.pop();
-
-                    const vd_t v = cur_vh_pair.first; // vertex, one of whose halfedges (along the seam) is h
-                    const hd_t h = cur_vh_pair.second; // halfedge whose source is v
-
-                    seam_vertex_sequence_array.push_back((McIndex)v);
-
-                    uint32_t untraversed_adj_seam_vertex_count = 0;
-
-                    // similar logic as above to find the neighours of the seed, which polulate the stack "disjoint_seq_stack"
-                    const std::vector<hd_t>& halfedges_around_vertex = cc->get_halfedges_around_vertex(v);
-
-                    for (std::vector<hd_t>::const_iterator it = halfedges_around_vertex.cbegin();
-                         it != halfedges_around_vertex.cend();
-                         ++it) {
-                        const hd_t incident_h = *it;
-
-                        if (cc->edge(incident_h) == cc->edge(h)) {
-                            continue; // skip! dont want to go backwards now...
-                        }
-
-                        const vd_t src = cc->source(incident_h);
-                        std::unordered_map<vd_t, bool>::iterator fiter = traversed_seam_vertices.find(src);
-                        const bool is_seam_vertex = fiter != traversed_seam_vertices.cend();
-
-                        if (is_seam_vertex) {
-                            bool& is_traversed = fiter->second;
-
-                            if (!is_traversed) {
-                                untraversed_adj_seam_vertex_count++;
-                                disjoint_seq_stack.push(std::make_pair(src, incident_h));
-
-                                is_traversed = true;
-                            }
-                        }
-                    }
-
-                    //MCUT_ASSERT(untraversed_adj_seam_vertex_count <= 1);
-
-                    // no further neighbours to walk/traverse but the stack still has seam vertices to be walked.
-                    // This implies we have an open loop, and that we have finished finding the first disjoint part
-                    // so we append vertices of the next
-                    if (untraversed_adj_seam_vertex_count == 0 && !disjoint_seq_stack.empty()) {
-                        // we reverse the vertices representing the first disjoint part because they proceed in the oppositie order
-                        // from the seed vertex, when compared with the vertices (now to be added) of the second disjoint part
-                        std::reverse(
-                            seam_vertex_sequence_array.begin() + seam_vertex_sequence_array_start_offset + 2, // the "2" is for the size and bool-flag slots
-                            seam_vertex_sequence_array.end());
-
-                        // NOTE: reaching this part of the code means that we definitely do not have a loop
-                    }
-                } while (disjoint_seq_stack.empty() == false);
-
-                // At this point, we have traced/walked the set of vertices that belong to teh full sequence .
-
-                McBool have_loop = !stack_initialised_with_one_element;
-
-                if (!stack_initialised_with_one_element) { // confirm that we really do have a loop because an open sequence could also lead to !stack_initialised_with_one_element (depending on the seed vertex)
-
-                    // Get first vertex of sequence and check whether it is connected to two other seam vertices
-                    // if true then we have a loop otherwise, we have an open sequence
-                    const McUint32 first = *(seam_vertex_sequence_array.cbegin() + seam_vertex_sequence_array_start_offset + 2);
-
-                    uint32_t num_adj_seam_vertices = 0;
-                    const std::vector<hd_t>& halfedges_around_first_vertex = cc->get_halfedges_around_vertex(vd_t(first));
-
-                    for (std::vector<hd_t>::const_iterator it = halfedges_around_first_vertex.cbegin();
-                         it != halfedges_around_first_vertex.cend();
-                         ++it) {
-                        const hd_t incident_h = *it;
-
-                        const vd_t src = cc->source(incident_h);
-                        std::unordered_map<vd_t, bool>::iterator fiter = traversed_seam_vertices.find(src);
-                        const bool is_seam_vertex = fiter != traversed_seam_vertices.cend();
-
-                        if (is_seam_vertex) {
-                            num_adj_seam_vertices++;
-                        }
-                    }
-
-                    MCUT_ASSERT(num_adj_seam_vertices == 1 || num_adj_seam_vertices == 2);
-
-                    have_loop = (num_adj_seam_vertices == 2) ? MC_TRUE : MC_FALSE;
-                }
-
-                const uint32_t num_vertices_in_built_sequence = (uint32_t)std::distance(
-                    seam_vertex_sequence_array.cbegin() + seam_vertex_sequence_array_start_offset + 2,
-                    seam_vertex_sequence_array.cend());
-
-                MCUT_ASSERT(cur_seq_size_value_idx == seam_vertex_sequence_array_start_offset);
-
-                total_seq_count += 1; // increment number of sequences found
-
-                seam_vertex_sequence_array[cur_seq_size_value_idx] = num_vertices_in_built_sequence;
-                seam_vertex_sequence_array[cur_seq_flag_value_idx] = have_loop;
-
-                seam_vertex_sequence_array[total_seq_count_idx] = total_seq_count;
-
-                // elements consumed by current sequence
-                seam_vertex_sequence_array_start_offset += num_vertices_in_built_sequence + 2;
-
-                // remove traversed vertices
-                for (auto it = begin(traversed_seam_vertices); it != end(traversed_seam_vertices);) {
-                    if (it->second == true) {
-                        it = traversed_seam_vertices.erase(it); // previously this was something like m_map.erase(it++);
-                    } else
-                        ++it;
-                }
-
-                traversed_seam_vertices.rehash(traversed_seam_vertices.size() + 1);
-
-            } while (traversed_seam_vertices.size() > 0);
-        } // if(seam_vertex_sequence_array.empty())
-
-        // minimum possible number of elements
-        MCUT_ASSERT(cc_uptr->seam_vertex_sequence_array_cache.size() >= 5);
-
-        if (pMem == nullptr) {
-            *pNumBytes = cc_uptr->seam_vertex_sequence_array_cache.size() * sizeof(uint32_t);
-        } else {
-            if (bytes > (cc_uptr->seam_vertex_sequence_array_cache.size() * sizeof(uint32_t))) {
-                throw std::invalid_argument("out of bounds memory access");
-            }
-
-            if ((bytes % (sizeof(uint32_t))) != 0) {
-                throw std::invalid_argument("invalid number of bytes");
-            }
-
-            const uint32_t elems_to_copy = (uint32_t)(bytes / sizeof(uint32_t));
-
-            uint32_t* casted_ptr = reinterpret_cast<uint32_t*>(pMem);
-
-            // memcpy
-            uint32_t elem_offset = 0;
-
-            // TODO: make parallel
-            for (uint32_t i = 0; i < elems_to_copy; ++i) {
-                const uint32_t value = cc_uptr->seam_vertex_sequence_array_cache[i];
-                *(casted_ptr + elem_offset) = value;
-                elem_offset++;
-            }
-
-            MCUT_ASSERT(elem_offset <= (uint32_t)cc_uptr->seam_vertex_sequence_array_cache.size());
-        }
-    } break;
     case MC_CONNECTED_COMPONENT_DATA_VERTEX_MAP: {
         SCOPED_TIMER("MC_CONNECTED_COMPONENT_DATA_VERTEX_MAP");
 
-        const uint32_t vertex_map_size = (uint32_t)cc_uptr->kernel_hmesh_data->data_maps.vertex_map.size();
+        const uint32_t vertex_map_size = cc_uptr->kernel_hmesh_data->data_maps.vertex_map.size();
 
         if (vertex_map_size == 0) {
             throw std::invalid_argument("vertex map not available"); // user probably forgot to set the dispatch flag
@@ -3270,7 +2792,7 @@ void get_connected_component_data_impl_detail(
                 throw std::invalid_argument("invalid number of bytes");
             }
 
-            const uint32_t elems_to_copy = (uint32_t)(bytes / sizeof(uint32_t));
+            const uint32_t elems_to_copy = (bytes / sizeof(uint32_t));
 
             MCUT_ASSERT(elems_to_copy <= vertex_map_size);
 
@@ -3399,7 +2921,7 @@ void get_connected_component_data_impl_detail(
     case MC_CONNECTED_COMPONENT_DATA_FACE_MAP: {
         SCOPED_TIMER("MC_CONNECTED_COMPONENT_DATA_FACE_MAP");
 
-        const uint32_t face_map_size = (uint32_t)cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
+        const uint32_t face_map_size = cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
 
         if (face_map_size == 0) {
             throw std::invalid_argument("face map not available"); // user probably forgot to set the dispatch flag
@@ -3418,7 +2940,7 @@ void get_connected_component_data_impl_detail(
                 throw std::invalid_argument("invalid number of bytes");
             }
 
-            const uint32_t elems_to_copy = (uint32_t)(bytes / sizeof(uint32_t));
+            const uint32_t elems_to_copy = (bytes / sizeof(uint32_t));
 
             uint32_t* casted_ptr = reinterpret_cast<uint32_t*>(pMem);
 
@@ -3433,7 +2955,7 @@ void get_connected_component_data_impl_detail(
 
                     for (std::vector<fd_t>::const_iterator f_iter = block_start_; f_iter != block_end_; ++f_iter) {
 
-                        if ((elem_offset + 1) > elems_to_copy) {
+                        if ((elem_offset + 1) >= elems_to_copy) {
                             break;
                         }
 
@@ -3479,7 +3001,7 @@ void get_connected_component_data_impl_detail(
         // internal halfedge data structure from the current connected component
         const std::shared_ptr<hmesh_t> cc = cc_uptr->kernel_hmesh_data->mesh;
 
-        const uint32_t nontri_face_map_size = (uint32_t)cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
+        const uint32_t nontri_face_map_size = cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
 
         // user has set the dispatch flag to allow us to save the face maps.
         const bool user_requested_cdt_face_maps = (nontri_face_map_size != 0);
@@ -3488,9 +3010,9 @@ void get_connected_component_data_impl_detail(
         {
             MCUT_ASSERT(cc_uptr->cdt_index_cache.empty());
 
-            const uint32_t cc_face_count = (uint32_t)cc->number_of_faces();
+            const uint32_t cc_face_count = cc->number_of_faces();
             if (user_requested_cdt_face_maps) {
-                cc_uptr->cdt_face_map_cache.reserve((uint32_t)(cc_face_count * 1.2));
+                cc_uptr->cdt_face_map_cache.reserve(cc_face_count * 1.2);
             }
 
 #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
@@ -3513,7 +3035,7 @@ void get_connected_component_data_impl_detail(
                 const uint32_t min_per_thread = 1 << 10;
                 {
                     uint32_t max_threads = 0;
-                    const uint32_t available_threads = (uint32_t)(context_ptr->get_shared_compute_threadpool().get_num_threads() + 1); // workers and master (+1)
+                    const uint32_t available_threads = context_ptr->get_shared_compute_threadpool().get_num_threads() + 1; // workers and master (+1)
                     uint32_t block_size_unused = 0;
                     const uint32_t length = cc_face_count;
 
@@ -3536,7 +3058,7 @@ void get_connected_component_data_impl_detail(
                     const uint32_t num_elems_to_process = (uint32_t)std::distance(block_start_, block_end_);
                     cdt_index_cache_local.reserve(num_elems_to_process * 4);
                     std::vector<uint32_t> cdt_face_map_cache_local;
-                    cdt_face_map_cache_local.reserve((uint32_t)(num_elems_to_process * 1.2));
+                    cdt_face_map_cache_local.reserve(num_elems_to_process * 1.2);
 
                     std::vector<vertex_descriptor_t> cc_face_vertices;
                     std::vector<uint32_t> cc_face_triangulation;
@@ -3570,18 +3092,7 @@ void get_connected_component_data_impl_detail(
 
                             cc_face_triangulation.clear();
 
-                            triangulate_face(cc_face_triangulation,
-											 context_ptr,
-											 cc_face_vcount,
-											 cc_face_vertices,
-											 *(cc.get()),
-											 *cc_face_iter,
-#	ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-											 cc_uptr->multiplier
-                                #else
-                                1.0
-                            #endif
-                            );
+                            triangulate_face(cc_face_triangulation, context_ptr, cc_face_vcount, cc_face_vertices, *(cc.get()), *cc_face_iter);
 
                             // NOTE: "cc_face_triangulation" can be empty if the face has near-zero area
 
@@ -3597,11 +3108,11 @@ void get_connected_component_data_impl_detail(
                                     if ((i % 3) == 0) { // every three indices constitute one triangle
                                         // map every CDT triangle in "*cc_face_iter"  to the index value of "*cc_face_iter" (in the user input mesh)
                                         const uint32_t internal_inputmesh_face_idx = (uint32_t)cc_uptr->kernel_hmesh_data->data_maps.face_map[(uint32_t)*cc_face_iter];
-                                        //MCUT_ASSERT(internal_inputmesh_face_idx < cc_face_count);
+                                        MCUT_ASSERT(internal_inputmesh_face_idx < cc_face_count);
                                         const uint32_t user_inputmesh_face_idx = map_internal_inputmesh_face_idx_to_user_inputmesh_face_idx(
                                             internal_inputmesh_face_idx,
                                             cc_uptr);
-                                        //MCUT_ASSERT(internal_inputmesh_face_idx < cc_face_count);
+                                        MCUT_ASSERT(internal_inputmesh_face_idx < cc_face_count);
                                         cdt_face_map_cache_local.push_back(user_inputmesh_face_idx);
                                     }
                                 }
@@ -3610,7 +3121,7 @@ void get_connected_component_data_impl_detail(
                     }
 
                     // local num triangulation indices computed by thread
-                    const uint32_t cdt_index_cache_local_len = (uint32_t)cdt_index_cache_local.size();
+                    const uint32_t cdt_index_cache_local_len = cdt_index_cache_local.size();
 
                     const uint32_t write_offset = cdt_index_cache_offset.fetch_add(cdt_index_cache_local_len);
 
@@ -3796,7 +3307,7 @@ void get_connected_component_data_impl_detail(
     case MC_CONNECTED_COMPONENT_DATA_FACE_TRIANGULATION_MAP: {
         SCOPED_TIMER("MC_CONNECTED_COMPONENT_DATA_FACE_TRIANGULATION_MAP");
         // The default/standard non-tri face map. If this is defined then the tri-face map must also be defined
-        const uint32_t face_map_size = (uint32_t)cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
+        const uint32_t face_map_size = cc_uptr->kernel_hmesh_data->data_maps.face_map.size();
 
         if (face_map_size == 0) {
             throw std::invalid_argument("face map not available"); // user probably forgot to set the dispatch flag
@@ -3830,7 +3341,7 @@ void get_connected_component_data_impl_detail(
             MCUT_ASSERT(cc_uptr->cdt_face_map_cache_initialized == true);
         }
 
-        const uint32_t triangulated_face_map_size = (uint32_t)cc_uptr->cdt_face_map_cache.size();
+        const uint32_t triangulated_face_map_size = cc_uptr->cdt_face_map_cache.size();
 
         MCUT_ASSERT(triangulated_face_map_size >= face_map_size);
 

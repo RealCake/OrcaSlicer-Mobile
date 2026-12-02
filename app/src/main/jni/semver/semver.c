@@ -198,6 +198,8 @@ semver_parse_version (const char *str, semver_t *ver) {
       case 1: ver->major = value; break;
       case 2: ver->minor = value; break;
       case 3: ver->patch = value; break;
+      //BBS: add convert for AA.BB.CC.DD
+      case 4: ver->patch = (ver->patch*100)+value; break;
     }
 
     /* Continue with the next slice */
@@ -208,7 +210,7 @@ semver_parse_version (const char *str, semver_t *ver) {
   }
 
   // Major and minor versions are mandatory, patch version is not mandatory.
-  return (index == 2 || index == 3) ? 0 : -1;
+  return (index == 2 || index == 3 || index == 4) ? 0 : -1;
 }
 
 static int
@@ -220,6 +222,16 @@ compare_prerelease (char *x, char *y) {
   if (x == NULL && y == NULL) return 0;
   if (y == NULL && x) return -1;
   if (x == NULL && y) return 1;
+
+  // Orca: Special handling for 'dev'
+  // Nightly builds stay on x.y.z-dev after the alpha and beta are tagged, so 'dev'
+  // ranks above every other prerelease and below the release.
+  if (strcmp(x, "dev") == 0 && strcmp(y, "dev") == 0)
+      return 0;
+  if (strcmp(x, "dev") == 0 && strcmp(y, "dev") != 0)
+      return 1;
+  if (strcmp(x, "dev") != 0 && strcmp(y, "dev") == 0)
+      return -1;
 
   lastx = x;
   lasty = y;

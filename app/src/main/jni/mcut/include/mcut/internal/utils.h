@@ -1,37 +1,24 @@
-/***************************************************************************
- *  This file is part of the MCUT project, which is comprised of a library 
- *  for surface mesh cutting, example programs and test programs.
- * 
- *  Copyright (C) 2024 CutDigital Enterprise Ltd
- *  
- *  MCUT is dual-licensed software that is available under an Open Source 
- *  license as well as a commercial license. The Open Source license is the 
- *  GNU Lesser General Public License v3+ (LGPL). The commercial license 
- *  option is for users that wish to use MCUT in their products for commercial 
- *  purposes but do not wish to release their software under the LGPL. 
- *  Email <contact@cut-digital.com> for further information.
+/**
+ * Copyright (c) 2021-2022 Floyd M. Chitalu.
+ * All rights reserved.
  *
- *  You may not use this file except in compliance with the License. A copy of 
- *  the Open Source license can be obtained from
+ * NOTE: This file is licensed under GPL-3.0-or-later (default).
+ * A commercial license can be purchased from Floyd M. Chitalu.
  *
- *      https://www.gnu.org/licenses/lgpl-3.0.en.html.
+ * License details:
  *
- *  For your convenience, a copy of this License has been included in this
- *  repository.
+ * (A)  GNU General Public License ("GPL"); a copy of which you should have
+ *      recieved with this file.
+ * 	    - see also: <http://www.gnu.org/licenses/>
+ * (B)  Commercial license.
+ *      - email: floyd.m.chitalu@gmail.com
  *
- *  MCUT is distributed in the hope that it will be useful, but THE SOFTWARE IS 
- *  PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
- *  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR 
- *  A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
- *  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, 
- *  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF 
- *  OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * The commercial license options is for users that wish to use MCUT in
+ * their products for comercial purposes but do not wish to release their
+ * software products under the GPL license.
  *
- * Author(s):
- *
- *    Floyd M. Chitalu    CutDigital Enterprise Ltd.
- *
- **************************************************************************/
+ * Author(s)     : Floyd M. Chitalu
+ */
 
 #ifndef MCUT_UTILS_H_
 #define MCUT_UTILS_H_
@@ -58,35 +45,16 @@ typedef char couldnt_parse_cxx_standard[-1]; ///< Error: couldn't parse standard
 #define MCUT_DEBUG_BUILD 1
 #endif
 
-
+// debug macros
+#if defined(MCUT_DEBUG_BUILD)
 //
 // MCUT_DEBUG_BREAKPOINT
 //
 #if defined(MCUT_BUILD_WINDOWS)
-#	define MCUT_DEBUG_BREAKPOINT_() __debugbreak()
+#define MCUT_DEBUG_BREAKPOINT_() __debugbreak()
 #else // #if defined(MCUT_BUILD_WINDOWS)
-#	define MCUT_DEBUG_BREAKPOINT_() std::abort()
+#define MCUT_DEBUG_BREAKPOINT_() std::abort()
 #endif // #if defined(MCUT_BUILD_WINDOWS)
-
-// assertion macro that is also run during release build
-#define MCUT_ASSERT_CRITICAL(a)                                                                             \
-	do                                                                                             \
-	{                                                                                              \
-		if(false == (a))                                                                           \
-		{                                                                                          \
-			std::fprintf(stderr,                                                                   \
-						 "Logic error: %s, "                                                  \
-						 "%d at \'%s\'\n",                                                         \
-						 __FILE__,                                                                 \
-						 __LINE__,                                                                 \
-						 MCUT_MAKE_STRING_(a));                                                    \
-			MCUT_DEBUG_BREAKPOINT_();                                                              \
-		}                                                                                          \
-	} while(0)
-
-// debug macros
-#if defined(MCUT_DEBUG_BUILD)
-
 
 //
 // MCUT_ASSERT
@@ -141,8 +109,6 @@ static inline int wrap_integer(int x, const int lo, const int hi)
 
     return lo + (x - lo) % range_size;
 }
-
-
 
 class logger_t {
 
@@ -274,7 +240,8 @@ pair<T> make_pair(const T a, const T b)
     return pair<T>(a, b);
 }
 
-#ifdef MCUT_WITH_API_EVENT_LOGGING
+
+
 // Threadsafe logging to console which prevents std::cerr from mixing strings when
 // concatenating with the operator<< multiple time per string, across multiple
 // threads.
@@ -284,12 +251,8 @@ pair<T> make_pair(const T a, const T b)
         ss << msg_str << std::endl;          \
         std::cerr << ss.str() << std::flush; \
         }
-#else
-//  no-op
-#define log_msg(msg_str)
-#endif
 
 // used to marked/label unused function parameters to prevent warnings
-#define UNUSED(x) [&x] {x;}()
+#define UNUSED(x) [&x] {}()
 
 #endif // MCUT_UTILS_H_
