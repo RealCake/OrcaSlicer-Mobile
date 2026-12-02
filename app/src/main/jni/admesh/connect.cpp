@@ -87,10 +87,10 @@ struct HashEdge {
 	bool load_nearby(const stl_file *stl, const stl_vertex &a, const stl_vertex &b, float tolerance)
 	{
 		// Index of a grid cell spaced by tolerance.
-		typedef Eigen::Matrix<int32_t,  3, 1, Eigen::DontAlign> Vec3i;
-		Vec3i vertex1 = ((a - stl->stats.min) / tolerance).cast<int32_t>();
-		Vec3i vertex2 = ((b - stl->stats.min) / tolerance).cast<int32_t>();
-		static_assert(sizeof(Vec3i) == 12, "size of Vec3i incorrect");
+		typedef Eigen::Matrix<int32_t,  3, 1, Eigen::DontAlign> Vec3i32;
+		Vec3i32 vertex1 = ((a - stl->stats.min) / tolerance).cast<int32_t>();
+		Vec3i32 vertex2 = ((b - stl->stats.min) / tolerance).cast<int32_t>();
+		static_assert(sizeof(Vec3i32) == 12, "size of Vec3i32 incorrect");
 
 		if (vertex1 == vertex2)
 			// Both vertices hash to the same value
@@ -321,7 +321,7 @@ private:
 			}
 
 			// Of the second pair, which vertex, if any, should be changed.
-			if (stl->facet_start[edge_a.facet_number].vertex[v2a] == stl->facet_start[edge_b.facet_number].vertex[v2b]) {
+			if (stl->facet_start[edge_a.facet_number].vertex[v2a] != stl->facet_start[edge_b.facet_number].vertex[v2b]) {
 				// These facets are different.
 				if (  (stl->neighbors_start[edge_a.facet_number].neighbor[v2a] == -1)
 			       && (stl->neighbors_start[edge_a.facet_number].neighbor[(v2a + 2) % 3] == -1)) {
@@ -487,6 +487,12 @@ void stl_check_facets_nearby(stl_file *stl, float tolerance)
   	if (stl->stats.connected_facets_3_edge == stl->stats.number_of_facets)
     	// No need to check any further.  All facets are connected.
     	return;
+
+  	// A mesh built in memory has no shortest edge, so the tolerance arrives as 0, and load_nearby() would divide by it.
+  	// Converting the infinities and NaNs to int is undefined: x86-64 makes them all INT_MIN, so no edge was ever
+  	// matched, while ARM64 saturates them by sign and merged unrelated edges. Keep the x86-64 result everywhere.
+  	if (!(tolerance > 0.f))
+  		return;
 
   	HashTableEdges hash_table(stl->stats.number_of_facets);
   	for (uint32_t i = 0; i < stl->stats.number_of_facets; ++ i) {

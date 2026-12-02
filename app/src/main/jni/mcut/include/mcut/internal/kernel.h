@@ -1,37 +1,24 @@
-/***************************************************************************
- *  This file is part of the MCUT project, which is comprised of a library 
- *  for surface mesh cutting, example programs and test programs.
- * 
- *  Copyright (C) 2024 CutDigital Enterprise Ltd
- *  
- *  MCUT is dual-licensed software that is available under an Open Source 
- *  license as well as a commercial license. The Open Source license is the 
- *  GNU Lesser General Public License v3+ (LGPL). The commercial license 
- *  option is for users that wish to use MCUT in their products for commercial 
- *  purposes but do not wish to release their software under the LGPL. 
- *  Email <contact@cut-digital.com> for further information.
+/**
+ * Copyright (c) 2021-2022 Floyd M. Chitalu.
+ * All rights reserved.
  *
- *  You may not use this file except in compliance with the License. A copy of 
- *  the Open Source license can be obtained from
+ * NOTE: This file is licensed under GPL-3.0-or-later (default).
+ * A commercial license can be purchased from Floyd M. Chitalu.
  *
- *      https://www.gnu.org/licenses/lgpl-3.0.en.html.
+ * License details:
  *
- *  For your convenience, a copy of this License has been included in this
- *  repository.
+ * (A)  GNU General Public License ("GPL"); a copy of which you should have
+ *      recieved with this file.
+ * 	    - see also: <http://www.gnu.org/licenses/>
+ * (B)  Commercial license.
+ *      - email: floyd.m.chitalu@gmail.com
  *
- *  MCUT is distributed in the hope that it will be useful, but THE SOFTWARE IS 
- *  PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
- *  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR 
- *  A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
- *  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, 
- *  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF 
- *  OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * The commercial license options is for users that wish to use MCUT in
+ * their products for comercial purposes but do not wish to release their
+ * software products under the GPL license.
  *
- * Author(s):
- *
- *    Floyd M. Chitalu    CutDigital Enterprise Ltd.
- *
- **************************************************************************/
+ * Author(s)     : Floyd M. Chitalu
+ */
 
 #ifndef MCUT_KERNEL_H
 #define MCUT_KERNEL_H
@@ -132,8 +119,8 @@ struct input_t {
     // extracting edge-face intersection pairs
     const std::map<fd_t, std::vector<fd_t>>* ps_face_to_potentially_intersecting_others = nullptr;
 #if defined(USE_OIBVH)
-    const std::vector<bounding_box_t<vec3_<double>>>* source_hmesh_face_aabb_array_ptr = nullptr;
-    const std::vector<bounding_box_t<vec3_<double>>>* cut_hmesh_face_aabb_array_ptr = nullptr;
+    const std::vector<bounding_box_t<vec3>>* source_hmesh_face_aabb_array_ptr = nullptr;
+    const std::vector<bounding_box_t<vec3>>* cut_hmesh_face_aabb_array_ptr = nullptr;
 #else
     BoundingVolumeHierarchy* source_hmesh_BVH;
     BoundingVolumeHierarchy* cut_hmesh_BVH;
@@ -163,13 +150,9 @@ struct input_t {
     bool keep_fragments_sealed_inside = false;
     bool keep_fragments_sealed_outside = false;
     // bool include_fragment_sealed_partial = false; // See: variable above "keep_partially_sealed_connected_components"
-    // bool keep_fragments_sealed_inside_exhaustive = false; // TODO remove
-    // bool keep_fragments_sealed_outside_exhaustive = false; // TODO remove
+    bool keep_fragments_sealed_inside_exhaustive = false; // TODO remove
+    bool keep_fragments_sealed_outside_exhaustive = false; // TODO remove
     // NOTE TO SELF: if the user simply wants patches, then kernel should not have to proceed to stitching!!!
-
-    bool src_mesh_is_watertight = false;
-    bool cut_mesh_is_watertight = false;
-	double multiplier = 1.;
 };
 
 struct output_mesh_data_maps_t {

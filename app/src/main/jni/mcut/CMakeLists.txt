@@ -1,20 +1,40 @@
 #
+# Copyright (c) 2021-2022 Floyd M. Chitalu.
+# All rights reserved.
+# 
+# NOTE: This file is licensed under GPL-3.0-or-later (default). 
+# A commercial license can be purchased from Floyd M. Chitalu. 
+#  
+# License details:
+# 
+# (A)  GNU General Public License ("GPL"); a copy of which you should have 
+#      recieved with this file.
+# 	    - see also: <http://www.gnu.org/licenses/>
+# (B)  Commercial license.
+#      - email: floyd.m.chitalu@gmail.com
+# 
+# The commercial license options is for users that wish to use MCUT in 
+# their products for comercial purposes but do not wish to release their 
+# software products under the GPL license. 
+# 
+# Author(s)     : Floyd M. Chitalu
+#
+############################################################################################
+#
 # You can configure MCUT with the following CMake options:
 #
-#	MCUT_BUILD_AS_SHARED_LIB [default=ON] - Build MCUT as a shared/dynamic library (.so/.dll).
+#	MCUT_BUILD_AS_SHARED_LIB [default=ON] - Build MCUT as a shared/dynamic library (.so/.dll). -- SET TO OFF
 #	MCUT_BUILD_DOCUMENTATION [default=OFF] - Build documentation (explicit dependancy on Doxygen) 
 #	MCUT_BUILD_TESTS [default=OFF] - Build the tests (implicit dependancy on GoogleTest)
 #	MCUT_BUILD_TUTORIALS [default=OFF] - Build tutorials
 #	MCUT_BUILD_WITH_COMPUTE_HELPER_THREADPOOL [default=ON] - Build as configurable multi-threaded library
-#   MCUT_BUILD_WITH_API_EVENT_LOGGING [default=OFF] - Build with logging functionality which dumps event creation and destruction notices to the console
-#   MCUT_WITH_ARBITRARY_PRECISION_NUMBERS [default=OFF] - Build with rational arithmetic calculations for resolving intersections.
 #
 # This script will define the following CMake cache variables:
 #
 #	MCUT_INCLUDE_DIR - the MCUT include directory
 # 	MCUT_LIB_PATH - path to the MCUT library (i.e. .so/.dll or .a/.lib files)
 
-cmake_minimum_required(VERSION 3.12...3.13 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.13)
 
 project(mcut LANGUAGES CXX C) 
 
@@ -34,9 +54,9 @@ endif()
 
 set (CMAKE_DEBUG_POSTFIX "d")
 
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+#set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+#set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+#set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 list (APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
@@ -85,13 +105,6 @@ endif()
 
 include(CMakePrintHelpers) 
 
-# FetchContent added in CMake 3.11, downloads during the configure step
-include(FetchContent)
-# FetchContent_MakeAvailable was not added until CMake 3.14; use our shim
-if(${CMAKE_VERSION} VERSION_LESS 3.14)
-	include(cmake/add_FetchContent_MakeAvailable.cmake)
-endif()
-
 #
 # User options
 #
@@ -99,13 +112,11 @@ option(MCUT_BUILD_DOCUMENTATION "Configure to build docs with Doxygen" OFF) # OF
 if (MCUT_TOPLEVEL_PROJECT AND NOT MCUT_BUILD_TESTS)
 	option(MCUT_BUILD_TESTS "Configure to build tests" ON)
 endif()
-option(MCUT_BUILD_AS_SHARED_LIB "Configure to build MCUT as a shared/dynamic library" ON)
+option(MCUT_BUILD_AS_SHARED_LIB "Configure to build MCUT as a shared/dynamic library" OFF)
 option(MCUT_BUILD_WITH_COMPUTE_HELPER_THREADPOOL "Configure to build MCUT engine with a shared (amongst contexts) thread-pool" ON)
 if (MCUT_TOPLEVEL_PROJECT AND NOT MCUT_BUILD_TUTORIALS) 
 	option(MCUT_BUILD_TUTORIALS "Configure to build MCUT tutorials" ON)
 endif()
-option(MCUT_BUILD_WITH_API_EVENT_LOGGING "Configure to build MCUT with event logging to console" OFF)
-option(MCUT_WITH_ARBITRARY_PRECISION_NUMBERS "Configure to build with arbitrary precision numbers" OFF) 
 #
 # machine-precision-numbers library targets
 #
@@ -123,9 +134,6 @@ list(APPEND compilation_flags "")
 if(MCUT_BUILD_AS_SHARED_LIB)
 	list(APPEND preprocessor_defs -DMCUT_SHARED_LIB=1)
 endif()
-if(MCUT_WITH_ARBITRARY_PRECISION_NUMBERS)
-	list(APPEND preprocessor_defs -DMCUT_WITH_ARBITRARY_PRECISION_NUMBERS=1)
-endif()
 
 find_package(Threads REQUIRED)
 
@@ -135,17 +143,12 @@ if (MCUT_BUILD_WITH_COMPUTE_HELPER_THREADPOOL)
 	list(APPEND preprocessor_defs -DMCUT_WITH_COMPUTE_HELPER_THREADPOOL=1)
 endif()
 
-if (MCUT_BUILD_WITH_API_EVENT_LOGGING)
-	list(APPEND preprocessor_defs -DMCUT_WITH_API_EVENT_LOGGING=1)
-endif()
-
-
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang" OR "${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
-	list(APPEND compilation_flags -Wall -Wextra -frounding-math)
+	list(APPEND compilation_flags -Wall -Wextra)
 elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel")
 	list(APPEND compilation_flags w3 -diag-disable:remark)
 elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
-	list(APPEND compilation_flags /W4 /wd26812 /bigobj /fp:strict)
+	list(APPEND compilation_flags /W4 /wd26812 /wd4131 /wd4704 /wd4245 /wd4297 /wd4505 /wd4701 /bigobj)
 	list(APPEND preprocessor_defs -D_CRT_SECURE_NO_WARNINGS)
 endif()
 
@@ -173,7 +176,7 @@ function(create_library_target LIBRARY_TYPE)
 	
 	add_library(${target_name} ${LIBRARY_TYPE} ${project_source_files})
 
-	target_include_directories(${target_name} PRIVATE ${include_dirs})
+        target_include_directories(${target_name} SYSTEM PRIVATE ${include_dirs})
 	target_link_libraries(${target_name} PRIVATE ${extra_libs})
 	target_compile_options(${target_name} PRIVATE ${compilation_flags})
 	target_compile_definitions(${target_name} PRIVATE ${preprocessor_defs} )
@@ -208,40 +211,71 @@ endif()
 set (MCUT_LIB_PATH $<TARGET_FILE:mcut>  CACHE STRING "Path to the compiled MCUT library file")
 message(STATUS "[MCUT] MCUT_LIB_PATH=${MCUT_LIB_PATH}")
 
-
-
 #
 # tests, tutorials etc. are dependant on third-party libs (file loaders etc.)
 # We enable the code that is used to download those projects here:
 #
 if(${MCUT_BUILD_TESTS} OR ${MCUT_BUILD_TUTORIALS})
 
-	
+	# FetchContent added in CMake 3.11, downloads during the configure step
+	include(FetchContent)
+	# FetchContent_MakeAvailable was not added until CMake 3.14; use our shim
+	if(${CMAKE_VERSION} VERSION_LESS 3.14)
+		include(cmake/add_FetchContent_MakeAvailable.cmake)
+	endif()
 
 	FetchContent_Populate(
-		mio
-		GIT_REPOSITORY 			https://github.com/cutdigital/mio.git
-		GIT_TAG main
+		libigl
+		GIT_REPOSITORY 			https://github.com/libigl/libigl.git
+		GIT_TAG       	v2.3.0
+		GIT_PROGRESS TRUE
 	)
 
-	set(mio_include_dir ${mio_SOURCE_DIR}/include)
+	#set(libigl_include_dir ${CMAKE_BINARY_DIR}/libigl-src/include)
+	set(libigl_include_dir ${libigl_SOURCE_DIR}/include)
 
-	add_subdirectory(${mio_SOURCE_DIR} build)
+	set(LIBIGL_EIGEN_VERSION 3.3.7 CACHE STRING "Default version of Eigen used by libigl.")
 
-	#
-	# tests
-	#
-	if(MCUT_BUILD_TESTS)
-		add_subdirectory(tests)
-	endif()
+	# used by tests & tutorials
+	#download_project(PROJ                eigen
+	#				 GIT_REPOSITORY      https://gitlab.com/libeigen/eigen.git
+	#				 GIT_TAG             ${LIBIGL_EIGEN_VERSION}
+	#				 ${UPDATE_DISCONNECTED_IF_AVAILABLE}
+	#)
+	FetchContent_Declare(
+		eigen
+		GIT_REPOSITORY 			https://gitlab.com/libeigen/eigen.git
+		GIT_TAG       	${LIBIGL_EIGEN_VERSION}
+		GIT_SHALLOW TRUE
+  		GIT_PROGRESS TRUE
+	)
 
-	#
-	# tutorials
-	#
-	if(MCUT_BUILD_TUTORIALS)
-		add_subdirectory(tutorials)
-	endif()
+	set(EIGEN_BUILD_DOC OFF)
+	# note: To disable eigen tests,
+	# you should put this code in a add_subdirectory to avoid to change
+	# BUILD_TESTING for your own project too since variables are directory
+	# scoped
+	set(BUILD_TESTING OFF)
+	set(EIGEN_BUILD_PKGCONFIG OFF)
+	set( OFF)
+	FetchContent_MakeAvailable(eigen)
 
+	#set(eigen_include_dir ${CMAKE_BINARY_DIR}/eigen-src)
+	set(eigen_include_dir ${eigen_SOURCE_DIR})
+endif()
+
+#
+# tests
+#
+if(MCUT_BUILD_TESTS)
+	add_subdirectory(tests)
+endif()
+
+#
+# tutorials
+#
+if(MCUT_BUILD_TUTORIALS)
+	add_subdirectory(tutorials)
 endif()
 
 #
@@ -263,88 +297,88 @@ endif()
 
 # TODO: package documentation files
 
-if(MCUT_BUILD_AS_SHARED_LIB)
-	#
-	# dynamic libs
-	#
+# if(MCUT_BUILD_AS_SHARED_LIB)
+# 	#
+# 	# dynamic libs
+# 	#
 
-	install(TARGETS ${target_name}
-			LIBRARY
-			DESTINATION lib/
-			COMPONENT dynamic_libraries)
-else()
-	#
-	# static libs
-	#
+# 	install(TARGETS ${mpn_shared_lib_name}
+# 			LIBRARY
+# 			DESTINATION lib/shared
+# 			COMPONENT dynamic_libraries)
+# else()
+# 	#
+# 	# static libs
+# 	#
 	
-	install(TARGETS ${target_name}
-			ARCHIVE
-			DESTINATION lib/
-			COMPONENT static_libraries)
-endif()
+# 	install(TARGETS ${mpn_static_lib_name}
+# 			ARCHIVE
+# 			DESTINATION lib/static
+# 			COMPONENT static_libraries)
+# endif()
 
 #
 # headers
 #
-install(FILES ${MCUT_INCLUDE_DIR}/mcut/mcut.h ${MCUT_INCLUDE_DIR}/mcut/platform.h
-  		DESTINATION include/mcut
-	  	COMPONENT headers)
+# install(FILES ${MCUT_INCLUDE_DIR}/mcut/mcut.h ${MCUT_INCLUDE_DIR}/mcut/platform.h
+#   		DESTINATION include/mcut
+# 	  	COMPONENT headers)
 	  
-install(FILES 
-		${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt
-		${CMAKE_CURRENT_SOURCE_DIR}/README.md
-		DESTINATION ./
-		COMPONENT text_files)
+# install(FILES 
+# 		${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt
+# 		${CMAKE_CURRENT_SOURCE_DIR}/README.md
+# 		DESTINATION ./
+# 		COMPONENT text_files)
 
 #
 # notify CPack of the names of all of the components in the project
 #
-set(CPACK_COMPONENTS_ALL static_libraries dynamic_libraries headers text_files) # applications
+# set(CPACK_COMPONENTS_ALL static_libraries dynamic_libraries headers text_files) # applications
 
-set(CPACK_COMPONENT_APPLICATIONS_DISPLAY_NAME "MCUT Application")
-set(CPACK_COMPONENT_STATIC_LIBRARIES_DISPLAY_NAME "Static Libraries")
-set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_DISPLAY_NAME "Dynamics Libraries")
-set(CPACK_COMPONENT_HEADERS_DISPLAY_NAME "C++ Headers")
+# set(CPACK_COMPONENT_APPLICATIONS_DISPLAY_NAME "MCUT Application")
+# set(CPACK_COMPONENT_STATIC_LIBRARIES_DISPLAY_NAME "Static Libraries")
+# set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_DISPLAY_NAME "Dynamics Libraries")
+# set(CPACK_COMPONENT_HEADERS_DISPLAY_NAME "C++ Headers")
 
-set(CPACK_COMPONENT_APPLICATIONS_DESCRIPTION
-  "A simple application using MCUT")
-set(CPACK_COMPONENT_STATIC_LIBRARIES_DESCRIPTION
-  "Static libraries used to build programs with MCUT")
-  set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_DESCRIPTION
-  "Dynamic libraries used to build programs with MCUT")
-set(CPACK_COMPONENT_HEADERS_DESCRIPTION
-  "C/C++ header files for use with MCUT")
+# set(CPACK_COMPONENT_APPLICATIONS_DESCRIPTION
+#   "A simple application using MCUT")
+# set(CPACK_COMPONENT_STATIC_LIBRARIES_DESCRIPTION
+#   "Static libraries used to build programs with MCUT")
+#   set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_DESCRIPTION
+#   "Dynamic libraries used to build programs with MCUT")
+# set(CPACK_COMPONENT_HEADERS_DESCRIPTION
+#   "C/C++ header files for use with MCUT")
 
-#  
-# component dependencies
-#
-set(CPACK_COMPONENT_HEADERS_DEPENDS static_libraries dynamic_libraries)
+# #  
+# # component dependencies
+# #
+# set(CPACK_COMPONENT_HEADERS_DEPENDS static_libraries dynamic_libraries)
 
-set(CPACK_COMPONENT_APPLICATIONS_GROUP "Runtime")
-set(CPACK_COMPONENT_STATIC_LIBRARIES_GROUP "Development")
-set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_GROUP "Development")
-set(CPACK_COMPONENT_HEADERS_GROUP "Development")
+# set(CPACK_COMPONENT_APPLICATIONS_GROUP "Runtime")
+# set(CPACK_COMPONENT_STATIC_LIBRARIES_GROUP "Development")
+# set(CPACK_COMPONENT_DYNAMIC_LIBRARIES_GROUP "Development")
+# set(CPACK_COMPONENT_HEADERS_GROUP "Development")
 
-set(CPACK_COMPONENT_GROUP_DEVELOPMENT_DESCRIPTION
-  "All of the tools you'll ever need to develop software")
+# set(CPACK_COMPONENT_GROUP_DEVELOPMENT_DESCRIPTION
+#   "All of the tools you'll ever need to develop software")
 
-set (CPACK_PACKAGE_NAME "MCUT")
-set (CPACK_PACKAGE_VENDOR "Floyd M. Chitalu")
-set (CPACK_PACKAGE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-set (CPACK_PACKAGE_VERSION_MAJOR "${MCUT_MAJOR}")
-set (CPACK_PACKAGE_VERSION_MINOR "${MCUT_MINOR}")
-set (CPACK_PACKAGE_VERSION_PATCH "${MCUT_PATCH}")
-#set (CPACK_PACKAGE_DESCRIPTION "MCUT (pronounced ‘emcut’) is a tool for cutting meshes.")
-#set (CPACK_PACKAGE_DESCRIPTION_FILE ${CMAKE_CURRENT_SOURCE_DIR}/DESCRIPTION.txt)
-set (CPACK_PACKAGE_DESCRIPTION_SUMMARY "MCUT is a library for cutting meshes to perform tasks like boolean operations and more.")
-set (CPACK_PACKAGE_HOMEPAGE_URL "https://cutdigital.github.io/mcut.site/")
-set (CPACK_PACKAGE_INSTALL_DIRECTORY ${CPACK_PACKAGE_NAME})
-# set (CPACK_PACKAGE_ICON ) 
-set (CPACK_PACKAGE_CHECKSUM SHA256)
-#set (CPACK_PROJECT_CONFIG_FILE ) 
-set (CPACK_RESOURCE_FILE_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt) # must also include in install command
-set (CPACK_RESOURCE_FILE_README ${CMAKE_CURRENT_SOURCE_DIR}/README.md)
-#set (CPACK_RESOURCE_FILE_WELCOME ${CMAKE_CURRENT_SOURCE_DIR}/WELCOME.txt)
+# set (CPACK_PACKAGE_NAME "MCUT")
+# set (CPACK_PACKAGE_VENDOR "Floyd M. Chitalu")
+# set (CPACK_PACKAGE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+# set (CPACK_PACKAGE_VERSION_MAJOR "${MCUT_MAJOR}")
+# set (CPACK_PACKAGE_VERSION_MINOR "${MCUT_MINOR}")
+# set (CPACK_PACKAGE_VERSION_PATCH "${MCUT_PATCH}")
+# #set (CPACK_PACKAGE_DESCRIPTION "MCUT (pronounced ‘emcut’) is a tool for cutting meshes.")
+# #set (CPACK_PACKAGE_DESCRIPTION_FILE ${CMAKE_CURRENT_SOURCE_DIR}/DESCRIPTION.txt)
+# set (CPACK_PACKAGE_DESCRIPTION_SUMMARY "MCUT is a library for cutting meshes to perform tasks like boolean operations and more.")
+# set (CPACK_PACKAGE_HOMEPAGE_URL "https://cutdigital.github.io/mcut.site/")
+# set (CPACK_PACKAGE_INSTALL_DIRECTORY ${CPACK_PACKAGE_NAME})
+# # set (CPACK_PACKAGE_ICON ) 
+# set (CPACK_PACKAGE_CHECKSUM SHA256)
+# #set (CPACK_PROJECT_CONFIG_FILE ) 
+# set (CPACK_RESOURCE_FILE_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt) # must also include in install command
+# set (CPACK_RESOURCE_FILE_README ${CMAKE_CURRENT_SOURCE_DIR}/README.md)
+# #set (CPACK_RESOURCE_FILE_WELCOME ${CMAKE_CURRENT_SOURCE_DIR}/WELCOME.txt)
 
 if (WIN32)
     if (USE_WIX_TOOLSET)
@@ -360,7 +394,7 @@ endif ()
 
 #set (CPACK_OUTPUT_CONFIG_FILE ) # Defaults to CPackConfig.cmake.
 #set (CPACK_PACKAGE_EXECUTABLES ) 
-set (CPACK_STRIP_FILES TRUE)
+# set (CPACK_STRIP_FILES TRUE)
 # set (CPACK_VERBATIM_VARIABLES )
 # set (CPACK_SOURCE_PACKAGE_FILE_NAME )
 # set (CPACK_SOURCE_STRIP_FILES )
@@ -378,6 +412,6 @@ set (CPACK_STRIP_FILES TRUE)
 # set ( )
 
 
-include(CPack)
+# include(CPack)
 
 # eof

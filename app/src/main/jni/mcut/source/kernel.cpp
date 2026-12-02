@@ -1,38 +1,24 @@
-/***************************************************************************
- *  This file is part of the MCUT project, which is comprised of a library 
- *  for surface mesh cutting, example programs and test programs.
- * 
- *  Copyright (C) 2024 CutDigital Enterprise Ltd
- *  
- *  MCUT is dual-licensed software that is available under an Open Source 
- *  license as well as a commercial license. The Open Source license is the 
- *  GNU Lesser General Public License v3+ (LGPL). The commercial license 
- *  option is for users that wish to use MCUT in their products for commercial 
- *  purposes but do not wish to release their software under the LGPL. 
- *  Email <contact@cut-digital.com> for further information.
+/**
+ * Copyright (c) 2021-2022 Floyd M. Chitalu.
+ * All rights reserved.
  *
- *  You may not use this file except in compliance with the License. A copy of 
- *  the Open Source license can be obtained from
+ * NOTE: This file is licensed under GPL-3.0-or-later (default).
+ * A commercial license can be purchased from Floyd M. Chitalu.
  *
- *      https://www.gnu.org/licenses/lgpl-3.0.en.html.
+ * License details:
  *
- *  For your convenience, a copy of this License has been included in this
- *  repository.
+ * (A)  GNU General Public License ("GPL"); a copy of which you should have
+ *      recieved with this file.
+ * 	    - see also: <http://www.gnu.org/licenses/>
+ * (B)  Commercial license.
+ *      - email: floyd.m.chitalu@gmail.com
  *
- *  MCUT is distributed in the hope that it will be useful, but THE SOFTWARE IS 
- *  PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
- *  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR 
- *  A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
- *  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, 
- *  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF 
- *  OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * The commercial license options is for users that wish to use MCUT in
+ * their products for comercial purposes but do not wish to release their
+ * software products under the GPL license.
  *
- * Author(s):
- *
- *    Floyd M. Chitalu    CutDigital Enterprise Ltd.
- *
- **************************************************************************/
-
+ * Author(s)     : Floyd M. Chitalu
+ */
 #include <algorithm>
 #include <functional>
 #include <iterator>
@@ -49,6 +35,12 @@
 #include "mcut/internal/math.h"
 #include "mcut/internal/timer.h"
 #include "mcut/internal/utils.h"
+
+#ifndef LICENSE_PURCHASED
+#define lmsg() printf("NOTE: MCUT is copyrighted and may not be sold or included in commercial products without a license.\n")
+#else
+#define lmsg()
+#endif // #ifndef LICENSE_PURCHASED
 
 namespace std {
 // need to declare partial and explicit specializations in every translation unit
@@ -155,7 +147,7 @@ bool inline ps_is_cutmesh_face(const fd_t& ps_fd, const int sm_face_count)
     return ((int)ps_fd) >= sm_face_count;
 }
 
-void dump_mesh(const hmesh_t& mesh, const char* fbasename, const double multiplier)
+void dump_mesh(const hmesh_t& mesh, const char* fbasename)
 {
     const std::string name = std::string(fbasename) + ".off";
 
@@ -182,7 +174,7 @@ void dump_mesh(const hmesh_t& mesh, const char* fbasename, const double multipli
         }
     }
 
-    write_off(name.c_str(), mesh, multiplier);
+    write_off(name.c_str(), mesh);
 }
 
 #if 0
@@ -1150,7 +1142,7 @@ bool have_same_coordinate(
     bool is_duplicate = false;
     for (std::vector<std::pair<vd_t, vec3>>::const_iterator i = bin_vertices_sorted.begin(); i != bin_vertices_sorted.end(); ++i) {
         const vec3& vertex_i_coordinates = i->second;
-        const scalar_t vertex_i_coordinate = vertex_i_coordinates[coordinate_index];
+        const double vertex_i_coordinate = vertex_i_coordinates[coordinate_index];
         bool vertex_i_coordinate_is_duplicate = false;
 
         for (std::vector<std::pair<vd_t, vec3>>::const_iterator j = bin_vertices_sorted.begin(); j != bin_vertices_sorted.end(); ++j) {
@@ -1159,7 +1151,7 @@ bool have_same_coordinate(
             }
 
             const vec3& vertex_j_coordinates = j->second;
-            const scalar_t vertex_j_coordinate = vertex_j_coordinates[coordinate_index];
+            const double vertex_j_coordinate = vertex_j_coordinates[coordinate_index];
             vertex_i_coordinate_is_duplicate = (vertex_i_coordinate == vertex_j_coordinate);
 
             if (vertex_i_coordinate_is_duplicate) {
@@ -1489,7 +1481,37 @@ void update_neighouring_ps_iface_m0_edge_list(
 
 typedef std::vector<hd_t> traced_polygon_t;
 
-
+bool mesh_is_closed(
+#if 0 //defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
+    thread_pool& scheduler,
+#endif
+    const hmesh_t& mesh)
+{
+    bool all_halfedges_incident_to_face = true;
+#if 0 // defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
+    {
+        printf("mesh=%d\n", (int)mesh.number_of_halfedges());
+        all_halfedges_incident_to_face = parallel_find_if(
+                                             scheduler,
+                                             mesh.halfedges_begin(),
+                                             mesh.halfedges_end(),
+                                             [&](hd_t h) {
+                                                 const fd_t f = mesh.face(h);
+                                                 return (f == hmesh_t::null_face());
+                                             })
+            == mesh.halfedges_end();
+    }
+#else
+    for (halfedge_array_iterator_t iter = mesh.halfedges_begin(); iter != mesh.halfedges_end(); ++iter) {
+        const fd_t f = mesh.face(*iter);
+        if (f == hmesh_t::null_face()) {
+            all_halfedges_incident_to_face = false;
+            break;
+        }
+    }
+#endif
+    return all_halfedges_incident_to_face;
+}
 
 // TODO: thsi can be improved by comparing based on the largest component of the difference vector
 // sort points along a straight line
@@ -1510,7 +1532,7 @@ std::vector<vd_t> linear_projection_sort(const std::vector<std::pair<vd_t, vec3>
 
     vec3 orig_to_dst_vec = normalize(origin->second - dst->second);
 
-    std::vector<std::pair<vd_t, scalar_t>> point_projections;
+    std::vector<std::pair<vd_t, double>> point_projections;
 
     for (std::vector<std::pair<vd_t, vec3>>::const_iterator i = points.cbegin(); i != points.cend(); ++i) {
         vec3 orig_to_point_vec = (origin->second - i->second);
@@ -1518,12 +1540,12 @@ std::vector<vd_t> linear_projection_sort(const std::vector<std::pair<vd_t, vec3>
     }
 
     std::sort(point_projections.begin(), point_projections.end(),
-        [&](const std::pair<vd_t, scalar_t>& a, const std::pair<vd_t, scalar_t>& b) {
+        [&](const std::pair<vd_t, double>& a, const std::pair<vd_t, double>& b) {
             return a.second < b.second;
         });
 
     std::vector<vd_t> sorted_descriptors;
-    for (std::vector<std::pair<vd_t, scalar_t>>::const_iterator i = point_projections.cbegin(); i != point_projections.cend(); ++i) {
+    for (std::vector<std::pair<vd_t, double>>::const_iterator i = point_projections.cbegin(); i != point_projections.cend(); ++i) {
         sorted_descriptors.push_back(i->first);
     }
 
@@ -1535,29 +1557,7 @@ std::vector<vd_t> linear_projection_sort(const std::vector<std::pair<vd_t, vec3>
 //
 void dispatch(output_t& output, const input_t& input)
 {
-
-#ifndef LICENSE_NOTICE_ACKNOWLEDGED
-    const char* notice_str = R"delimiter( 
- ***************************************************************************
- *                                                                         * 
- *  The program you are running is dependent on the MCUT library.          *
- *                                                                         *
- *  Copyright (C) 2024 CutDigital Enterprise Ltd                           *
- *                                                                         *
- *  MCUT is dual-licensed software that is available under an Open Source  *
- *  license as well as a Commercial license. The Open Source license is    *
- *  the GNU Lesser General Public License v3+ (LGPL). The Commercial       *
- *  license is for users that wish to use MCUT in their products for       *
- *  commercial purposes but do not wish to release their software under    *
- *  LGPL.                                                                  *
- *                                                                         *
- *  Email <contact@cut-digital.com> for further information.               *
- *                                                                         *
- ***************************************************************************
- )delimiter";
-   
-	printf("%s", notice_str);
-#endif // #ifndef LICENSE_NOTICE_ACKNOWLEDGED
+    lmsg();
 
     TIMESTACK_PUSH(__FUNCTION__);
 
@@ -1574,8 +1574,8 @@ void dispatch(output_t& output, const input_t& input)
     const hmesh_t& cs = (*input.cut_mesh);
 
     if (input.verbose) {
-		dump_mesh(sm, "src-mesh", input.multiplier);
-		dump_mesh(cs, "cut-mesh", input.multiplier);
+        dump_mesh(sm, "src-mesh");
+        dump_mesh(cs, "cut-mesh");
     }
 
     const int sm_vtx_cnt = sm.number_of_vertices();
@@ -1583,8 +1583,23 @@ void dispatch(output_t& output, const input_t& input)
     const int cs_face_count = cs.number_of_faces();
     const int cs_vtx_count = cs.number_of_vertices();
 
-    const bool sm_is_watertight = input.src_mesh_is_watertight;
-    const bool cm_is_watertight = input.cut_mesh_is_watertight;
+    TIMESTACK_PUSH("Check source mesh is closed");
+    const bool sm_is_watertight = mesh_is_closed(
+#if 0 //defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
+        *input.scheduler,
+#endif
+        sm);
+
+    TIMESTACK_POP();
+
+    TIMESTACK_PUSH("Check cut mesh is closed");
+    const bool cm_is_watertight = mesh_is_closed(
+#if 0// defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
+        *input.scheduler,
+#endif
+        cs);
+
+    TIMESTACK_POP();
 
     ///////////////////////////////////////////////////////////////////////////
     // create polygon soup
@@ -1734,7 +1749,7 @@ void dispatch(output_t& output, const input_t& input)
     // cs_to_ps_vtx.clear();
 
     if (input.verbose) {
-		dump_mesh(ps, "polygon-soup", input.multiplier);
+        dump_mesh(ps, "polygon-soup");
     }
 
     const int ps_vtx_cnt = ps.number_of_vertices();
@@ -1989,11 +2004,11 @@ void dispatch(output_t& output, const input_t& input)
     TIMESTACK_PUSH("Build edge bounding boxes");
 
     // http://gamma.cs.unc.edu/RTRI/i3d08_RTRI.pdf
-    std::unordered_map<ed_t, bounding_box_t<vec3_<double>>> ps_edge_to_bbox;
+    std::unordered_map<ed_t, bounding_box_t<vec3>> ps_edge_to_bbox;
 
 #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
     {
-        typedef std::unordered_map<ed_t, bounding_box_t<vec3_<double>>> OutputStorageType;
+        typedef std::unordered_map<ed_t, bounding_box_t<vec3>> OutputStorageType;
         typedef std::unordered_map<ed_t, std::vector<fd_t>>::const_iterator InputStorageIteratorType;
 
         auto fn_compute_ps_edge_bbox = [&](InputStorageIteratorType block_start_, InputStorageIteratorType block_end_) {
@@ -2003,29 +2018,9 @@ void dispatch(output_t& output, const input_t& input)
                 const ed_t edge = iedge_iter->first;
                 const vd_t v0 = ps.vertex(edge, 0);
                 const vd_t v1 = ps.vertex(edge, 1);
-                bounding_box_t<vec3_<double>>& edge_bbox = ps_edge_to_bbox_local[edge];
-                auto v0_val = ps.vertex(v0);
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-                edge_bbox.expand(vec3_<double>(
-                    scalar_t::dequantize(v0_val[0], input.multiplier),
-                    scalar_t::dequantize(v0_val[1], input.multiplier),
-                    scalar_t::dequantize(v0_val[2], input.multiplier)
-                ));
-#else
-				edge_bbox.expand(v0_val);
-#endif
-
-                auto v1_val = ps.vertex(v1);
-
-#ifdef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-                edge_bbox.expand(vec3_<double>(
-                    scalar_t::dequantize(v1_val[0], input.multiplier),
-                    scalar_t::dequantize(v1_val[1], input.multiplier),
-                    scalar_t::dequantize(v1_val[2], input.multiplier)
-                ));
-#else
-				edge_bbox.expand(v1_val);
-#endif
+                bounding_box_t<vec3>& edge_bbox = ps_edge_to_bbox_local[edge];
+                edge_bbox.expand(ps.vertex(v0));
+                edge_bbox.expand(ps.vertex(v1));
             }
 
             return ps_edge_to_bbox_local;
@@ -2060,8 +2055,8 @@ void dispatch(output_t& output, const input_t& input)
         const ed_t edge = iedge_iter->first;
         const vd_t v0 = ps.vertex(edge, 0);
         const vd_t v1 = ps.vertex(edge, 1);
-        bounding_box_t<vec3_<double>>& edge_bbox = ps_edge_to_bbox[edge];
-        edge_bbox.expand(ps.vertex(v0)); 
+        bounding_box_t<vec3>& edge_bbox = ps_edge_to_bbox[edge];
+        edge_bbox.expand(ps.vertex(v0));
         edge_bbox.expand(ps.vertex(v1));
     }
 #endif // #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
@@ -2080,11 +2075,11 @@ void dispatch(output_t& output, const input_t& input)
         auto fn_compute_edgefair_pair_culling = [&](InputStorageIteratorType block_start_, InputStorageIteratorType block_end_) {
             for (std::unordered_map<ed_t, std::vector<fd_t>>::iterator iedge_iter = block_start_; iedge_iter != block_end_; iedge_iter++) {
                 const ed_t edge = iedge_iter->first;
-                const bounding_box_t<vec3_<double>>& edge_bbox = ps_edge_to_bbox[edge];
+                const bounding_box_t<vec3>& edge_bbox = ps_edge_to_bbox[edge];
                 std::vector<fd_t>& edge_ifaces = iedge_iter->second;
 
                 for (std::vector<fd_t>::iterator iface_iter = edge_ifaces.begin(); iface_iter != edge_ifaces.end(); /*increment inside loop*/) {
-                    const bounding_box_t<vec3_<double>>* iface_bbox = nullptr;
+                    const bounding_box_t<vec3>* iface_bbox = nullptr;
                     bool is_sm_face = (size_t)(*iface_iter) < (size_t)sm_face_count;
                     if (is_sm_face) {
 #if defined(USE_OIBVH)
@@ -2186,7 +2181,7 @@ void dispatch(output_t& output, const input_t& input)
     //--------------------------------------------------------
 
     std::unordered_map<fd_t, vec3> ps_tested_face_to_plane_normal;
-    std::unordered_map<fd_t, scalar_t> ps_tested_face_to_plane_normal_d_param;
+    std::unordered_map<fd_t, double> ps_tested_face_to_plane_normal_d_param;
     std::unordered_map<fd_t, int> ps_tested_face_to_plane_normal_max_comp;
     std::unordered_map<fd_t, std::vector<vec3>> ps_tested_face_to_vertices;
 
@@ -2194,7 +2189,7 @@ void dispatch(output_t& output, const input_t& input)
     {
         typedef std::tuple<
             std::unordered_map<fd_t, vec3>, // ps_tested_face_to_plane_normal;
-            std::unordered_map<fd_t, scalar_t>, // ps_tested_face_to_plane_normal_d_param;
+            std::unordered_map<fd_t, double>, // ps_tested_face_to_plane_normal_d_param;
             std::unordered_map<fd_t, int>, // ps_tested_face_to_plane_normal_max_comp;
             std::unordered_map<fd_t, std::vector<vec3>> // ps_tested_face_to_vertices;
             >
@@ -2206,7 +2201,7 @@ void dispatch(output_t& output, const input_t& input)
         auto fn_compute_intersecting_face_properties = [&](InputStorageIteratorType block_start_, InputStorageIteratorType block_end_) -> OutputStorageTypesTuple {
             OutputStorageTypesTuple output_res;
             std::unordered_map<fd_t, vec3>& ps_tested_face_to_plane_normal_LOCAL = std::get<0>(output_res);
-            std::unordered_map<fd_t, scalar_t>& ps_tested_face_to_plane_normal_d_param_LOCAL = std::get<1>(output_res);
+            std::unordered_map<fd_t, double>& ps_tested_face_to_plane_normal_d_param_LOCAL = std::get<1>(output_res);
             std::unordered_map<fd_t, int>& ps_tested_face_to_plane_normal_max_comp_LOCAL = std::get<2>(output_res);
             std::unordered_map<fd_t, std::vector<vec3>>& ps_tested_face_to_vertices_LOCAL = std::get<3>(output_res);
             std::vector<vd_t> tested_face_descriptors_tmp;
@@ -2224,22 +2219,16 @@ void dispatch(output_t& output, const input_t& input)
                 }
 
                 vec3& tested_face_plane_normal = ps_tested_face_to_plane_normal_LOCAL[tested_faces_iter->first];
-                scalar_t& tested_face_plane_param_d = ps_tested_face_to_plane_normal_d_param_LOCAL[tested_faces_iter->first];
+                double& tested_face_plane_param_d = ps_tested_face_to_plane_normal_d_param_LOCAL[tested_faces_iter->first];
                 int& tested_face_plane_normal_max_comp = ps_tested_face_to_plane_normal_max_comp_LOCAL[tested_faces_iter->first];
 
                 tested_face_plane_normal_max_comp = compute_polygon_plane_coefficients(
                     tested_face_plane_normal,
                     tested_face_plane_param_d,
                     tested_face_vertices.data(),
-                    (int)tested_face_vertices.size(),
-                    input.multiplier);
-				 
-                if(squared_length(tested_face_plane_normal) == scalar_t(0) 
-                    #ifndef MCUT_WITH_ARBITRARY_PRECISION_NUMBERS
-                    || std::isnan(tested_face_plane_normal.x()) || std::isnan(tested_face_plane_normal.y()) || std::isnan(tested_face_plane_normal.z())
-                    #endif
-                    )
-				{
+                    (int)tested_face_vertices.size());
+
+                if (squared_length(tested_face_plane_normal) == 0) {
                     potentially_intersecting_face_with_zero_area.store((int)tested_faces_iter->first, std::memory_order_release);
                 }
             }
@@ -2277,7 +2266,7 @@ void dispatch(output_t& output, const input_t& input)
             }
 
             std::unordered_map<fd_t, vec3>& ps_tested_face_to_plane_normal_FUTURE = std::get<0>(future_res);
-            std::unordered_map<fd_t, scalar_t>& ps_tested_face_to_plane_normal_d_param_FUTURE = std::get<1>(future_res);
+            std::unordered_map<fd_t, double>& ps_tested_face_to_plane_normal_d_param_FUTURE = std::get<1>(future_res);
             std::unordered_map<fd_t, int>& ps_tested_face_to_plane_normal_max_comp_FUTURE = std::get<2>(future_res);
             std::unordered_map<fd_t, std::vector<vec3>>& ps_tested_face_to_vertices_FUTURE = std::get<3>(future_res);
 
@@ -2332,7 +2321,7 @@ void dispatch(output_t& output, const input_t& input)
             }
 
             vec3& tested_face_plane_normal = ps_tested_face_to_plane_normal[tested_faces_iter->first];
-            scalar_t& tested_face_plane_param_d = ps_tested_face_to_plane_normal_d_param[tested_faces_iter->first];
+            double& tested_face_plane_param_d = ps_tested_face_to_plane_normal_d_param[tested_faces_iter->first];
             int& tested_face_plane_normal_max_comp = ps_tested_face_to_plane_normal_max_comp[tested_faces_iter->first];
 
             tested_face_plane_normal_max_comp = compute_polygon_plane_coefficients(
@@ -2498,19 +2487,18 @@ void dispatch(output_t& output, const input_t& input)
                     MCUT_ASSERT(ps_tested_face_to_plane_normal.find(tested_face) != ps_tested_face_to_plane_normal.end());
                     const vec3& tested_face_plane_normal = SAFE_ACCESS(ps_tested_face_to_plane_normal, tested_face);
                     MCUT_ASSERT(ps_tested_face_to_plane_normal_d_param.find(tested_face) != ps_tested_face_to_plane_normal_d_param.end());
-                    const scalar_t& tested_face_plane_param_d = SAFE_ACCESS(ps_tested_face_to_plane_normal_d_param, tested_face);
+                    const double& tested_face_plane_param_d = SAFE_ACCESS(ps_tested_face_to_plane_normal_d_param, tested_face);
                     MCUT_ASSERT(ps_tested_face_to_plane_normal_max_comp.find(tested_face) != ps_tested_face_to_plane_normal_max_comp.end());
                     const int& tested_face_plane_normal_max_comp = SAFE_ACCESS(ps_tested_face_to_plane_normal_max_comp, tested_face); // compute_polygon_plane_coefficients(
 
                     vec3 intersection_point(0., 0., 0.); // the intersection point to be computed
 
-                    
                     char segment_intersection_type = compute_segment_plane_intersection_type( // exact**
                         tested_edge_h0_source_vertex,
                         tested_edge_h0_target_vertex,
                         tested_face_vertices,
                         tested_face_plane_normal,
-                        tested_face_plane_normal_max_comp, input.multiplier);
+                        tested_face_plane_normal_max_comp);
 
                     bool have_plane_intersection = (segment_intersection_type != '0'); // any intersection !
 
@@ -2532,8 +2520,7 @@ void dispatch(output_t& output, const input_t& input)
                                     point,
                                     tested_face_vertices,
                                     tested_face_plane_normal,
-																  tested_face_plane_normal_max_comp,
-																  input.multiplier);
+                                    tested_face_plane_normal_max_comp);
                                 if (result == 'i' || (result == 'v' || result == 'e')) {
                                     violatedGP = true;
                                     break;
@@ -2569,21 +2556,9 @@ void dispatch(output_t& output, const input_t& input)
                             // #if 1
                             tested_face_plane_normal,
                             // #else
-                            tested_face_plane_normal_max_comp,
+                            tested_face_plane_normal_max_comp
                             // #endif
-														  input.multiplier
                         );
-
-                        /*{
-							auto x = scalar_t::dequantize(intersection_point.x(),
-														  input.multiplier);
-							auto y = scalar_t::dequantize(intersection_point.y(),
-														  input.multiplier);
-							auto z = scalar_t::dequantize(intersection_point.z(),
-														  input.multiplier);
-
-							printf("%f %f %f\n", x, y, z);
-						}*/
 
                         if (in_poly_test_intersection_type == 'v' || in_poly_test_intersection_type == 'e') {
                             status_t okay_status = status_t::SUCCESS;
@@ -2923,7 +2898,7 @@ void dispatch(output_t& output, const input_t& input)
             MCUT_ASSERT(ps_tested_face_to_plane_normal.find(tested_face) != ps_tested_face_to_plane_normal.end());
             const vec3& tested_face_plane_normal = SAFE_ACCESS(ps_tested_face_to_plane_normal, tested_face);
             MCUT_ASSERT(ps_tested_face_to_plane_normal_d_param.find(tested_face) != ps_tested_face_to_plane_normal_d_param.end());
-            const scalar_t& tested_face_plane_param_d = SAFE_ACCESS(ps_tested_face_to_plane_normal_d_param, tested_face);
+            const double& tested_face_plane_param_d = SAFE_ACCESS(ps_tested_face_to_plane_normal_d_param, tested_face);
             MCUT_ASSERT(ps_tested_face_to_plane_normal_max_comp.find(tested_face) != ps_tested_face_to_plane_normal_max_comp.end());
             const int& tested_face_plane_normal_max_comp = SAFE_ACCESS(ps_tested_face_to_plane_normal_max_comp, tested_face);
 
@@ -3013,7 +2988,7 @@ void dispatch(output_t& output, const input_t& input)
                 // and check whether it lies inside our polygon, or that GP has been violated,
                 // which happens if e.g. the intersection point lies on an edge/vertex of "tested_face")
 
-                // NOTE: if using fixed precision floats (i.e. scalar_t), then here we just care about getting the intersection point
+                // NOTE: if using fixed precision floats (i.e. double), then here we just care about getting the intersection point
                 // irrespective of whether "segment_intersection_result" is consistent with "segment_intersection_type" from above.
                 // The inconsistency can happen during edge cases. see e.g. test 42.
                 compute_segment_plane_intersection(
@@ -3105,12 +3080,12 @@ void dispatch(output_t& output, const input_t& input)
                     if (!on_face)
                     { 
                         const vec3 normal = normalize(tested_face_plane_normal);
-                        const scalar_t length = length(normal) ;
+                        const double length = length(normal) ;
 
-                        //MCUT_ASSERT(length == scalar_t(1.0));
+                        //MCUT_ASSERT(length == double(1.0));
                         const vec3& point_on_plane = tested_face_vertices.back(); // any vertex will do (assuming all vertices of face are coplanar)
                         const vec3 vec = (intersection_point - point_on_plane);
-                        const scalar_t dot = dot_product(normal, vec);
+                        const double dot = dot_product(normal, vec);
                         intersection_point = intersection_point - (normal * dot);
                         point_on_face_plane(ps, tested_face, intersection_point, fv_count);
                     }
@@ -3258,11 +3233,7 @@ void dispatch(output_t& output, const input_t& input)
     }
 
     if (input.verbose) {
-		dump_mesh(
-			m0,
-			"m0.v",
-			input
-				.multiplier); // containing only vertices (polygon soup vertices and newly computed intersection points)
+        dump_mesh(m0, "m0.v"); // containing only vertices (polygon soup vertices and newly computed intersection points)
     }
 
     if (partial_cut_detected) {
@@ -3432,25 +3403,7 @@ void dispatch(output_t& output, const input_t& input)
         const fd_t cm_face = cutpath_edge_creation_info_iter->first.second;
         MCUT_ASSERT(!ps_is_cutmesh_face(sm_face, sm_face_count));
         const std::vector<vd_t>& intersection_test_ivtx_list = cutpath_edge_creation_info_iter->second;
-#if 0
-		MCUT_ASSERT_CRITICAL((int)intersection_test_ivtx_list.size() >=
-							 2); // edge-case scenario: an edge intersects with another edge exactly
-#else
-		if((int)intersection_test_ivtx_list.size() < 2)
-		{
-            // We enter this if all tests and measure have failed to detect general position violation
-			lg.set_reason_for_failure("cannot resolve intersection. attempt perturbation.");
-			if(input.enforce_general_position)
-			{
-				output.status = status_t::GENERAL_POSITION_VIOLATION;
-			}
-			else
-			{
-				output.status = status_t::INVALID_MESH_INTERSECTION;
-			}
-			return;
-		}
-#endif
+        MCUT_ASSERT((int)intersection_test_ivtx_list.size() >= 2); // edge-case scenario: an edge intersects with another edge exactly
         const uint32_t new_ivertices_count = (uint32_t)intersection_test_ivtx_list.size();
 
         if (new_ivertices_count == 2) { // one edge
@@ -3550,7 +3503,7 @@ void dispatch(output_t& output, const input_t& input)
                     // compute edge mid-point (could be any point along the edge that is not one of the vertices)
                     const vec3& src_vertex_coords = m0.vertex(src_vertex);
                     const vec3& tgt_vertex_coords = m0.vertex(tgt_vertex);
-                    const vec3 midpoint = (tgt_vertex_coords + src_vertex_coords) * scalar_t(0.5);
+                    const vec3 midpoint = (tgt_vertex_coords + src_vertex_coords) * double(0.5);
 
                     std::vector<int> shared_faces_containing_edge;
                     // for each shared face
@@ -3570,8 +3523,7 @@ void dispatch(output_t& output, const input_t& input)
                             midpoint,
                             shared_face_vertices,
                             shared_face_plane_normal,
-                            shared_face_normal_max_comp,
-														  input.multiplier);
+                            shared_face_normal_max_comp);
 
                         if (in_poly_test_intersection_type == 'i') {
                             const int idx = (int)std::distance(shared_faces.cbegin(), sf_iter);
@@ -3620,7 +3572,7 @@ void dispatch(output_t& output, const input_t& input)
     // intersecting faces in the polygon-soup ("ps").
 
     if (input.verbose) {
-		dump_mesh(m0, "m0.v.e", input.multiplier); // containing only vertices & edges
+        dump_mesh(m0, "m0.v.e"); // containing only vertices & edges
     }
 
     const uint32_t m0_num_cutpath_edges = (uint32_t)m0_cutpath_edges.size();
@@ -4167,7 +4119,7 @@ void dispatch(output_t& output, const input_t& input)
                 if (prev_edge == hmesh_t::null_edge() || fpi.polygon_vertices.size() < cutpath_sequence.size()) {
                     const std::vector<ed_t>& evec = SAFE_ACCESS(ivtx_to_cp_edges, cur->first);
                     std::vector<ed_t>::const_iterator fiter = std::find_if(evec.cbegin(), evec.cend(), [&](const ed_t& e) { return e != prev_edge; });
-					MCUT_ASSERT(fiter != evec.cend());
+
                     ed_t edge = *fiter;
                     vd_t next_vertex = m0.vertex(edge, 0);
 
@@ -6358,9 +6310,7 @@ void dispatch(output_t& output, const input_t& input)
             output.seamed_src_mesh->data_maps = std::move(separated_src_mesh_fragments.begin()->second.front().second.data_maps);
 
             if (input.verbose) {
-				dump_mesh(output.seamed_src_mesh->mesh.get()[0],
-						  "src-mesh-traced-poly",
-						  input.multiplier);
+                dump_mesh(output.seamed_src_mesh->mesh.get()[0], "src-mesh-traced-poly");
             }
         }
     } // if (input.include_seam_srcmesh) {
@@ -6410,8 +6360,7 @@ void dispatch(output_t& output, const input_t& input)
                 output.seamed_cut_mesh->data_maps = std::move(separated_cut_mesh_fragments.begin()->second.front().second.data_maps);
 
                 if (input.verbose) {
-					dump_mesh(
-						output.seamed_cut_mesh->mesh.get()[0], "cut-mesh-traced-poly", input.multiplier);
+                    dump_mesh(output.seamed_cut_mesh->mesh.get()[0], "cut-mesh-traced-poly");
                 }
             }
         }
@@ -6422,8 +6371,8 @@ void dispatch(output_t& output, const input_t& input)
             input.keep_fragments_partially_cut || //
             input.keep_unsealed_fragments || //
             input.keep_fragments_sealed_inside || //
-            input.keep_fragments_sealed_outside || //input.keep_fragments_sealed_inside_exhaustive || //
-            //input.keep_fragments_sealed_outside_exhaustive || //
+            input.keep_fragments_sealed_outside || input.keep_fragments_sealed_inside_exhaustive || //
+            input.keep_fragments_sealed_outside_exhaustive || //
             input.keep_inside_patches || //
             input.keep_outside_patches)) {
         // if the user simply wants seams, then we should not have to proceed further.
@@ -6663,14 +6612,14 @@ void dispatch(output_t& output, const input_t& input)
                 // get normal of face
                 const vec3& polygon_normal = SAFE_ACCESS(ps_tested_face_to_plane_normal, *tested_face); // SAFE_ACCESS(m0_ivtx_to_tested_polygon_normal, cs_poly_he_tgt);
                 // const vec3& polygon_normal = geometric_data.first; // source-mesh face normal
-                // const scalar_t& orig_scalar_prod = geometric_data.second; // the dot product result we computed earlier
+                // const double& orig_scalar_prod = geometric_data.second; // the dot product result we computed earlier
 
                 // MCUT_ASSERT(sign(orig_scalar_prod) == NEGATIVE);
 
                 // calculate the vector represented by the current halfedge
                 const vec3 cs_poly_he_vector = m0.vertex(cs_poly_he_tgt) - m0.vertex(cs_poly_he_src);
                 // calculate dot product with the src-mesh normal
-                const scalar_t scalar_prod = dot_product(polygon_normal, cs_poly_he_vector);
+                const double scalar_prod = dot_product(polygon_normal, cs_poly_he_vector);
                 // the original ps-halfedge was "incoming" (pointing inwards) and gave a
                 // negative scalar-product with the src-mesh face normal.
                 // check that it is the same
@@ -6814,12 +6763,12 @@ void dispatch(output_t& output, const input_t& input)
             const vec3& polygon_normal = SAFE_ACCESS(ps_tested_face_to_plane_normal, *tested_face);
             // const vec3& polygon_normal = SAFE_ACCESS(m0_ivtx_to_tested_polygon_normal, sm_poly_he_tgt);
             // const vec3& polygon_normal = geometric_data.first;
-            // const scalar_t& orig_scalar_prod = geometric_data.second;
+            // const double& orig_scalar_prod = geometric_data.second;
 
             // MCUT_ASSERT(sign(orig_scalar_prod) == NEGATIVE);
 
             const vec3 sm_poly_he_vector = m0.vertex(sm_poly_he_tgt) - m0.vertex(sm_poly_he_src);
-            const scalar_t scalar_prod = dot_product(polygon_normal, sm_poly_he_vector);
+            const double scalar_prod = dot_product(polygon_normal, sm_poly_he_vector);
 
             // Again, the notion of exterior is denoted by a negative dot-product.
             // Original ps-halfedge was "incoming" and gave a negative scalar-product
@@ -7043,7 +6992,7 @@ void dispatch(output_t& output, const input_t& input)
 
     // store's the (unsealed) connected components (fragments of the source-mesh)
     hmesh_t m1;
-    m1.reserve_for_additional_elements(m0.number_of_vertices() + (uint32_t)(m0.number_of_vertices() * 0.25));
+    m1.reserve_for_additional_elements(m0.number_of_vertices() + m0.number_of_vertices() * 0.25);
     // copy vertices from m0 t0 m1 (and save mapping to avoid assumptions).
     // This map DOES NOT include patch intersection points because they are new
     // i.e. we keep only the points represent original vertices in the source-mesh
@@ -7784,11 +7733,7 @@ void dispatch(output_t& output, const input_t& input)
             // is empty before calling "extract_connected_components"
             MCUT_ASSERT(mesh_data.size() == 1);
             if (input.verbose) {
-				dump_mesh(mesh_data.front().first.get()[0],
-						  ("fragment.unsealed." + std::to_string(cc_id) + "." +
-						   to_string(mesh_data.front().second.location))
-							  .c_str(),
-						  input.multiplier);
+                dump_mesh(mesh_data.front().first.get()[0], ("fragment.unsealed." + std::to_string(cc_id) + "." + to_string(mesh_data.front().second.location)).c_str());
             }
             std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>& md = mesh_data.front();
             std::shared_ptr<output_mesh_info_t> omi = std::shared_ptr<output_mesh_info_t>(new output_mesh_info_t);
@@ -7828,8 +7773,8 @@ void dispatch(output_t& output, const input_t& input)
     if (false == (input.keep_fragments_below_cutmesh || //
             input.keep_fragments_above_cutmesh || //
             input.keep_fragments_sealed_inside || //
-            input.keep_fragments_sealed_outside || //input.keep_fragments_sealed_inside_exhaustive || //
-            //input.keep_fragments_sealed_outside_exhaustive || //
+            input.keep_fragments_sealed_outside || input.keep_fragments_sealed_inside_exhaustive || //
+            input.keep_fragments_sealed_outside_exhaustive || //
             input.keep_inside_patches || //
             input.keep_outside_patches)) {
         // if the user simply wants [unsealed] fragments that may be [partially cut], then we should not have to proceed further.
@@ -8275,9 +8220,9 @@ void dispatch(output_t& output, const input_t& input)
                 continue; // we dont care about two-walks from a node back to itself
             }
 
-            const scalar_t entry = scs_adj_matrix_sqrd(row_id, col_id);
+            const unsigned int entry = scs_adj_matrix_sqrd(row_id, col_id);
 
-            if(entry > scalar_t(0)) // two-walk exists
+            if (entry > 0) // two-walk exists
             {
                 const int graph_next_colored_patch_idx = col_id;
 
@@ -9200,11 +9145,7 @@ void dispatch(output_t& output, const input_t& input)
 #endif // #if defined(MCUT_WITH_COMPUTE_HELPER_THREADPOOL)
 
             if (input.verbose) {
-				dump_mesh(patch_mesh.get()[0],
-						  ("patch" + std::to_string(cur_patch_idx) + "." +
-						   to_string(patch_location) + "." + cs_patch_descriptor_str)
-							  .c_str(),
-						  input.multiplier);
+                dump_mesh(patch_mesh.get()[0], ("patch" + std::to_string(cur_patch_idx) + "." + to_string(patch_location) + "." + cs_patch_descriptor_str).c_str());
             }
 
             std::shared_ptr<output_mesh_info_t> omi = std::shared_ptr<output_mesh_info_t>(new output_mesh_info_t);
@@ -9334,9 +9275,8 @@ void dispatch(output_t& output, const input_t& input)
             input.keep_fragments_above_cutmesh || //
             input.keep_fragments_partially_cut || //
             input.keep_fragments_sealed_inside || //
-            input.keep_fragments_sealed_outside //|| input.keep_fragments_sealed_inside_exhaustive || //
-            //input.keep_fragments_sealed_outside_exhaustive
-            )) {
+            input.keep_fragments_sealed_outside || input.keep_fragments_sealed_inside_exhaustive || //
+            input.keep_fragments_sealed_outside_exhaustive)) {
         // if the user simply wants [patches], then we should not have to proceed further.
         return;
     }
@@ -9551,8 +9491,8 @@ void dispatch(output_t& output, const input_t& input)
 
         const cm_patch_location_t& location = SAFE_ACCESS(patch_color_label_to_location, color_id);
 
-        if ((location == cm_patch_location_t::INSIDE && !(input.keep_fragments_sealed_inside /* || input.keep_fragments_sealed_inside_exhaustive*/)) || //
-            (location == cm_patch_location_t::OUTSIDE && !(input.keep_fragments_sealed_outside/* || input.keep_fragments_sealed_outside_exhaustive */ ))) {
+        if ((location == cm_patch_location_t::INSIDE && !(input.keep_fragments_sealed_inside || input.keep_fragments_sealed_inside_exhaustive)) || //
+            (location == cm_patch_location_t::OUTSIDE && !(input.keep_fragments_sealed_outside || input.keep_fragments_sealed_outside_exhaustive))) {
             continue; // skip stitching of exterior/ interior patches as user desires.
         }
 
@@ -9579,8 +9519,7 @@ void dispatch(output_t& output, const input_t& input)
         m1_polygons_colored.reserve(m1_polygons_colored.size() + cs_face_count);
 
         // reference to the list connected components (see declaration for details)
-        //std::map<std::size_t, std::vector<std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>>>& separated_stitching_CCs = color_to_separated_connected_ccsponents[color_id]; // insert
-        color_to_separated_connected_ccsponents.insert(std::make_pair(color_id, std::map<std::size_t, std::vector<std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>>>())); // insert (used below when extractring connected components)
+        std::map<std::size_t, std::vector<std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>>>& separated_stitching_CCs = color_to_separated_connected_ccsponents[color_id]; // insert
 
         std::unordered_map<int, int>& m0_to_m1_face_colored = SAFE_ACCESS(color_to_m0_to_m1_face, color_id); // note: containing mappings only for traced source mesh polygons initially!
         m0_to_m1_face_colored.reserve(m0_polygons.size());
@@ -10561,8 +10500,8 @@ void dispatch(output_t& output, const input_t& input)
                 // const std::string color_tag_stri = to_string(SAFE_ACCESS(patch_color_label_to_location, color_id)); // == cm_patch_location_t::OUTSIDE ? "e" : "i");
 
                 // save meshes and dump
-#if 0
-                /*if (input.keep_fragments_sealed_inside_exhaustive || input.keep_fragments_sealed_outside_exhaustive)*/ {
+
+                if (input.keep_fragments_sealed_inside_exhaustive || input.keep_fragments_sealed_outside_exhaustive) {
                     ///////////////////////////////////////////////////////////////////////////
                     // create the sealed meshes defined by the [current] set of traced polygons
                     ///////////////////////////////////////////////////////////////////////////
@@ -10595,7 +10534,6 @@ void dispatch(output_t& output, const input_t& input)
                         input.keep_fragments_above_cutmesh,
                         input.keep_fragments_partially_cut);
                 }
-#endif
 
                 ++global_cm_poly_stitch_counter;
                 stitched_poly_counter++;
@@ -10635,11 +10573,11 @@ void dispatch(output_t& output, const input_t& input)
     //
 
     bool userWantsFullySealedFragmentsANY = (input.keep_fragments_sealed_inside || input.keep_fragments_sealed_outside);
-    //bool userWantsEvenPartiallySealedFragmentsANY = (input.keep_fragments_sealed_inside_exhaustive || input.keep_fragments_sealed_outside_exhaustive);
+    bool userWantsEvenPartiallySealedFragmentsANY = (input.keep_fragments_sealed_inside_exhaustive || input.keep_fragments_sealed_outside_exhaustive);
 
     // if the user wants [only] fully sealed fragment (not partially sealed)
-    if (userWantsFullySealedFragmentsANY/* && //
-        !userWantsEvenPartiallySealedFragmentsANY*/) {
+    if (userWantsFullySealedFragmentsANY && //
+        !userWantsEvenPartiallySealedFragmentsANY) {
         ///////////////////////////////////////////////////////////////////////////////
         // create the [fully] sealed meshes defined by the final set of traced polygons
         ///////////////////////////////////////////////////////////////////////////////
@@ -10724,9 +10662,9 @@ void dispatch(output_t& output, const input_t& input)
             // fragment that is "below" will have zero cut-mesh polygons. Hence.
             std::vector<std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>>& cc_instances = cc_iter->second;
 
-            //if (!userWantsEvenPartiallySealedFragmentsANY) {
-            //    MCUT_ASSERT(cc_instances.size() == 1); // there is only one, fully sealed, copy
-            //}
+            if (!userWantsEvenPartiallySealedFragmentsANY) {
+                MCUT_ASSERT(cc_instances.size() == 1); // there is only one, fully sealed, copy
+            }
 
             // For each instance of CC (each instance differs by one stitched polygon)
             for (std::vector<std::pair<std::shared_ptr<hmesh_t>, connected_component_info_t>>::iterator cc_instance_iter = cc_instances.begin();
@@ -10737,12 +10675,7 @@ void dispatch(output_t& output, const input_t& input)
 
                 if (input.verbose) {
                     // const int idx = (int)std::distance(cc_instances.begin(), cc_instance_iter);
-					dump_mesh(cc_instance.first.get()[0],
-							  (std::string("cc") + std::to_string(idx++) + "." +
-							   to_string(cc_instance.second.location) + "." +
-							   to_string(patchLocation))
-								  .c_str(),
-							  input.multiplier);
+                    dump_mesh(cc_instance.first.get()[0], (std::string("cc") + std::to_string(idx++) + "." + to_string(cc_instance.second.location) + "." + to_string(patchLocation)).c_str());
                 }
 
                 std::shared_ptr<output_mesh_info_t> omi = std::shared_ptr<output_mesh_info_t>(new output_mesh_info_t);

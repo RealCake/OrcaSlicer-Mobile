@@ -1,38 +1,24 @@
-/***************************************************************************
- *  This file is part of the MCUT project, which is comprised of a library 
- *  for surface mesh cutting, example programs and test programs.
- * 
- *  Copyright (C) 2024 CutDigital Enterprise Ltd
- *  
- *  MCUT is dual-licensed software that is available under an Open Source 
- *  license as well as a commercial license. The Open Source license is the 
- *  GNU Lesser General Public License v3+ (LGPL). The commercial license 
- *  option is for users that wish to use MCUT in their products for commercial 
- *  purposes but do not wish to release their software under the LGPL. 
- *  Email <contact@cut-digital.com> for further information.
+/**
+ * Copyright (c) 2021-2022 Floyd M. Chitalu.
+ * All rights reserved.
  *
- *  You may not use this file except in compliance with the License. A copy of 
- *  the Open Source license can be obtained from
+ * NOTE: This file is licensed under GPL-3.0-or-later (default).
+ * A commercial license can be purchased from Floyd M. Chitalu.
  *
- *      https://www.gnu.org/licenses/lgpl-3.0.en.html.
+ * License details:
  *
- *  For your convenience, a copy of this License has been included in this
- *  repository.
+ * (A)  GNU General Public License ("GPL"); a copy of which you should have
+ *      recieved with this file.
+ * 	    - see also: <http://www.gnu.org/licenses/>
+ * (B)  Commercial license.
+ *      - email: floyd.m.chitalu@gmail.com
  *
- *  MCUT is distributed in the hope that it will be useful, but THE SOFTWARE IS 
- *  PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
- *  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR 
- *  A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
- *  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, 
- *  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF 
- *  OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * The commercial license options is for users that wish to use MCUT in
+ * their products for comercial purposes but do not wish to release their
+ * software products under the GPL license.
  *
- * Author(s):
- *
- *    Floyd M. Chitalu    CutDigital Enterprise Ltd.
- *
- **************************************************************************/
-
+ * Author(s)     : Floyd M. Chitalu
+ */
 #ifndef MCUT_BVH_H_
 #define MCUT_BVH_H_
 
@@ -119,20 +105,19 @@ extern void build_oibvh(
     thread_pool& pool,
 #endif
     const hmesh_t& mesh,
-    std::vector<bounding_box_t<vec3_<double>>>& bvhAABBs,
+    std::vector<bounding_box_t<vec3>>& bvhAABBs,
     std::vector<fd_t>& bvhLeafNodeFaces,
-    std::vector<bounding_box_t<vec3_<double>>>& face_bboxes,
-	const double& slightEnlargmentEps=0.0, // in native user coordinates
-	const double multiplier=1.);
+    std::vector<bounding_box_t<vec3>>& face_bboxes,
+    const double& slightEnlargmentEps = double(0.0));
 
 extern void intersectOIBVHs(
     std::map<fd_t, std::vector<fd_t>>& ps_face_to_potentially_intersecting_others,
-    const std::vector<bounding_box_t<vec3_<double>>>& srcMeshBvhAABBs,
+    const std::vector<bounding_box_t<vec3>>& srcMeshBvhAABBs,
     const std::vector<fd_t>& srcMeshBvhLeafNodeFaces,
-    const std::vector<bounding_box_t<vec3_<double>>>& cutMeshBvhAABBs,
+    const std::vector<bounding_box_t<vec3>>& cutMeshBvhAABBs,
     const std::vector<fd_t>& cutMeshBvhLeafNodeFaces);
 #else
-typedef bounding_box_t<vec3_<double>> BBox;
+typedef bounding_box_t<vec3> BBox;
 static inline BBox Union(const BBox& a, const BBox& b)
 {
     BBox out = a;
@@ -140,7 +125,7 @@ static inline BBox Union(const BBox& a, const BBox& b)
     return out;
 }
 
-static inline BBox Union(const BBox& a, const vec3_<double>& b)
+static inline BBox Union(const BBox& a, const vec3& b)
 {
     BBox out = a;
     out.expand(b);
@@ -165,8 +150,8 @@ struct BVHPrimitiveInfo {
     }
 
     int primitiveNumber;
-    vec3_<double> centroid;
-    bounding_box_t<vec3_<double>> bounds;
+    vec3 centroid;
+    bounding_box_t<vec3> bounds;
 };
 
 // Each BVHBuildNode represents a node of the BVH. All nodes store a BBox, which stores
@@ -207,7 +192,7 @@ struct BVHBuildNode {
         nPrimitives = 0;
     }
 
-    bounding_box_t<vec3_<double>> bounds;
+    bounding_box_t<vec3> bounds;
     std::shared_ptr<BVHBuildNode> children[2];
     uint32_t splitAxis, firstPrimOffset, nPrimitives;
 };
