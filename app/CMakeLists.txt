@@ -464,6 +464,17 @@ set(MCUT_BUILD_TESTS OFF)
 set(MCUT_BUILD_TUTORIALS OFF)
 add_subdirectory(src/main/jni/mcut)
 
+add_library(clipper2 STATIC
+        src/main/jni/clipper2/src/clipper.engine.cpp
+        src/main/jni/clipper2/src/clipper.offset.cpp
+        src/main/jni/clipper2/src/clipper.rectclip.cpp
+        src/main/jni/clipper2/src/clipper.triangulation.cpp
+        src/main/jni/clipper2/src/clipper2_z.cpp
+)
+target_include_directories(clipper2 PUBLIC src/main/jni/clipper2/include)
+# Clipper2 allocates its engine nodes through tbbmalloc.
+target_link_libraries(clipper2 PUBLIC tbbmalloc)
+
 add_library(slic3r
         SHARED
         src/main/jni/semver/semver.c
@@ -779,6 +790,15 @@ add_library(slic3r
         src/main/jni/libslic3r/BoundingBox.hpp
         src/main/jni/libslic3r/BridgeDetector.cpp
         src/main/jni/libslic3r/BridgeDetector.hpp
+        src/main/jni/libslic3r/BeltBrim.cpp
+        src/main/jni/libslic3r/BeltBrim.hpp
+        src/main/jni/libslic3r/BeltGCode.cpp
+        src/main/jni/libslic3r/BeltGCode.hpp
+        src/main/jni/libslic3r/BeltPurge.cpp
+        src/main/jni/libslic3r/BeltSliceStrategy.cpp
+        src/main/jni/libslic3r/BeltSliceStrategy.hpp
+        src/main/jni/libslic3r/BeltTransform.cpp
+        src/main/jni/libslic3r/BeltTransform.hpp
         src/main/jni/libslic3r/Brim.cpp
         src/main/jni/libslic3r/BrimEarsPoint.hpp
         src/main/jni/libslic3r/Brim.hpp
@@ -788,17 +808,17 @@ add_library(slic3r
         src/main/jni/libslic3r/calib.hpp
         src/main/jni/libslic3r/Circle.cpp
         src/main/jni/libslic3r/Circle.hpp
-        src/main/jni/libslic3r/clipper.cpp
-        src/main/jni/libslic3r/clipper.hpp
         src/main/jni/libslic3r/ClipperUtils.cpp
         src/main/jni/libslic3r/ClipperUtils.hpp
-
+        src/main/jni/libslic3r/ClipperZUtils.cpp
         src/main/jni/libslic3r/ClipperZUtils.hpp
         src/main/jni/libslic3r/Color.cpp
         src/main/jni/libslic3r/Color.hpp
         src/main/jni/libslic3r/CommonDefs.hpp
         src/main/jni/libslic3r/Config.cpp
         src/main/jni/libslic3r/Config.hpp
+        src/main/jni/libslic3r/ConnectedBodies.cpp
+        src/main/jni/libslic3r/ConnectedBodies.hpp
         src/main/jni/libslic3r/ContourZ.cpp
         src/main/jni/libslic3r/CustomGCode.cpp
         src/main/jni/libslic3r/CustomGCode.hpp
@@ -812,6 +832,8 @@ add_library(slic3r
         src/main/jni/libslic3r/Emboss.hpp
         src/main/jni/libslic3r/EmbossShape.hpp
         src/main/jni/libslic3r/enum_bitmask.hpp
+        src/main/jni/libslic3r/ExclusionVolumeGeometry.cpp
+        src/main/jni/libslic3r/ExclusionVolumeGeometry.hpp
         src/main/jni/libslic3r/Execution/Execution.hpp
         src/main/jni/libslic3r/Execution/ExecutionSeq.hpp
         src/main/jni/libslic3r/Execution/ExecutionTBB.hpp
@@ -845,8 +867,12 @@ add_library(slic3r
         src/main/jni/libslic3r/Fill/FillBase.hpp
         src/main/jni/libslic3r/Fill/FillConcentric.cpp
         src/main/jni/libslic3r/Fill/FillConcentric.hpp
+        src/main/jni/libslic3r/Fill/FillSpiralInset.cpp
+        src/main/jni/libslic3r/Fill/FillSpiralInset.hpp
         src/main/jni/libslic3r/Fill/FillConcentricInternal.cpp
         src/main/jni/libslic3r/Fill/FillConcentricInternal.hpp
+        src/main/jni/libslic3r/Fill/FillCornerSmoothing.cpp
+        src/main/jni/libslic3r/Fill/FillCornerSmoothing.hpp
         src/main/jni/libslic3r/Fill/Fill.cpp
         src/main/jni/libslic3r/Fill/FillCrossHatch.cpp
         src/main/jni/libslic3r/Fill/FillCrossHatch.hpp
@@ -863,6 +889,8 @@ add_library(slic3r
         src/main/jni/libslic3r/Fill/FillPlanePath.hpp
         src/main/jni/libslic3r/Fill/FillRectilinear.cpp
         src/main/jni/libslic3r/Fill/FillRectilinear.hpp
+        src/main/jni/libslic3r/Fill/AdaptiveInfillField.cpp
+        src/main/jni/libslic3r/Fill/AdaptiveInfillField.hpp
         src/main/jni/libslic3r/Fill/FillTpmsD.cpp
         src/main/jni/libslic3r/Fill/FillTpmsD.hpp
         src/main/jni/libslic3r/Fill/FillTpmsFK.cpp
@@ -875,6 +903,17 @@ add_library(slic3r
         src/main/jni/libslic3r/Fill/Lightning/Layer.hpp
         src/main/jni/libslic3r/Fill/Lightning/TreeNode.cpp
         src/main/jni/libslic3r/Fill/Lightning/TreeNode.hpp
+        src/main/jni/libslic3r/FilamentMixer.cpp
+        src/main/jni/libslic3r/FilamentMixer.hpp
+        src/main/jni/libslic3r/FilamentMixerModel.hpp
+        src/main/jni/libslic3r/ColorDecomposeRecipe.cpp
+        src/main/jni/libslic3r/ColorDecomposeRecipe.hpp
+        src/main/jni/libslic3r/TexturePainting.hpp
+        src/main/jni/libslic3r/TexturePainting.cpp
+        src/main/jni/libslic3r/TextureToColor/TextureToColor.hpp
+        src/main/jni/libslic3r/TextureToColor/TextureToColor.cpp
+        src/main/jni/libslic3r/TextureToColor/ColorUtils.hpp
+        src/main/jni/libslic3r/TextureToColor/ColorUtils.cpp
         src/main/jni/libslic3r/Flow.cpp
         src/main/jni/libslic3r/Flow.hpp
         src/main/jni/libslic3r/FlushVolCalc.cpp
@@ -883,17 +922,23 @@ add_library(slic3r
         src/main/jni/libslic3r/Format/3mf.hpp
         src/main/jni/libslic3r/Format/AMF.cpp
         src/main/jni/libslic3r/Format/AMF.hpp
+        src/main/jni/libslic3r/Format/AssembleList.cpp
+        src/main/jni/libslic3r/Format/AssembleList.hpp
+        src/main/jni/libslic3r/Format/DRC.hpp
         src/main/jni/libslic3r/Format/bbs_3mf.cpp
         src/main/jni/libslic3r/Format/bbs_3mf.hpp
-        src/main/jni/libslic3r/Format/STEP.cpp
-        src/main/jni/libslic3r/Format/STEP.hpp
+        src/main/jni/libslic3r/Format/ProjectStrategy.hpp
         src/main/jni/libslic3r/format.hpp
         src/main/jni/libslic3r/Format/OBJ.cpp
         src/main/jni/libslic3r/Format/OBJ.hpp
+        src/main/jni/libslic3r/Format/AssimpImport.hpp
+        src/main/jni/libslic3r/Format/ResourcePathUtils.hpp
         src/main/jni/libslic3r/Format/objparser.cpp
         src/main/jni/libslic3r/Format/objparser.hpp
         src/main/jni/libslic3r/Format/SL1.cpp
         src/main/jni/libslic3r/Format/SL1.hpp
+        src/main/jni/libslic3r/Format/STEP.cpp
+        src/main/jni/libslic3r/Format/STEP.hpp
         src/main/jni/libslic3r/Format/STL.cpp
         src/main/jni/libslic3r/Format/STL.hpp
         src/main/jni/libslic3r/Format/svg.cpp
@@ -906,10 +951,22 @@ add_library(slic3r
         src/main/jni/libslic3r/GCode/AdaptivePAProcessor.hpp
         src/main/jni/libslic3r/GCode/AvoidCrossingPerimeters.cpp
         src/main/jni/libslic3r/GCode/AvoidCrossingPerimeters.hpp
+        src/main/jni/libslic3r/GCode/BeltBackTransform.cpp
+        src/main/jni/libslic3r/GCode/BeltBackTransform.hpp
+        src/main/jni/libslic3r/GCode/MachineFrameTransform.cpp
+        src/main/jni/libslic3r/GCode/MachineFrameTransform.hpp
+        src/main/jni/libslic3r/GCode/BeltKinematics.cpp
+        src/main/jni/libslic3r/GCode/BeltKinematics.hpp
+        src/main/jni/libslic3r/GCode/MachineKinematics.cpp
+        src/main/jni/libslic3r/GCode/MachineKinematics.hpp
         src/main/jni/libslic3r/GCode/ConflictChecker.cpp
         src/main/jni/libslic3r/GCode/ConflictChecker.hpp
         src/main/jni/libslic3r/GCode/CoolingBuffer.cpp
         src/main/jni/libslic3r/GCode/CoolingBuffer.hpp
+        src/main/jni/libslic3r/GCode/ExclusionVolumePathCheck.cpp
+        src/main/jni/libslic3r/GCode/ExclusionVolumePathCheck.hpp
+        src/main/jni/libslic3r/GCode/ExclusionVolumeTravelAvoidance.cpp
+        src/main/jni/libslic3r/GCode/ExclusionVolumeTravelAvoidance.hpp
         src/main/jni/libslic3r/GCode/TimelapsePosPicker.cpp
         src/main/jni/libslic3r/GCode/TimelapsePosPicker.hpp
         src/main/jni/libslic3r/GCode.cpp
@@ -918,11 +975,12 @@ add_library(slic3r
         src/main/jni/libslic3r/GCode/FanMover.hpp
         src/main/jni/libslic3r/GCode/GCodeProcessor.cpp
         src/main/jni/libslic3r/GCode/GCodeProcessor.hpp
+        src/main/jni/libslic3r/GCode/GCodeStatistics.cpp
+        src/main/jni/libslic3r/GCode/GCodeStatistics.hpp
+        src/main/jni/libslic3r/GCode/ElegooGCodeProcessorHelper.cpp
         src/main/jni/libslic3r/GCode.hpp
         src/main/jni/libslic3r/GCode/PchipInterpolatorHelper.cpp
         src/main/jni/libslic3r/GCode/PchipInterpolatorHelper.hpp
-        src/main/jni/libslic3r/GCode/PostProcessor.cpp
-        src/main/jni/libslic3r/GCode/PostProcessor.hpp
         src/main/jni/libslic3r/GCode/PressureEqualizer.cpp
         src/main/jni/libslic3r/GCode/PressureEqualizer.hpp
         src/main/jni/libslic3r/GCode/PrintExtents.cpp
@@ -933,20 +991,31 @@ add_library(slic3r
         src/main/jni/libslic3r/GCode/RetractWhenCrossingPerimeters.hpp
         src/main/jni/libslic3r/GCode/SeamPlacer.cpp
         src/main/jni/libslic3r/GCode/SeamPlacer.hpp
+        src/main/jni/libslic3r/GCode/SeamContour.cpp
+        src/main/jni/libslic3r/GCode/SeamContour.hpp
+        src/main/jni/libslic3r/GCode/PreciseSeam.cpp
+        src/main/jni/libslic3r/GCode/PreciseSeam.hpp
+        src/main/jni/libslic3r/GCode/PreciseSeamInternal.hpp
         src/main/jni/libslic3r/GCode/SmallAreaInfillFlowCompensator.cpp
         src/main/jni/libslic3r/GCode/SmallAreaInfillFlowCompensator.hpp
         src/main/jni/libslic3r/GCode/SpiralVase.cpp
         src/main/jni/libslic3r/GCode/SpiralVase.hpp
+        src/main/jni/libslic3r/GCode/WipePathHelpers.cpp
+        src/main/jni/libslic3r/GCode/WipePathHelpers.hpp
         src/main/jni/libslic3r/GCode/ThumbnailData.cpp
         src/main/jni/libslic3r/GCode/ThumbnailData.hpp
         src/main/jni/libslic3r/GCode/Thumbnails.cpp
         src/main/jni/libslic3r/GCode/Thumbnails.hpp
         src/main/jni/libslic3r/GCode/ToolOrdering.cpp
         src/main/jni/libslic3r/GCode/ToolOrdering.hpp
+        src/main/jni/libslic3r/GCode/OrderingStrategies.cpp
+        src/main/jni/libslic3r/GCode/OrderingStrategies.hpp
         src/main/jni/libslic3r/GCode/WipeTower2.cpp
         src/main/jni/libslic3r/GCode/WipeTower2.hpp
         src/main/jni/libslic3r/GCode/WipeTower.cpp
         src/main/jni/libslic3r/GCode/WipeTower.hpp
+        src/main/jni/libslic3r/GCode/WipeTowerEstimate.cpp
+        src/main/jni/libslic3r/GCode/WipeTowerEstimate.hpp
         src/main/jni/libslic3r/GCodeWriter.cpp
         src/main/jni/libslic3r/GCodeWriter.hpp
         src/main/jni/libslic3r/Geometry/ArcWelder.hpp
@@ -970,11 +1039,21 @@ add_library(slic3r
         src/main/jni/libslic3r/Geometry/VoronoiUtils.cpp
         src/main/jni/libslic3r/Geometry/VoronoiUtils.hpp
         src/main/jni/libslic3r/Geometry/VoronoiVisualUtils.hpp
+        src/main/jni/libslic3r/IMEXArrange.cpp
+        src/main/jni/libslic3r/IMEXArrange.hpp
+        src/main/jni/libslic3r/IMEXHelpers.cpp
+        src/main/jni/libslic3r/IMEXHelpers.hpp
+        src/main/jni/libslic3r/IMEXZones.cpp
+        src/main/jni/libslic3r/IMEXZones.hpp
+        src/main/jni/libslic3r/InstanceLock.cpp
+        src/main/jni/libslic3r/InstanceLock.hpp
         src/main/jni/libslic3r/Int128.hpp
         src/main/jni/libslic3r/KDTreeIndirect.hpp
         src/main/jni/libslic3r/Layer.cpp
         src/main/jni/libslic3r/Layer.hpp
         src/main/jni/libslic3r/LayerRegion.cpp
+        src/main/jni/libslic3r/LayOnFace.cpp
+        src/main/jni/libslic3r/LayOnFace.hpp
         src/main/jni/libslic3r/libslic3r.cpp
         src/main/jni/libslic3r/libslic3r.h
         src/main/jni/libslic3r/Line.cpp
@@ -1006,25 +1085,18 @@ add_library(slic3r
         src/main/jni/libslic3r/MutablePriorityQueue.hpp
         src/main/jni/libslic3r/NormalUtils.cpp
         src/main/jni/libslic3r/NormalUtils.hpp
-        src/main/jni/libslic3r/MeshBoolean.cpp
-        src/main/jni/libslic3r/MeshBoolean.hpp
-        src/main/jni/libslic3r/CutSurface.cpp
-        src/main/jni/libslic3r/CutSurface.hpp
-        src/main/jni/libslic3r/TryCatchSignal.cpp
-        src/main/jni/libslic3r/TryCatchSignal.hpp
-        src/main/jni/libslic3r/IntersectionPoints.cpp
-        src/main/jni/libslic3r/IntersectionPoints.hpp
-        src/main/jni/libslic3r/OpenVDBUtils.cpp
-        src/main/jni/libslic3r/OpenVDBUtils.hpp
-        src/main/jni/libslic3r/Triangulation.cpp
-        src/main/jni/libslic3r/Triangulation.hpp
         src/main/jni/libslic3r/NSVGUtils.cpp
         src/main/jni/libslic3r/NSVGUtils.hpp
+        src/main/jni/libslic3r/ObjColorUtils.cpp
+        src/main/jni/libslic3r/ObjColorUtils.hpp
         src/main/jni/libslic3r/ObjectID.cpp
         src/main/jni/libslic3r/ObjectID.hpp
         src/main/jni/libslic3r/Optimize/BruteforceOptimizer.hpp
         src/main/jni/libslic3r/Optimize/NLoptOptimizer.hpp
         src/main/jni/libslic3r/Optimize/Optimizer.hpp
+        src/main/jni/libslic3r/Orient.cpp
+        src/main/jni/libslic3r/Orient.hpp
+        src/main/jni/libslic3r/ParallelResolve.hpp
         src/main/jni/libslic3r/ParameterUtils.cpp
         src/main/jni/libslic3r/ParameterUtils.hpp
         src/main/jni/libslic3r/pchheader.cpp
@@ -1047,10 +1119,15 @@ add_library(slic3r
         src/main/jni/libslic3r/Polyline.hpp
         src/main/jni/libslic3r/PresetBundle.cpp
         src/main/jni/libslic3r/PresetBundle.hpp
+        src/main/jni/libslic3r/PrinterBedAssets.hpp
+        src/main/jni/libslic3r/PresetCacheFormat.cpp
+        src/main/jni/libslic3r/PresetCacheFormat.hpp
         src/main/jni/libslic3r/Preset.cpp
         src/main/jni/libslic3r/Preset.hpp
         src/main/jni/libslic3r/PrincipalComponents2D.cpp
         src/main/jni/libslic3r/PrincipalComponents2D.hpp
+        src/main/jni/libslic3r/PublishSettings.cpp
+        src/main/jni/libslic3r/PublishSettings.hpp
         src/main/jni/libslic3r/PrintApply.cpp
         src/main/jni/libslic3r/PrintBase.cpp
         src/main/jni/libslic3r/PrintBase.hpp
@@ -1116,6 +1193,8 @@ add_library(slic3r
         src/main/jni/libslic3r/SlicingAdaptive.hpp
         src/main/jni/libslic3r/Slicing.cpp
         src/main/jni/libslic3r/Slicing.hpp
+        src/main/jni/libslic3r/Support/BeltFloorContext.cpp
+        src/main/jni/libslic3r/Support/BeltFloorContext.hpp
         src/main/jni/libslic3r/Support/SupportCommon.cpp
         src/main/jni/libslic3r/Support/SupportCommon.hpp
         src/main/jni/libslic3r/Support/SupportLayer.hpp
@@ -1142,6 +1221,30 @@ add_library(slic3r
         src/main/jni/libslic3r/Tesselate.cpp
         src/main/jni/libslic3r/Tesselate.hpp
         src/main/jni/libslic3r/TextConfiguration.hpp
+        src/main/jni/libslic3r/TextureDisplacement.cpp
+        src/main/jni/libslic3r/TextureDisplacement.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeIndex.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeIndex.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeSubdivide.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeSubdivide.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRegularize.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRegularize.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRelocate.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRelocate.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeFlip.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeFlip.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDebug.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDebug.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDisplace.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDisplace.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDecimate.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeDecimate.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRepair.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeRepair.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakePipeline.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakePipeline.hpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeMesh.cpp
+        src/main/jni/libslic3r/TextureBake/TextureBakeMesh.hpp
         src/main/jni/libslic3r/Thread.cpp
         src/main/jni/libslic3r/Thread.hpp
         src/main/jni/libslic3r/Time.cpp
@@ -1150,6 +1253,8 @@ add_library(slic3r
         src/main/jni/libslic3r/Timer.hpp
         src/main/jni/libslic3r/TriangleMesh.cpp
         src/main/jni/libslic3r/TriangleMesh.hpp
+        src/main/jni/libslic3r/TriangleMeshDeal.cpp
+        src/main/jni/libslic3r/TriangleMeshDeal.hpp
         src/main/jni/libslic3r/TriangleMeshSlicer.cpp
         src/main/jni/libslic3r/TriangleMeshSlicer.hpp
         src/main/jni/libslic3r/TriangleSelector.cpp
@@ -1168,6 +1273,8 @@ add_library(slic3r
         src/main/jni/libslic3r/FilamentGroup.cpp
         src/main/jni/libslic3r/FilamentGroupUtils.hpp
         src/main/jni/libslic3r/FilamentGroupUtils.cpp
+        src/main/jni/libslic3r/MultiNozzleUtils.hpp
+        src/main/jni/libslic3r/MultiNozzleUtils.cpp
         src/main/jni/libslic3r/GCode/ToolOrderUtils.hpp
         src/main/jni/libslic3r/GCode/ToolOrderUtils.cpp
         src/main/jni/libslic3r/FlushVolPredictor.hpp
@@ -1181,6 +1288,7 @@ add_library(slic3r
         src/main/jni/slicebeam/engine_compat.cpp
         src/main/jni/slicebeam/GLModel.cpp
         src/main/jni/slicebeam/GLShader.cpp
+        src/main/jni/slicebeam/android_dep_shims.cpp
 
 #        $<TARGET_OBJECTS:simd>
 )
@@ -1191,6 +1299,7 @@ target_compile_definitions(slic3r PUBLIC -DUSE_TBB -DTBB_USE_CAPTURED_EXCEPTION=
 target_include_directories(slic3r PRIVATE
         src/main/jni
         src/main/jni/libslic3r
+        src/main/jni/clipper2/include
         src/main/jni/openvdb
         src/main/jni/mpfr
         src/main/jni/zlib
@@ -1251,6 +1360,7 @@ target_link_libraries(slic3r PRIVATE
         jpeg-static
         OCCTWrapper
         mcut
+        clipper2
         BGCode_core
         BGCode_binarize
         BGCode_convert
