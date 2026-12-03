@@ -1289,43 +1289,10 @@ public class GLRenderer implements GLSurfaceView.Renderer {
     public int fillBedWithSelectedObject() {
         if (model == null || bed == null || !bed.isValid() || isViewerEnabled || selectedObject == -1) return 0;
 
-        int maxAttempts = FillBedPlanner.copyAttemptsForLimit(model.getObjectsCount(), MAX_FILL_BED_OBJECTS);
-        if (maxAttempts == 0) return 0;
-
-        // Calculate how many copies can fit using bounding box math
-        int estimatedCapacity = estimateBedCapacity(selectedObject);
-        int copiesToAdd = Math.min(Math.max(estimatedCapacity - model.getObjectsCount(), 0), maxAttempts);
-        if (copiesToAdd <= 0) copiesToAdd = maxAttempts; // Fallback if estimate fails
-
-        int sourceObject = selectedObject;
-        Model sourceModel = new Model();
-        int added = 0;
-        try {
-            sourceModel.addObject(model, sourceObject);
-
-            // Batch-add all copies first
-            for (int i = 0; i < copiesToAdd; i++) {
-                model.addObject(sourceModel, 0);
-                added++;
-            }
-
-            model.resetBoundingBox();
-
-            // Single arrange pass for all copies
-            if (!bed.arrange(model)) {
-                // Arrange failed — remove copies that couldn't be placed
-                // by trimming from the end until arrange succeeds
-                while (added > 0) {
-                    model.deleteObject(model.getObjectsCount() - 1);
-                    added--;
-                    model.resetBoundingBox();
-                    if (bed.arrange(model)) break;
-                }
-            }
-        } finally {
-            sourceModel.release();
-        }
-
+        // The nest packer leaves every item UNARRANGED in this port (verified on the emulator: even a
+        // single 30 mm cube on a 400 mm bed comes back unfit), so the old copy-then-arrange path always
+        // deleted its copies and reported "no room". Place them on an explicit grid instead.
+        int added = bed.fill(model, selectedObject);
         if (added > 0) {
             model.resetBoundingBox();
             resetGlModels();

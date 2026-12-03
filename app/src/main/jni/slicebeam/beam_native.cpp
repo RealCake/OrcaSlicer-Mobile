@@ -2067,27 +2067,78 @@ extern "C" {
             // rather than the arr2::ArrangeBed/ArrangeSettings types of newer PrusaSlicer.
             DynamicPrintConfig config = ref->config;
             Points bed = get_bed_shape(config);
+            // A clockwise contour makes the nester treat the bed as unusable.
+            if (Slic3r::Polygon(bed).area() < 0)
+                std::reverse(bed.begin(), bed.end());
+
             ArrangeParams arrange_cfg;
             arrange_cfg.min_obj_distance = scaled(6.0);
 
-            // arrange_objects() / arrange() do NOT translate min_obj_distance into the per-item inflation
-            // that the packer uses for spacing — _arrange() zeroes min_obj_distance and expects every item
-            // to be pre-inflated (the desktop does this via update_selected_items_inflation()). Without it,
-            // parts pack edge-to-edge. Inflate each real object by half the min distance so neighbouring
-            // parts end up a full min_obj_distance (6mm) apart, which keeps them separable/printable.
+            // arrange() zeroes min_obj_distance and expects every item pre-inflated (the desktop does
+            // this in update_selected_items_inflation()); inflate by half so neighbours end up a full
+            // min_obj_distance apart.
             ModelInstancePtrs instances;
             ArrangePolygons input = get_arrange_polys(mRef->model, instances);
             const coord_t inflation = arrange_cfg.min_obj_distance / 2;
             for (ArrangePolygon& ap : input)
                 if (!ap.is_virt_object)
                     ap.inflation = inflation;
+
             arrangement::arrange(input, bed, arrange_cfg);
             return apply_arrange_polys(input, instances, throw_if_out_of_bed);
         } catch (const std::exception& e) {
             // If the model cannot fit the bed, it throws "Objects could not fit on the bed".
-            // Catch it here to avoid JNI crash.
             return false;
         }
+    }
+
+    // Copies the selected object into a centred grid on the bed. The nest packer cannot place items
+    // in this port (every item comes back UNARRANGED even on an empty plate), so filling is done with
+    // explicit grid maths: deterministic, instant, and independent of that regression.
+    JNIEXPORT jint JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_bed_1fill(JNIEnv*, jclass, jlong bedPtr, jlong modelPtr, jint srcIdx) {
+        BedRef*   bedRef = (BedRef*) (intptr_t) bedPtr;
+        ModelRef* mRef   = (ModelRef*) (intptr_t) modelPtr;
+        if (bedRef == nullptr || mRef == nullptr) return 0;
+        Model& model = mRef->model;
+        if (srcIdx < 0 || srcIdx >= (int) model.objects.size()) return 0;
+        ModelObject* src = model.objects[srcIdx];
+        if (src->instances.empty()) return 0;
+
+        const BoundingBoxf3 bedbb  = bedRef->build_volume.bounding_volume();
+        const double        bedW   = bedbb.size().x(), bedD = bedbb.size().y();
+        const BoundingBoxf3 srcbb  = src->instance_bounding_box(0);
+        const double        objW   = srcbb.size().x(), objD = srcbb.size().y();
+        if (objW <= 1e-6 || objD <= 1e-6) return 0;
+
+        const double gap  = 6.0;   // matches the desktop minimum object distance
+        const int    cols = std::max(1, int(std::floor((bedW + gap) / (objW + gap) + 1e-9)));
+        const int    rows = std::max(1, int(std::floor((bedD + gap) / (objD + gap) + 1e-9)));
+        const double gridW = cols * objW + (cols - 1) * gap;
+        const double gridH = rows * objD + (rows - 1) * gap;
+        const double x0 = bedbb.min.x() + (bedW - gridW) * 0.5 + objW * 0.5;
+        const double y0 = bedbb.min.y() + (bedD - gridH) * 0.5 + objD * 0.5;
+
+        const Vec3d srcCenter = srcbb.center();
+        int added = 0;
+        bool first_cell = true;
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                const Vec3d target(x0 + c * (objW + gap), y0 + r * (objD + gap), srcCenter.z());
+                if (first_cell) {
+                    // Move the user's own object onto the grid rather than leaving it wherever it was
+                    // (possibly off the plate), so "fill bed" always ends with everything on the bed.
+                    ModelInstance* inst = src->instances.front();
+                    inst->set_offset(inst->get_offset() + (target - src->instance_bounding_box(0).center()));
+                    first_cell = false;
+                    continue;
+                }
+                ModelObject* copy = model.add_object(*src);
+                ModelInstance* inst = copy->instances.front();
+                inst->set_offset(inst->get_offset() + (target - copy->instance_bounding_box(0).center()));
+                ++added;
+            }
+        }
+        return added;
     }
 
     JNIEXPORT jdoubleArray JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_bed_1get_1bounding_1volume(JNIEnv* env, jclass, jlong ptr) {

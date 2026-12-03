@@ -1,4 +1,5 @@
 #include "Orient.hpp"
+#include <android/log.h>
 #include "Geometry.hpp"
 #include <numeric>
 #include <ClipperUtils.hpp>

@@ -181,6 +181,8 @@ public class Native {
     static native void bed_configure(long ptr, String configPath);
     static native void bed_init_triangles_mesh(long ptr, long triangles);
     static native boolean bed_arrange(long ptr, long modelPtr);
+    /** Copy the object at srcIdx into a centred grid on the bed; returns copies added. */
+    static native int bed_fill(long ptr, long modelPtr, int srcIdx);
     static native void bed_release(long ptr);
 
     static native long models_merge(long... ptrs);

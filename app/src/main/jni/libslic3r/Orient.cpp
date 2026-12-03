@@ -1,4 +1,5 @@
 #include "Orient.hpp"
+#include <android/log.h>
 #include "Geometry.hpp"
 #include <Eigen/Core>
 #include <ios>
