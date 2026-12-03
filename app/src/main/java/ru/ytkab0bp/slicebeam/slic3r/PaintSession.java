@@ -36,6 +36,29 @@ public class PaintSession {
         Native.paint_clear(ptr);
     }
 
+    /** Snapshot the current state before a stroke so it can be undone as a unit. */
+    public void strokeBegin() {
+        if (ptr != 0) Native.paint_stroke_begin(ptr);
+    }
+
+    public boolean canUndo() {
+        return ptr != 0 && Native.paint_can_undo(ptr);
+    }
+
+    public boolean canRedo() {
+        return ptr != 0 && Native.paint_can_redo(ptr);
+    }
+
+    /** Revert the last stroke; returns false when there is nothing to undo. */
+    public boolean undo() {
+        return ptr != 0 && Native.paint_undo(ptr);
+    }
+
+    /** Re-apply the stroke that was undone last; returns false when nothing was undone. */
+    public boolean redo() {
+        return ptr != 0 && Native.paint_redo(ptr);
+    }
+
     /** Write the painting back into the model so it slices to multi-color gcode. */
     public void commit() {
         Native.paint_commit(ptr);

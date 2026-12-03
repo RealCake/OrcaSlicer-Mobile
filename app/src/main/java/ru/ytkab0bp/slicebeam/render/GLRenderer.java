@@ -1486,6 +1486,27 @@ public class GLRenderer implements GLSurfaceView.Renderer {
         if (glView != null) glView.requestRender();
     }
 
+    /** Snapshot the paint state at stroke start (GL thread), so the stroke can be undone. */
+    public void beginPaintStroke() {
+        if (paintSession != null) paintSession.strokeBegin();
+    }
+
+    /** Revert the last stroke; call on the GL thread. */
+    public boolean undoPaint() {
+        if (paintSession == null || !paintSession.undo()) return false;
+        rebuildPaintOverlays();
+        if (glView != null) glView.requestRender();
+        return true;
+    }
+
+    /** Re-apply the last undone stroke; call on the GL thread. */
+    public boolean redoPaint() {
+        if (paintSession == null || !paintSession.redo()) return false;
+        rebuildPaintOverlays();
+        if (glView != null) glView.requestRender();
+        return true;
+    }
+
     public void heightPaint(double zMin, double zMax) {
         if (paintSession == null) return;
         paintSession.height(zMin, zMax, paintFilament);
