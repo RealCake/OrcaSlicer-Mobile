@@ -62,6 +62,11 @@ public class Bed3D {
         }
     }
 
+    /** Fill the bed with copies of one object; returns how many copies were placed. */
+    public int fill(Model model, int objectIndex) {
+        return Native.bed_fill(pointer, model.pointer, objectIndex);
+    }
+
     public boolean arrange(Model model) {
         return Native.bed_arrange(pointer, model.pointer);
     }

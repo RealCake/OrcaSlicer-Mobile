@@ -236,6 +236,9 @@ public class BedFragment extends Fragment {
                         case 4: // Auto-orient
                             glView.queueEvent(() -> {
                                 glView.getRenderer().getModel().autoOrient(objectIndex);
+                                // orient() rotates the volumes about the object origin, so the result can
+                                // land off the plate; centre the new footprint before dropping it on the bed.
+                                glView.getRenderer().centerSelectionOnBed();
                                 glView.getRenderer().getModel().ensureOnBed(objectIndex);
                                 glView.getRenderer().invalidateGlModel(objectIndex);
                                 glView.requestRender();

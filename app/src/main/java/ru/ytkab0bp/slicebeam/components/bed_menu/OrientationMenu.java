@@ -71,10 +71,15 @@ public class OrientationMenu extends ListBedMenu {
                         adapter.notifyItemChanged(3);
                     }
 
-                    int i = fragment.getGlView().getRenderer().getSelectedObject();
-                    fragment.getGlView().getRenderer().getModel().autoOrient(i);
-                    fragment.getGlView().getRenderer().invalidateGlModel(i);
-                    fragment.getGlView().requestRender();
+                    fragment.getGlView().queueEvent(() -> {
+                        int i = fragment.getGlView().getRenderer().getSelectedObject();
+                        fragment.getGlView().getRenderer().getModel().autoOrient(i);
+                        // Rotating about the object origin can leave the part off the plate.
+                        fragment.getGlView().getRenderer().centerSelectionOnBed();
+                        fragment.getGlView().getRenderer().getModel().ensureOnBed(i);
+                        fragment.getGlView().getRenderer().invalidateGlModel(i);
+                        fragment.getGlView().requestRender();
+                    });
 
                     SliceBeam.EVENT_BUS.fireEvent(new NeedSnackbarEvent(R.string.MenuOrientationAutoOrientDone, Snackbar.LENGTH_SHORT));
                 }),
