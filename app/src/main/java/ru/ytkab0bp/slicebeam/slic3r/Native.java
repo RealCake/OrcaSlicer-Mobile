@@ -226,6 +226,11 @@ public class Native {
     static native void paint_bucket(long sessionPtr, double[] hit, int facetStart, int filamentIdx, boolean propagate, double angle);
     static native void paint_height(long sessionPtr, double zMin, double zMax, int filamentIdx);
     static native void paint_clear(long sessionPtr);
+    static native void paint_stroke_begin(long sessionPtr);
+    static native boolean paint_can_undo(long sessionPtr);
+    static native boolean paint_can_redo(long sessionPtr);
+    static native boolean paint_undo(long sessionPtr);
+    static native boolean paint_redo(long sessionPtr);
     static native void paint_commit(long sessionPtr);
     static native float[] paint_get_mesh(long sessionPtr, int filamentIdx);
     static native int glmodel_init_from_paint(long glPtr, long sessionPtr, int filamentIdx);

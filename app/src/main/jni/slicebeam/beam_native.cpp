@@ -105,6 +105,9 @@ struct PaintSessionRef {
     TriangleMesh mesh;
     AABBMesh* emesh = nullptr;
     std::unique_ptr<Slic3r::TriangleSelector> selector;
+    // One serialized selector state per finished stroke, for stroke-level undo/redo.
+    // TriangleSplittingData is a compact bitstream: a few hundred KB for a large mesh.
+    std::vector<Slic3r::TriangleSelector::TriangleSplittingData> undo_states, redo_states;
 };
 struct ShaderRef {
     GLShaderProgram program;
@@ -2473,6 +2476,47 @@ extern "C" {
     JNIEXPORT void JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1clear(JNIEnv* env, jclass, jlong sessionPtr) {
         PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
         s->selector->reset();
+    }
+
+    // Snapshot the selector before a stroke touches it, so the stroke can be undone as a unit.
+    JNIEXPORT void JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1stroke_1begin(JNIEnv*, jclass, jlong sessionPtr) {
+        PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
+        if (s == nullptr || !s->selector) return;
+        constexpr size_t MAX_UNDO = 24;
+        if (s->undo_states.size() >= MAX_UNDO)
+            s->undo_states.erase(s->undo_states.begin());
+        s->undo_states.push_back(s->selector->serialize());
+        s->redo_states.clear();
+    }
+
+    JNIEXPORT jboolean JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1can_1undo(JNIEnv*, jclass, jlong sessionPtr) {
+        PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
+        return (s != nullptr && !s->undo_states.empty()) ? JNI_TRUE : JNI_FALSE;
+    }
+
+    JNIEXPORT jboolean JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1can_1redo(JNIEnv*, jclass, jlong sessionPtr) {
+        PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
+        return (s != nullptr && !s->redo_states.empty()) ? JNI_TRUE : JNI_FALSE;
+    }
+
+    JNIEXPORT jboolean JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1undo(JNIEnv*, jclass, jlong sessionPtr) {
+        PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
+        if (s == nullptr || !s->selector || s->undo_states.empty()) return JNI_FALSE;
+        s->redo_states.push_back(s->selector->serialize());
+        Slic3r::TriangleSelector::TriangleSplittingData prev = s->undo_states.back();
+        s->undo_states.pop_back();
+        s->selector->deserialize(prev, true);
+        return JNI_TRUE;
+    }
+
+    JNIEXPORT jboolean JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1redo(JNIEnv*, jclass, jlong sessionPtr) {
+        PaintSessionRef* s = (PaintSessionRef*) (intptr_t) sessionPtr;
+        if (s == nullptr || !s->selector || s->redo_states.empty()) return JNI_FALSE;
+        s->undo_states.push_back(s->selector->serialize());
+        Slic3r::TriangleSelector::TriangleSplittingData next = s->redo_states.back();
+        s->redo_states.pop_back();
+        s->selector->deserialize(next, true);
+        return JNI_TRUE;
     }
 
     JNIEXPORT void JNICALL Java_ru_ytkab0bp_slicebeam_slic3r_Native_paint_1commit(JNIEnv* env, jclass, jlong sessionPtr) {

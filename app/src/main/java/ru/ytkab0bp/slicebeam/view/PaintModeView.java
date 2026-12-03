@@ -250,6 +250,17 @@ public class PaintModeView extends FrameLayout {
 
         selectTool(GLRenderer.PAINT_TOOL_BRUSH);
 
+        // Undo / redo the last stroke
+        LinearLayout history = new LinearLayout(ctx);
+        history.setOrientation(LinearLayout.HORIZONTAL);
+        TextView undo = textButton(ctx, "Undo", false);
+        undo.setOnClickListener(v -> runOnGl(() -> glView.getRenderer().undoPaint()));
+        TextView redo = textButton(ctx, "Redo", false);
+        redo.setOnClickListener(v -> runOnGl(() -> glView.getRenderer().redoPaint()));
+        history.addView(undo, new LinearLayout.LayoutParams(0, ViewUtils.dp(44), 1f) {{ rightMargin = ViewUtils.dp(6); }});
+        history.addView(redo, new LinearLayout.LayoutParams(0, ViewUtils.dp(44), 1f) {{ leftMargin = ViewUtils.dp(6); }});
+        panel.addView(history, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) {{ topMargin = ViewUtils.dp(6); }});
+
         // Clear + Done
         LinearLayout actions = new LinearLayout(ctx);
         actions.setOrientation(LinearLayout.HORIZONTAL);

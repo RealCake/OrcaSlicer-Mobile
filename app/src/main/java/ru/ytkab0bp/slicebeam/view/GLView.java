@@ -416,9 +416,14 @@ public class GLView extends GLSurfaceView implements IThemeView {
         // ACTION_UP must be consumed as well: letting it fall through to the tap handler re-ran
         // object selection after every stroke, so the selection frame blinked in and out while
         // painting (and the same flicker hit bucket/height, which never set paintBrushActive).
-        if (renderer.isPaintMode() && e.getPointerCount() == 1
+        if (renderer.isPaintMode() && paintBrushActive && e.getPointerCount() == 1
                 && action != MotionEvent.ACTION_POINTER_DOWN
                 && action != MotionEvent.ACTION_POINTER_UP) {
+            if (action == MotionEvent.ACTION_DOWN) {
+                // Snapshot before the stroke: queued events keep FIFO order, so the snapshot lands
+                // ahead of the first brush stamp.
+                queueEvent(() -> renderer.beginPaintStroke());
+            }
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
                 paintAtScreen(e.getX(), e.getY());
             } else {
