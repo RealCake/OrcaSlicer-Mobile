@@ -43,6 +43,8 @@ public class PositionScrollView extends View implements IThemeView {
     private final static int BOTTOM_MARGIN_DP = ViewUtils.dp(14);
     private final static int STEP_DP = ViewUtils.dp(10);
     private final static int GRADIENT_DP = ViewUtils.dp(32);
+    private final static int LABEL_GAP_DP = 3;
+    private final static int LABEL_BOTTOM_DP = 2;
 
     private Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -356,10 +358,17 @@ public class PositionScrollView extends View implements IThemeView {
         float transformProgress = Math.abs(progressClamped);
         paint.setColor(ColorUtils.blendARGB(ThemesRepo.getColor(activeColor), resolveInactiveColor(), transformProgress));
 
-        float cX = getWidth() / 2f + progress * ViewUtils.dp(STEP_DP);
-        canvas.drawLine(cX, ViewUtils.lerp(paint.getStrokeWidth(), ViewUtils.dp(TOP_MARGIN_DP), transformProgress), cX, getHeight() - ViewUtils.dp(BOTTOM_MARGIN_DP), paint);
+        // Values are rotated 90 degrees and live in a strip under the ticks, so a four digit layer
+        // number only ever takes one text height of horizontal room and can never overlap its
+        // neighbour, whatever the pitch is.
+        final float labelStrip = labelStripHeight();
+        final float tickBottom = getHeight() - labelStrip;
+        final float labelBottom = getHeight() - ViewUtils.dp(LABEL_BOTTOM_DP);
 
-        drawTextIfNeeded(canvas, cX, currentPosition, transformProgress);
+        float cX = getWidth() / 2f + progress * ViewUtils.dp(STEP_DP);
+        canvas.drawLine(cX, ViewUtils.lerp(paint.getStrokeWidth(), ViewUtils.dp(TOP_MARGIN_DP), transformProgress), cX, tickBottom, paint);
+
+        drawTextIfNeeded(canvas, cX, currentPosition, transformProgress, tickBottom, labelBottom);
 
         float x = cX;
         int i = currentPosition;
@@ -370,9 +379,9 @@ public class PositionScrollView extends View implements IThemeView {
             float pr = i == currentPosition - STEP ? Math.max(0, progressClamped) : 0;
             float top = ViewUtils.lerp(ViewUtils.dp(TOP_MARGIN_DP), 0, pr);
             paint.setColor(ColorUtils.blendARGB(resolveInactiveColor(), ThemesRepo.getColor(activeColor), pr));
-            canvas.drawLine(x, top, x, getHeight() - ViewUtils.dp(BOTTOM_MARGIN_DP), paint);
+            canvas.drawLine(x, top, x, tickBottom, paint);
 
-            drawTextIfNeeded(canvas, x, i, 1f - pr);
+            drawTextIfNeeded(canvas, x, i, 1f - pr, tickBottom, labelBottom);
         }
 
         x = cX;
@@ -384,9 +393,9 @@ public class PositionScrollView extends View implements IThemeView {
             float pr = i == currentPosition + STEP ? -Math.min(0, progressClamped) : 0;
             float top = ViewUtils.lerp(ViewUtils.dp(TOP_MARGIN_DP), 0, pr);
             paint.setColor(ColorUtils.blendARGB(resolveInactiveColor(), ThemesRepo.getColor(activeColor), pr));
-            canvas.drawLine(x, top, x, getHeight() - ViewUtils.dp(BOTTOM_MARGIN_DP), paint);
+            canvas.drawLine(x, top, x, tickBottom, paint);
 
-            drawTextIfNeeded(canvas, x, i, 1f - pr);
+            drawTextIfNeeded(canvas, x, i, 1f - pr, tickBottom, labelBottom);
         }
 
         paint.setColor(ThemesRepo.getColor(android.R.attr.windowBackground));
@@ -400,16 +409,22 @@ public class PositionScrollView extends View implements IThemeView {
         rightDrawable.draw(canvas);
     }
 
-    private void drawTextIfNeeded(Canvas canvas, float x, int i, float alpha) {
+    /** Height reserved under the ticks for the rotated value labels. */
+    private float labelStripHeight() {
+        return textPaint.measureText("8888") + ViewUtils.dp(LABEL_GAP_DP) * 2f;
+    }
+
+    private void drawTextIfNeeded(Canvas canvas, float x, int i, float alpha, float tickBottom, float labelBottom) {
         if (i % MARK_STEP == 0 || i == min) {
             String str = String.valueOf(i);
-            float width = textPaint.measureText(str);
             int wasAlpha = textPaint.getAlpha();
             textPaint.setAlpha((int) (alpha * wasAlpha));
             canvas.save();
             float sc = 0.85f + alpha * 0.15f;
-            canvas.scale(sc, sc, x - width / 2f, getHeight() - ViewUtils.dp(BOTTOM_MARGIN_DP));
-            canvas.drawText(str, x - width / 2f, getHeight() - ViewUtils.dp(BOTTOM_MARGIN_DP) / 2f, textPaint);
+            // Rotate around the label anchor so the digits run upwards under their tick.
+            canvas.rotate(-90f, x, labelBottom);
+            canvas.scale(sc, sc, x, labelBottom);
+            canvas.drawText(str, x, labelBottom, textPaint);
             canvas.restore();
             textPaint.setAlpha(wasAlpha);
         }
