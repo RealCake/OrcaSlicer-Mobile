@@ -191,7 +191,7 @@ public class GLRenderer implements GLSurfaceView.Renderer {
 
     // --- Multi-color painting ---
     public static final int PAINT_TOOL_BRUSH = 0, PAINT_TOOL_BUCKET = 1, PAINT_TOOL_HEIGHT = 2;
-    private static class PaintOverlay { GLModel model; int color; }
+    private static class PaintOverlay { GLModel model; int color; int filament; }
     private PaintSession paintSession;
     private int paintObject = -1;
     private boolean paintMode;
@@ -203,6 +203,12 @@ public class GLRenderer implements GLSurfaceView.Renderer {
     private boolean brushSphere = false;
     private int[] paintPalette = new int[0];
     private final List<PaintOverlay> paintOverlays = new ArrayList<>();
+    // Filaments whose live overlay must be rebuilt on the next frame. Painting marks one
+    // entry per stamp; the GL thread coalesces them into a single rebuild per frame.
+    private final java.util.Set<Integer> paintDirtyFilaments = new java.util.HashSet<>();
+    /** Minimum interval between overlay rebuilds; the brush keeps applying at touch rate. */
+    private static final long PAINT_OVERLAY_INTERVAL_NS = 33_000_000L;
+    private long lastPaintOverlayRebuild;
     // Persisted painting per object (built from committed mmu data), so colors stay after exiting paint mode.
     private final java.util.Map<Integer, List<PaintOverlay>> committedOverlays = new java.util.HashMap<>();
 
@@ -606,6 +612,16 @@ public class GLRenderer implements GLSurfaceView.Renderer {
     @Override
     public void onDrawFrame(GL10 gl) {
         if (backgroundModel == null) return; // Not initialized yet
+        if (!paintDirtyFilaments.isEmpty()) {
+            long now = System.nanoTime();
+            if (now - lastPaintOverlayRebuild >= PAINT_OVERLAY_INTERVAL_NS) {
+                rebuildDirtyPaintOverlays();
+                lastPaintOverlayRebuild = now;
+            } else if (glView != null) {
+                // Keep the frame loop alive so the pending rebuild happens when it is due.
+                glView.requestRender();
+            }
+        }
         long dt = Math.min(System.currentTimeMillis() - lastDraw, 16);
         lastDraw = System.currentTimeMillis();
 
@@ -1464,9 +1480,10 @@ public class GLRenderer implements GLSurfaceView.Renderer {
         } else {
             paintSession.brush(h, -1, paintBrushRadius, paintFilament, camera.position.asDoubleArray(), brushSphere);
         }
-        // Don't commit on every drag event (expensive) — the live session overlays show the paint,
-        // and endPaint() commits to the model. This keeps fast drags from painting sparsely.
-        rebuildPaintOverlays();
+        // Don't commit or rebuild here: mark the touched filament and let the draw pass rebuild
+        // that one overlay. Rebuilding every subset per motion event froze the UI.
+        paintDirtyFilaments.add(paintFilament);
+        if (glView != null) glView.requestRender();
     }
 
     public void heightPaint(double zMin, double zMax) {
@@ -1483,7 +1500,34 @@ public class GLRenderer implements GLSurfaceView.Renderer {
         rebuildPaintOverlays();
     }
 
+    /** Rebuild the overlay of each filament painted since the last frame (GL thread only). */
+    private void rebuildDirtyPaintOverlays() {
+        if (paintDirtyFilaments.isEmpty()) return;
+        Integer[] dirty = paintDirtyFilaments.toArray(new Integer[0]);
+        paintDirtyFilaments.clear();
+        if (paintSession == null) return;
+        for (int f : dirty) {
+            for (int k = paintOverlays.size() - 1; k >= 0; k--) {
+                if (paintOverlays.get(k).filament == f) {
+                    paintOverlays.remove(k).model.release();
+                }
+            }
+            GLModel gl = new GLModel();
+            int tris = paintSession.buildOverlay(gl, f);
+            if (tris > 0) {
+                PaintOverlay o = new PaintOverlay();
+                o.model = gl;
+                o.color = paintStateColor(f);
+                o.filament = f;
+                paintOverlays.add(o);
+            } else {
+                gl.release();
+            }
+        }
+    }
+
     private void rebuildPaintOverlays() {
+        paintDirtyFilaments.clear();
         for (PaintOverlay o : paintOverlays) o.model.release();
         paintOverlays.clear();
         if (paintSession == null) return;
@@ -1496,6 +1540,7 @@ public class GLRenderer implements GLSurfaceView.Renderer {
                 PaintOverlay o = new PaintOverlay();
                 o.model = gl;
                 o.color = paintStateColor(f);
+                o.filament = f;
                 paintOverlays.add(o);
             } else {
                 gl.release();
