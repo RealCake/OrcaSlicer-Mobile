@@ -412,10 +412,22 @@ public class GLView extends GLSurfaceView implements IThemeView {
             return true;
         }
 
-        // Paint mode: a single finger paints; two fingers still orbit/zoom via the normal path.
-        if (renderer.isPaintMode() && paintBrushActive && e.getPointerCount() == 1
-                && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE)) {
-            paintAtScreen(e.getX(), e.getY());
+        // Paint mode: one finger drives the active paint tool; two fingers still orbit/zoom.
+        // ACTION_UP must be consumed as well: letting it fall through to the tap handler re-ran
+        // object selection after every stroke, so the selection frame blinked in and out while
+        // painting (and the same flicker hit bucket/height, which never set paintBrushActive).
+        if (renderer.isPaintMode() && e.getPointerCount() == 1
+                && action != MotionEvent.ACTION_POINTER_DOWN
+                && action != MotionEvent.ACTION_POINTER_UP) {
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                paintAtScreen(e.getX(), e.getY());
+            } else {
+                // End of stroke: keep the selection exactly as it was.
+                removeCallbacks(longClick);
+                removeCallbacks(bedLongClick);
+                longClickGesture = false;
+                requestRender();
+            }
             return true;
         }
 
