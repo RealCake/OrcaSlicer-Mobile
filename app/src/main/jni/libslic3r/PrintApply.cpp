@@ -1647,10 +1647,20 @@ Print::ApplyStatus Print::apply(const Model &model, DynamicPrintConfig new_full_
     auto opt_extruder_type = dynamic_cast<const ConfigOptionEnumsGeneric*>(new_full_config.option("extruder_type"));
     auto opt_filament_volume_maps = dynamic_cast<const ConfigOptionInts*>(new_full_config.option("filament_volume_map"));
     auto opt_nozzle_volume_type = dynamic_cast<const ConfigOptionEnumsGeneric*>(new_full_config.option("nozzle_volume_type"));
-    for (int index = 0; opt_extruder_type && opt_nozzle_volume_type && index < filament_maps.size(); index++)
+    for (int index = 0; opt_extruder_type && opt_nozzle_volume_type && index < (int)filament_maps.size(); index++)
     {
-        ExtruderType extruder_type = (ExtruderType)(opt_extruder_type->get_at(filament_maps[index] - 1));
-        NozzleVolumeType nozzle_volume_type = (NozzleVolumeType)(opt_nozzle_volume_type->get_at(filament_maps[index] - 1));
+        // Android/Orca: profiles authored without per-extruder variant columns (mobile presets,
+        // imported .orca_printer bundles) leave extruder_type / nozzle_volume_type empty while
+        // filament_map is populated. ConfigOptionEnumsGeneric::get_at() is an unchecked values[i],
+        // so indexing it here dereferenced a null vector and killed the slice. Skip the slot and
+        // keep the seeded 0-based map instead of fabricating a variant column.
+        const int extruder_slot = filament_maps[index] - 1;
+        if (extruder_slot < 0
+            || (size_t)extruder_slot >= opt_extruder_type->values.size()
+            || (size_t)extruder_slot >= opt_nozzle_volume_type->values.size())
+            continue;
+        ExtruderType extruder_type = (ExtruderType)(opt_extruder_type->get_at(extruder_slot));
+        NozzleVolumeType nozzle_volume_type = (NozzleVolumeType)(opt_nozzle_volume_type->get_at(extruder_slot));
         // Orca: honour the per-filament volume map only when a producer sized it to the filament
         // count; mis-sized maps (stale project values, CLI runs until the per-filament synthesis
         // lands there) must not be indexed per filament (see
