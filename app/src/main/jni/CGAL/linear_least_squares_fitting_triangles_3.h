@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Principal_component_analysis/include/CGAL/linear_least_squares_fitting_triangles_3.h $
+// $Id: include/CGAL/linear_least_squares_fitting_triangles_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s) : Pierre Alliez and Sylvain Pion and Ankit Gupta

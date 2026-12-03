@@ -22,15 +22,6 @@ struct TexturedMesh;
 
 // ---- Draco (.drc) ---------------------------------------------------------
 
-bool load_drc(const char * /*path*/, TriangleMesh * /*meshptr*/)
-{
-    return false;
-}
-
-bool load_drc(const char * /*path*/, Model * /*model*/, const char * /*object_name*/)
-{
-    return false;
-}
 
 bool store_drc(const char * /*path*/, TriangleMesh * /*mesh*/, int /*bits*/, int /*speed*/)
 {

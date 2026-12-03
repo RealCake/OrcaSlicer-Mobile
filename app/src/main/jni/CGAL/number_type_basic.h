@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Number_types/include/CGAL/number_type_basic.h $
+// $Id: include/CGAL/number_type_basic.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -23,8 +23,8 @@
 #include <CGAL/basic.h>
 
 // basic tools needed in several files
-#include <boost/type_traits/is_same.hpp>
 #include <functional>
+#include <type_traits>
 
 #include <CGAL/Quotient_fwd.h>
 

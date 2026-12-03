@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arr_topology_traits/Arr_bounded_planar_batched_pl_helper.h $
+// $Id: include/CGAL/Arr_topology_traits/Arr_bounded_planar_batched_pl_helper.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -53,7 +53,7 @@ protected:
   Face_const_handle m_unb_face;         // The unbounded arrangement face.
 
 public:
-  /*! Constructor.
+  /*! constructs.
    * \param arr The arrangement.
    */
   Arr_bounded_planar_batched_pl_helper(const Arrangement_2* arr) :
@@ -76,7 +76,7 @@ public:
   void after_handle_event(Event* /* event */) { return; }
   //@}
 
-  /*! Get the current top face. */
+  /*! obtains the current top face. */
   Face_const_handle top_face() const { return (m_unb_face); }
 };
 

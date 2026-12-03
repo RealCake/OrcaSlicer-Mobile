@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Surface_mesh_parameterization/include/CGAL/Surface_mesh_parameterization/measure_distortion.h $
+// $Id: include/CGAL/Surface_mesh_parameterization/measure_distortion.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Mael Rouxel-Labbé
@@ -16,7 +16,7 @@
 
 #include <CGAL/boost/graph/iterator.h>
 #include <CGAL/boost/graph/helpers.h>
-#include <CGAL/boost/graph/Named_function_parameters.h>
+#include <CGAL/Named_function_parameters.h>
 #include <CGAL/circulator.h>
 #include <CGAL/Kernel/global_functions.h>
 #include <CGAL/Kernel_traits.h>
@@ -50,7 +50,7 @@ double compute_L2_stretch(const VertexRange& vertex_range,
   Face_double_map area_2D = get(Face_double_tag(), tmesh);
   Face_double_map area_3D = get(Face_double_tag(), tmesh);
 
-  // iterate fpr all inner vertices and for each vertex
+  // iterate for all inner vertices and for each vertex
   std::vector<double> area_dist;
 
   double A_3D = 0.;

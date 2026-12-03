@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Set_movable_separability_2/include/CGAL/Set_movable_separability_2/Single_mold_translational_casting/pullout_directions.h $
+// $Id: include/CGAL/Set_movable_separability_2/Single_mold_translational_casting/pullout_directions.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s): Shahar    <shasha94@gmail.com>
@@ -32,7 +32,7 @@ namespace Single_mold_translational_casting {
  *           intersection in  [firstClockwise,secondClockwise].
  *           When a new semicircle appear the possible cases are as such:
  *           (let f:=firstClockwise, s:=secondClockwise, a:=newSemicircleFirstClockwise , b:=newSemicircleSecondClockwise)
- *        REMEBER THAT THIS ARE SEGMENTS ON A CIRCLE! NOT ON A LINE!
+ *        REMEMBER THAT THIS ARE SEGMENTS ON A CIRCLE! NOT ON A LINE!
  * 1. [f,s] contained in [a,b]
  *                f           s                    *      f                s   *          f        s  *     f        s
  *           a                b          *      a                b   *     a                b  *     a                b
@@ -61,7 +61,7 @@ namespace Single_mold_translational_casting {
  *          f                s *          f                s
  *                a           b          *                 b          a
  *           __________________*        __________________
- *           THIS CASE CANT HAPPEN!! [a,b] is an semicircle, and (f,s) is a semicircle or less
+ *           THIS CASE CAN'T HAPPEN!! [a,b] is a semicircle, and (f,s) is a semicircle or less
  */
 template <typename CastingTraits_2>
 std::pair<bool, std::pair<typename CastingTraits_2::Direction_2,
@@ -73,7 +73,7 @@ pullout_directions
  CastingTraits_2& traits)
 {
   CGAL_precondition(pgn.is_simple());
-  CGAL_precondition(!internal::is_any_edge_colinear(pgn, traits));
+  CGAL_precondition(!internal::is_any_edge_collinear(pgn, traits));
   CGAL_precondition(pgn.edges_end()!=i);
 
   typedef CastingTraits_2 Casting_traits_2;
@@ -170,7 +170,7 @@ pullout_directions
  *         is a closed range of pull-out directions represented as a pair
  *         of the extreme directions in the range. If the input edge is not
  *         a valid top edge, the range is nondeterministic.
- *         a pair of Directions is build this way [firstClockwise,secondClockwise]
+ *         a pair of Directions is built this way [firstClockwise,secondClockwise]
  *
  * \pre `png` must be non-degenerate (has at least 3 vertices), simple, and
  * does not have three consecutive collinear vertices.

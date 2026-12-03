@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Poisson_surface_reconstruction_3/include/CGAL/Lightweight_vector_3.h $
+// $Id: include/CGAL/Lightweight_vector_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -27,7 +27,7 @@ namespace CGAL {
 /// The purpose of this class is to save memory as the actual vector
 /// is allocated only when needed.
 ///
-/// \cgalModels `Kernel::Vector_3`
+/// \cgalModels{Kernel::Vector_3}
 ///
 /// @tparam Gt   Geometric traits class.
 template<class Gt>

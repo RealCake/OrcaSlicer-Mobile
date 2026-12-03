@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Distance_3/include/CGAL/Distance_3/Point_3_Line_3.h $
+// $Id: include/CGAL/Distance_3/Point_3_Line_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -66,25 +66,29 @@ squared_distance(const typename K::Line_3& line,
   return squared_distance(pt, line, k);
 }
 
+template <class K>
+inline
+typename K::Comparison_result
+compare_squared_distance(const typename K::Point_3& pt,
+                         const typename K::Line_3& line,
+                         const K& k,
+                         const typename K::FT& d2)
+{
+  return ::CGAL::compare(squared_distance(pt, line, k), d2);
+}
+
+template <class K>
+inline
+typename K::Comparison_result
+compare_squared_distance(const typename K::Line_3& line,
+                         const typename K::Point_3& pt,
+                         const K& k,
+                         const typename K::FT& d2)
+{
+  return compare_squared_distance(pt, line, k, d2);
+}
+
 } // namespace internal
-
-template <class K>
-inline
-typename K::FT
-squared_distance(const Point_3<K>& pt,
-                 const Line_3<K>& line)
-{
-  return K().compute_squared_distance_3_object()(pt, line);
-}
-
-template <class K>
-inline
-typename K::FT
-squared_distance(const Line_3<K>& line,
-                 const Point_3<K>& pt)
-{
-  return K().compute_squared_distance_3_object()(line, pt);
-}
 
 } // namespace CGAL
 

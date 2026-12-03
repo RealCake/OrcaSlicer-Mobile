@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_3/include/CGAL/Meshes/Filtered_multimap_container.h $
+// $Id: include/CGAL/Meshes/Filtered_multimap_container.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Clement JAMIN
@@ -187,7 +187,7 @@ namespace CGAL {
     typedef typename Base::size_type size_type;
 
   protected:
-    // --- protected datas ---
+    // --- protected data ---
     Map container;
     Predicate test;
 

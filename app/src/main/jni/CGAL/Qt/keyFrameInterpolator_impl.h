@@ -6,8 +6,8 @@
  This file is part of a fork of the QGLViewer library version 2.7.0.
 
 *****************************************************************************/
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/GraphicsView/include/CGAL/Qt/keyFrameInterpolator_impl.h $
+// $Id: include/CGAL/Qt/keyFrameInterpolator_impl.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-only
 #ifdef CGAL_HEADER_ONLY
 #define CGAL_INLINE_FUNCTION inline
@@ -355,7 +355,7 @@ void KeyFrameInterpolator::updateCurrentKeyFrameForTime(qreal time) {
 
   // TODO: Special case for loops when closed path is implemented !!
   if (!currentFrameValid_)
-    // Recompute everything from scrach
+    // Recompute everything from scratch
     currentFrame_[1]->toFront();
 
   while (currentFrame_[1]->peekNext()->time() > time) {

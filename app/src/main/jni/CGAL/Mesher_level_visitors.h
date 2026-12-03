@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesher_level/include/CGAL/Mesher_level_visitors.h $
+// $Id: include/CGAL/Mesher_level_visitors.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -60,13 +60,13 @@ public:
   void before_conflicts(E, P) const {}
 
   template <typename E, typename P, typename Z>
-  void before_insertion(E, P, Z) const {}
+  void before_insertion(E, P, const Z&) const {}
 
   template <typename V>
   void after_insertion(V) const {}
 
   template <typename E, typename P, typename Z>
-  void after_no_insertion(E, P, Z) const {}
+  void after_no_insertion(E, P, const Z&) const {}
 }; // end class Null_mesh_visitor
 
 template <typename V1, typename V2>

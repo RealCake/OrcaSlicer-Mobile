@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Kernel/mpl.h $
+// $Id: include/CGAL/Kernel/mpl.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -24,7 +24,7 @@
 
 namespace CGAL {
 
-// The additionnal int parameter is to obtain different types.
+// The additional int parameter is to obtain different types.
 template < typename A, typename B, int = 0 >
 struct First_if_different {
   typedef A Type;

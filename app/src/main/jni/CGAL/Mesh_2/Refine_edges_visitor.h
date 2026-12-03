@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_2/include/CGAL/Mesh_2/Refine_edges_visitor.h $
+// $Id: include/CGAL/Mesh_2/Refine_edges_visitor.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -17,6 +17,7 @@
 
 
 #include <CGAL/Mesher_level.h>
+#include <CGAL/Meshes/Triangulation_mesher_level_traits_2.h>
 
 namespace CGAL {
 namespace Mesh_2 {
@@ -24,7 +25,7 @@ namespace Mesh_2 {
 /**
  * This class is the visitor needed when Refine_edges<Tr> if called from
  * Refine_faces<Tr>.
- * \param Faces_mesher should be instanciated with Refine_face_base<Tr>.
+ * \param Faces_mesher should be instantiated with Refine_face_base<Tr>.
  */
 template <typename Faces_mesher>
 class Refine_edges_visitor : public ::CGAL::Null_mesh_visitor
@@ -42,6 +43,7 @@ public:
 
   typedef typename Faces_mesher::Previous_level Edges_mesher;
 private:
+  typename Zone::Faces zone_faces;
   Faces_mesher& faces_mesher;
   Edges_mesher& edges_mesher;
   Vertex_handle &va, &vb;
@@ -65,7 +67,7 @@ public:
   Null_mesh_visitor previous_level() const { return null_mesh_visitor; }
 
   /**
-   * Store vertex handles and markers at left and right of the edge \c e.
+   * Store vertex handles and markers at left and right of the edge `e`.
    */
   void before_conflicts(const Edge& e, const Point&)
   {
@@ -82,9 +84,14 @@ public:
   void before_insertion(const Edge&, const Point& p, Zone& z)
   {
     faces_mesher.before_insertion_impl(Face_handle(), p, z);
+    if(z.locate_type == Tr::VERTEX) {
+      zone_faces = z.faces;
+    } else {
+      zone_faces.clear();
+    }
   }
 
-  /** Restore markers in the star of \c v. */
+  /** Restore markers in the star of `v`. */
   void after_insertion(const Vertex_handle& v)
   {
     Tr& tr = faces_mesher.triangulation_ref_impl();
@@ -98,7 +105,7 @@ public:
     // set fh to the face at the right of [va,v]
 
     typename Tr::Face_circulator fc = tr.incident_faces(v, fh), fcbegin(fc);
-    // circulators are counter-clockwise, so we start at the right of
+    // circulators are counterclockwise, so we start at the right of
     // [va,v]
     do {
       if( !tr.is_infinite(fc) )
@@ -113,7 +120,8 @@ public:
     } while ( fc != fcbegin );
 
     // then let's update bad faces
-    faces_mesher.compute_new_bad_faces(v);
+    if(zone_faces.empty()) faces_mesher.compute_new_bad_faces(v);
+    else faces_mesher.compute_new_bad_faces(zone_faces.begin(), zone_faces.end());
 
     CGAL_expensive_assertion(faces_mesher.check_bad_faces());
   }

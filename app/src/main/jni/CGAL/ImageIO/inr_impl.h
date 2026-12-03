@@ -1,10 +1,10 @@
 // Copyright (c) 2005-2008 ASCLEPIOS Project, INRIA Sophia-Antipolis (France)
 // All rights reserved.
 //
-// This file is part of the ImageIO Library, and as been adapted for CGAL (www.cgal.org).
+// This file is part of the ImageIO Library, and has been adapted for CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/CGAL_ImageIO/include/CGAL/ImageIO/inr_impl.h $
+// $Id: include/CGAL/ImageIO/inr_impl.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
 //
@@ -21,13 +21,15 @@
 #include <string>
 #include <sstream>
 #include <string.h>
+#include <clocale>
 
+namespace CGAL {
 /* Magic header for inrimages v4 */
-#define INR4_MAGIC "#INRIMAGE-4#{"
+#define CGAL_INR4_MAGIC "#INRIMAGE-4#{"
 
 
 /** Magic header for inrimages */
-#define INR_MAGIC "#INR"
+#define CGAL_INR_MAGIC "#INR"
 
 typedef struct stringListElementStruct {
   char *string;
@@ -40,7 +42,6 @@ typedef struct {
 } stringListHead;
 /* string list descriptor */
 
-#include <clocale>
 class Set_numeric_locale {
   const char * old_locale;
 public:
@@ -77,22 +78,22 @@ int _writeInrimageHeader(const _image *im, ENDIANNESS end) {
     switch(im->wordKind) {
 
     case WK_FLOAT:
-      sprintf(type, "float");
+      snprintf(type, 30, "float");
       scale[0] = '\0';
       break;
 
     case WK_FIXED:
       switch(im->sign) {
       case SGN_SIGNED:
-        sprintf(type, "signed fixed");
+        snprintf(type, 30, "signed fixed");
         break;
       case SGN_UNSIGNED:
-        sprintf(type, "unsigned fixed");
+        snprintf(type, 30, "unsigned fixed");
         break;
       default:
         return -1;
       }
-      sprintf(scale, "SCALE=2**0\n");
+      snprintf(scale, 20, "SCALE=2**0\n");
       break;
 
     default:
@@ -101,22 +102,22 @@ int _writeInrimageHeader(const _image *im, ENDIANNESS end) {
 
     switch(end) {
     case END_LITTLE:
-      sprintf(endianness, "decm");
+      snprintf(endianness, 5, "decm");
       break;
     case END_BIG:
-      sprintf(endianness, "sun");
+      snprintf(endianness, 5, "sun");
       break;
     default:
       /* fix architecture endianness */
       if( _getEndianness() == END_LITTLE)
-        sprintf(endianness, "decm");
+        snprintf(endianness, 5, "decm");
       else
-        sprintf(endianness, "sun");
+        snprintf(endianness, 5, "sun");
       break;
     }
 
     /* write header information */
-    oss << INR4_MAGIC << "\n";
+    oss << CGAL_INR4_MAGIC << "\n";
     oss << "XDIM=" << im->xdim << "\n";
     oss << "YDIM=" << im->ydim << "\n";
     oss << "ZDIM=" << im->zdim << "\n";
@@ -234,7 +235,7 @@ int readInrimageHeader(const char *,_image *im) {
   if(im->openMode != OM_CLOSE) {
     /* read image magic number */
     if(!fgetns(str, 257, im )) return -1;
-    if(strcmp(str, INR4_MAGIC)) return -1;
+    if(strcmp(str, CGAL_INR4_MAGIC)) return -1;
 
 
     /* while read line does not begin with '#' or '\n', read line
@@ -450,7 +451,7 @@ static void concatStringElement(const stringListHead *strhead,
 
 CGAL_INLINE_FUNCTION
 int testInrimageHeader(char *magic,const char *) {
-  if (!strcmp(magic, INR_MAGIC))
+  if (!strcmp(magic, CGAL_INR_MAGIC))
     return 0;
   else
     return -1;
@@ -503,3 +504,5 @@ PTRIMAGE_FORMAT createInrimageFormat() {
   strcpy(f->realName,"Inrimage");
   return f;
 }
+
+} // namespace CGAL

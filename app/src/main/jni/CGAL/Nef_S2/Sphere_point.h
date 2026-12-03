@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_S2/include/CGAL/Nef_S2/Sphere_point.h $
+// $Id: include/CGAL/Nef_S2/Sphere_point.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -14,7 +14,6 @@
 #define CGAL_SPHERE_POINT_H
 
 #include <CGAL/license/Nef_S2.h>
-
 
 #include <CGAL/basic.h>
 #include <CGAL/Origin.h>

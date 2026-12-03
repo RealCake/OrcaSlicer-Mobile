@@ -3,14 +3,14 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_d/include/CGAL/Referenced_argument.h $
+// $Id: include/CGAL/Referenced_argument.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)    : Samuel Hornus, Olivier Devillers
 
-#ifndef REFERENCED_ARGUMENT_H
-#define REFERENCED_ARGUMENT_H
+#ifndef CGAL_REFERENCED_ARGUMENT_H
+#define CGAL_REFERENCED_ARGUMENT_H
 
 template< typename T>
 struct Referenced_argument
@@ -26,4 +26,4 @@ protected:
     T arg_;
 };
 
-#endif // REFERENCED_ARGUMENT_H
+#endif // CGAL_REFERENCED_ARGUMENT_H

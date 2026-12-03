@@ -3,13 +3,18 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_2/include/CGAL/Nef_2/Polynomial_impl.h $
+// $Id: include/CGAL/Nef_2/Polynomial_impl.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
 // Author(s)     : Michael Seel
 //                 Andreas Fabri
+
+#ifndef CGAL_NEF_2_POLYNOMIAL_IMPL_H
+#define CGAL_NEF_2_POLYNOMIAL_IMPL_H
+
+#include <CGAL/license/Nef_2.h>
 
 
 namespace CGAL{
@@ -202,3 +207,5 @@ Polynomial<double> Polynomial<double>::gcd(
 
 } // end namespace Nef
 }//end namespace CGAL
+
+#endif //CGAL_NEF_2_POLYNOMIAL_IMPL_H

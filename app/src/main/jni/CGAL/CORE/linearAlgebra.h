@@ -5,8 +5,8 @@
  *
  * This file is part of CGAL (www.cgal.org).
  *
- * $URL$
- * $Id$
+ * $URL: https://github.com/CGAL/cgal/blob/v6.2/CGAL_Core/include/CGAL/CORE/linearAlgebra.h $
+ * $Id: include/CGAL/CORE/linearAlgebra.h cac3e9d75e2 $
  * SPDX-License-Identifier: LGPL-3.0-or-later
  ***************************************************************************/
 /******************************************************************
@@ -22,10 +22,10 @@
  * Written by
  *       Shubin Zhao (shubinz@cs.nyu.edu) (2001)
  *
- * WWW URL: http://cs.nyu.edu/exact/
+ * WWW URL: https://cs.nyu.edu/exact/
  * Email: exact@cs.nyu.edu
  *
- * $Id$
+ * $Id: include/CGAL/CORE/linearAlgebra.h cac3e9d75e2 $
  *****************************************************************/
 
 #ifndef CORE_LINEAR_ALGEBRA_H

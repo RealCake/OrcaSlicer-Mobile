@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Filtered_kernel/include/CGAL/Filtered_kernel/internal/Static_filters/Side_of_oriented_sphere_3.h $
+// $Id: include/CGAL/Filtered_kernel/internal/Static_filters/Side_of_oriented_sphere_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,11 +22,11 @@ template < typename K_base >
 class Side_of_oriented_sphere_3
   : public K_base::Side_of_oriented_sphere_3
 {
+  typedef typename K_base::Oriented_side                Oriented_side;
   typedef typename K_base::Point_3                      Point_3;
   typedef typename K_base::Side_of_oriented_sphere_3    Base;
 
 public:
-
   Oriented_side
   operator()(const Point_3 &p, const Point_3 &q, const Point_3 &r,
              const Point_3 &s, const Point_3 &t) const

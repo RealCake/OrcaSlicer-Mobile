@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Classification/include/CGAL/Classification/ETHZ/Random_forest_classifier.h $
+// $Id: include/CGAL/Classification/ETHZ/Random_forest_classifier.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Simon Giraudot
@@ -63,7 +63,7 @@ namespace ETHZ {
 
   \note This classifier is distributed under the MIT license.
 
-  \cgalModels `CGAL::Classification::Classifier`
+  \cgalModels{CGAL::Classification::Classifier}
 */
 class Random_forest_classifier
 {

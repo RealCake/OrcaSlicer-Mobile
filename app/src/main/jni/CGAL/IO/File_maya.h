@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/SMDS_3/include/CGAL/IO/File_maya.h $
+// $Id: include/CGAL/IO/File_maya.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Clement Jamin
@@ -12,7 +12,7 @@
 #ifndef CGAL_IO_FILE_MAYA_H
 #define CGAL_IO_FILE_MAYA_H
 
-#include <CGAL/license/Triangulation_3.h>
+#include <CGAL/license/SMDS_3.h>
 
 #include <CGAL/Time_stamper.h>
 #include <CGAL/utility.h>
@@ -150,10 +150,10 @@ output_to_maya(std::ostream& os,
   {
     facets_sstr <<  "  setAttr -s " << number_of_triangles
       << " \".fc[0:" << number_of_triangles-1 << "]\"  -type \"polyFaces\" \n";
-    int c = 0;
+
     for( Facet_iterator fit = c3t3.facets_in_complex_begin();
          fit != c3t3.facets_in_complex_end();
-         ++fit, ++c)
+         ++fit)
     {
       int indices[3];
       //Weighted_point points[3];
@@ -207,10 +207,10 @@ output_to_maya(std::ostream& os,
   {
     facets_sstr <<  "  setAttr -s " << 4*c3t3.number_of_cells_in_complex()
       << " \".fc[0:" << 4*c3t3.number_of_cells_in_complex()-1 << "]\"  -type \"polyFaces\" \n";
-    int c = 0;
+
     for( Cell_iterator cit = c3t3.cells_in_complex_begin();
          cit != c3t3.cells_in_complex_end();
-         ++cit, ++c)
+         ++cit)
     {
       for (int facet_i = 0 ; facet_i < 4 ; ++facet_i)
       {

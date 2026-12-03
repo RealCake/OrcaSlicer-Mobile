@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Visibility_2/include/CGAL/Rotational_sweep_visibility_2.h $
+// $Id: include/CGAL/Rotational_sweep_visibility_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,7 +22,6 @@
 #include <CGAL/bounding_box.h>
 #include <CGAL/assertions.h>
 #include <CGAL/Kernel/global_functions_2.h>
-#include <boost/unordered_map.hpp>
 #include <iterator>
 
 
@@ -807,7 +806,7 @@ private:
   }
 
   //for face query: traverse the face to get all edges
-  //and sort vertices in counter-clockwise order.
+  //and sort vertices in counterclockwise order.
   void input_face (Face_const_handle fh) const
   {
     Ccb_halfedge_const_circulator curr = fh->outer_ccb();
@@ -841,7 +840,7 @@ private:
     }
   }
   //for vertex or edge query: traverse the face to get all edges
-  //and sort vertices in counter-clockwise order.
+  //and sort vertices in counterclockwise order.
   void input_face (Face_const_handle fh,
                    EHs& good_edges,
                    Arrangement_2& bbox) const

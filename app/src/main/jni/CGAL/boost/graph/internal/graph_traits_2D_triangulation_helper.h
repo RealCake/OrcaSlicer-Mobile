@@ -2,9 +2,9 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_2/include/CGAL/boost/graph/internal/graph_traits_2D_triangulation_helper.h $
+// $Id: include/CGAL/boost/graph/internal/graph_traits_2D_triangulation_helper.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Mael Rouxel-Labbé
 
@@ -17,8 +17,11 @@
 
 #include <utility>
 
-#ifndef CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS
-#define CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS
+#ifndef CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS_H
+#define CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS_H
+
+#include <CGAL/license/Triangulation_2.h>
+
 
 namespace CGAL {
 namespace internal {
@@ -156,7 +159,7 @@ struct Dereference_to_handle_enforcer
       Dereference_to_handle_enforcer<Tr, Iterator, Handle>,
       Iterator /*base*/,
       Handle /*value*/,
-      boost::use_default,
+      typename std::iterator_traits<Iterator>::iterator_category,
       Handle /*reference*/
     >
 {
@@ -166,7 +169,8 @@ public:
 private:
   typedef Dereference_to_handle_enforcer<Tr, Iterator, Handle>                         Self;
   typedef Iterator                                                                     I;
-  typedef boost::iterator_adaptor<Self, I, value_type, boost::use_default, value_type> Base;
+  typedef typename std::iterator_traits<I>::iterator_category                          Category;
+  typedef boost::iterator_adaptor<Self, I, value_type, Category, value_type>           Base;
 
 public:
   Dereference_to_handle_enforcer() { }
@@ -180,4 +184,4 @@ private:
 } // namespace internal
 } // namespace CGAL
 
-#endif // CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS
+#endif // CGAL_GRAPH_TRAITS_2D_TRIANGULATION_HELPERS_H

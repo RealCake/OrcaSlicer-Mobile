@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_3/include/CGAL/Mesh_3/Mesh_surface_cell_base_3.h $
+// $Id: include/CGAL/Mesh_3/Mesh_surface_cell_base_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,13 +18,13 @@
 #ifndef CGAL_MESH_3_MESH_SURFACE_CELL_BASE_3_H
 #define CGAL_MESH_3_MESH_SURFACE_CELL_BASE_3_H
 
-#include <CGAL/license/Triangulation_3.h>
+#include <CGAL/license/SMDS_3.h>
 
 
 #include <CGAL/Mesh_3/config.h>
 
 #include <CGAL/Regular_triangulation_cell_base_3.h>
-#include <CGAL/Mesh_3/io_signature.h>
+#include <CGAL/SMDS_3/io_signature.h>
 
 #ifdef CGAL_LINKED_WITH_TBB
 # include <atomic>
@@ -55,21 +55,21 @@ public:
   Mesh_surface_cell_base_3_base()
     : bits_(0) {}
 
-  /// Marks \c facet as visited
+  /// Marks `facet` as visited.
   void set_facet_visited (const int facet)
   {
     CGAL_precondition(facet>=0 && facet <4);
     bits_ |= (1 << facet);
   }
 
-  /// Marks \c facet as not visited
+  /// Marks `facet` as not visited.
   void reset_visited (const int facet)
   {
     CGAL_precondition(facet>=0 && facet<4);
     bits_ &= (15 & ~(1 << facet));
   }
 
-  /// Returns \c true if \c facet is marked as visited
+  /// Returns `true` if `facet` is marked as visited.
   bool is_facet_visited (const int facet) const
   {
     CGAL_precondition(facet>=0 && facet<4);
@@ -92,29 +92,30 @@ public:
     bits_ = 0;
   }
 
-  /// Marks \c facet as visited
+  /// Marks `facet` as visited.
   void set_facet_visited (const int facet)
   {
     CGAL_precondition(facet>=0 && facet<4);
     char current_bits = bits_;
-    while (bits_.compare_exchange_weak(current_bits, current_bits | (1 << facet)) )
+    while (!bits_.compare_exchange_weak(current_bits, current_bits | char(1 << facet)) )
     {
       current_bits = bits_;
     }
   }
 
-  /// Marks \c facet as not visited
+  /// Marks `facet` as not visited.
   void reset_visited (const int facet)
   {
     CGAL_precondition(facet>=0 && facet<4);
     char current_bits = bits_;
-    while (bits_.compare_exchange_weak(current_bits, current_bits & (15 & ~(1 << facet))))
-    {
+    char mask = char(15 & ~(1 << facet));
+    char wanted_value = current_bits & mask;
+    while(!bits_.compare_exchange_weak(current_bits, wanted_value)) {
       current_bits = bits_;
     }
   }
 
-  /// Returns \c true if \c facet is marked as visited
+  /// Returns `true` if `facet` is marked as visited.
   bool is_facet_visited (const int facet) const
   {
     CGAL_precondition(facet>=0 && facet<4);
@@ -170,6 +171,7 @@ public:
     : Cb (v0, v1, v2, v3)
     , surface_index_table_()
     , surface_center_table_()
+    , surface_center_index_table_()
   { }
 
   Mesh_surface_cell_base_3(Vertex_handle v0, Vertex_handle v1,
@@ -179,50 +181,63 @@ public:
     : Cb (v0, v1, v2, v3, n0, n1, n2, n3)
     , surface_index_table_()
     , surface_center_table_()
+    , surface_center_index_table_()
   { }
 
+  Mesh_surface_cell_base_3(const Mesh_surface_cell_base_3& rhs)
+      : Cb(rhs)
+      , surface_index_table_()
+      , surface_center_table_()
+      , surface_center_index_table_()
+  {
+    for(int i=0; i <4; i++){
+      surface_index_table_[i] = rhs.surface_index_table_[i];
+      surface_center_table_[i]= rhs.surface_center_table_[i];
+      surface_center_index_table_[i] = rhs.surface_center_index_table_[i];
+    }
+  }
 
   /// Destructor
   ~Mesh_surface_cell_base_3() { }
 
   // Default copy constructor and assignment operator are ok
 
-  /// Set surface index of \c facet to \c index
+  /// Sets surface index of `facet` to `index`
   void set_surface_patch_index(const int facet, const Surface_patch_index& index)
   {
     CGAL_precondition(facet>=0 && facet<4);
     surface_index_table_[facet] = index;
   }
 
-  /// Returns surface index of facet \c facet
+  /// Returns surface index of facet `facet`.
   Surface_patch_index surface_patch_index(const int facet) const
   {
     CGAL_precondition(facet>=0 && facet<4);
     return surface_index_table_[facet];
   }
 
-  /// Sets surface center of \c facet to \c point
+  /// Sets surface center of `facet` to `point`.
   void set_facet_surface_center(const int facet, const Point& point)
   {
     CGAL_precondition(facet>=0 && facet<4);
     surface_center_table_[facet] = point;
   }
 
-  /// Returns surface center of \c facet
+  /// Returns surface center of `facet`.
   Point get_facet_surface_center(const int facet) const
   {
     CGAL_precondition(facet>=0 && facet<4);
     return surface_center_table_[facet];
   }
 
-  /// Sets surface center index of \c facet to \c index
+  /// Sets surface center index of `facet` to `index`.
   void set_facet_surface_center_index(const int facet, const Index& index)
   {
     CGAL_precondition(facet>=0 && facet<4);
     surface_center_index_table_[facet] = index;
   }
 
-  /// Returns surface center of \c facet
+  /// Returns surface center of `facet`.
   Index get_facet_surface_center_index(const int facet) const
   {
     CGAL_precondition(facet>=0 && facet<4);
@@ -245,7 +260,7 @@ public:
   void set_surface_index(const int facet, const Surface_index& index)
   { set_surface_patch_index(facet,index); }
 
-  /// Returns surface index of facet \c facet
+  /// Returns surface index of facet `facet`.
   Surface_index surface_index(const int facet) const
   { return surface_patch_index(facet); }
 #endif // CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX

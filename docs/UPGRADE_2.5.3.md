@@ -130,3 +130,64 @@ their APIs moved in 2.5.x.
   (`git submodule update --init`) before Gradle would configure at all.
 - No UI/UX or slice-output testing was attempted; G-code equivalence must be
   validated by slicing real projects once the native build is possible.
+
+---
+
+## Final state (native build green)
+
+The engine now **compiles and links** and the debug APK is produced with the
+2.5.3 engine inside it:
+
+| item | value |
+| --- | --- |
+| APK | pp/build/outputs/apk/debug/OrcaSlicerMobile_66d3f6cdde.apk, 63.8 MB |
+| engine | libslic3r.so, 47 MB, plus 48 OCCT toolkits |
+| Gradle | BUILD SUCCESSFUL, 78 tasks |
+
+### Dependency matrix as resolved
+
+Built in a Linux container (Ubuntu 22.04, NDK 23.1.7779620, host networking)
+with scripts/build-deps-android.sh, then installed by install_deps.py:
+
+| dependency | version | notes |
+| --- | --- | --- |
+| oneTBB | 2021.5.0 | static libtbb.a, libtbbmalloc.a; NDK's -Werror=format-security had to be relaxed to -Wformat-security because oneTBB strips -Werror and leaves an invalid =format-security |
+| Boost | 1.85 | built with 2 (	oolset=clang-android), renamed to the -clang-mt-a64-1_85 names the app imports; Boost-for-Android's ICU linkage does not work with this NDK |
+| OCCT | 8.0.1 | FoundationClasses, ModelingData, ModelingAlgorithms, DataExchange, no visualization; toolkit list updated to TKDESTEP TKDE TKXCAF TKXSBase TKVCAF … |
+| CGAL | 6.2 | replaced the vendored 5.4 tree |
+| Eigen | 5.0.1 | replaced 3.3.7 (igl::placeholders.h needs Eigen::all) |
+| Clipper2 | bundled 2.0.1 | new static target |
+| OpenCV | 4.10.0 | core + imgproc + imgcodecs for TextureToColor/TexturePainting, plus its codec archives |
+| libnoise | SoftFever 1.0 | new static target; the old 2.4 
+oise.h conflicted and was removed |
+| Shiny | deps_src | new static target |
+| libpng | 1.6.43 | upgraded from 1.6.35 because OpenCV's decoder calls png_get_eXIf_1; pnglibconf.h had to be regenerated too |
+| Draco / Assimp | — | still shimmed off (importers report failure) |
+
+### Merge damage repaired while compiling
+
+Beyond the 17 reviewed merge conflicts, several regions had merged into invalid
+hybrids and were restored from upstream v2.5.3:
+
+- GCode.cpp — orphaned brim lambda tail; obsolete plain-skirt call (upstream
+  replaced it with skirt groups)
+- Print.cpp — _make_skirt() hybrid, later the whole file
+- FillBase.cpp, MeshBoolean.cpp — whole files (multiline join / CGAL blocks)
+- GCode/SeamPlacer.cpp, SLA/IndexedMesh.cpp, AABBMesh.cpp,
+  AABBTreeIndirect.hpp — igl::Hit became igl::Hit<float>
+- GCode/ToolOrdering.cpp — guard referenced a variable that no longer exists
+- Arrange.cpp — duplicate LARGE_COST_TO_REJECT (now a libnest2d macro)
+- CGAL/gdb_autoload.h — added .byte 0 so the .debug_gdb_scripts section is
+  null terminated (lld rejects it otherwise)
+- bl/Orient.cpp dropped from the build (orientation now lives in libslic3r)
+- -imsvc → -isystem, OpenCV archives put in a --start-group with
+  libpng/zlib/jpeg-static for static link order
+
+### Not done
+
+- UI/UX and G-code equivalence testing (left to the user, as requested).
+- Draco and Assimp importers remain stubbed off.
+- The prebuilt binaries (jniImports/boost, jniImports/oneTBB,
+  occt/jniLibs, occt/include) stay out of git, matching the existing
+  .gitignore; rebuild them with scripts/build-deps-android.sh +
+  install_deps.py.

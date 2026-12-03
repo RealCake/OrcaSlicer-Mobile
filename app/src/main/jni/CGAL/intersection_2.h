@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Intersections_2/include/CGAL/intersection_2.h $
+// $Id: include/CGAL/intersection_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -19,10 +19,14 @@
 #ifndef CGAL_INTERSECTION_2_H
 #define CGAL_INTERSECTION_2_H
 
+#include <CGAL/Intersections_2/Bbox_2_Bbox_2.h>
 #include <CGAL/Intersections_2/Bbox_2_Circle_2.h>
+#include <CGAL/Intersections_2/Bbox_2_Iso_rectangle_2.h>
 #include <CGAL/Intersections_2/Bbox_2_Line_2.h>
 #include <CGAL/Intersections_2/Bbox_2_Point_2.h>
 #include <CGAL/Intersections_2/Bbox_2_Ray_2.h>
+#include <CGAL/Intersections_2/Bbox_2_Segment_2.h>
+#include <CGAL/Intersections_2/Bbox_2_Triangle_2.h>
 
 #include <CGAL/Intersections_2/Circle_2_Circle_2.h>
 #include <CGAL/Intersections_2/Circle_2_Iso_rectangle_2.h>

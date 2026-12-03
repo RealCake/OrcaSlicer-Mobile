@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Polyline_simplification_2/include/CGAL/Polyline_simplification_2/Vertex_base_2.h $
+// $Id: include/CGAL/Polyline_simplification_2/Vertex_base_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Philipp Moeller
@@ -25,7 +25,7 @@ namespace Polyline_simplification_2 {
 
 /// A vertex base class with data members needed by the simplification algorithm.
 /// \tparam Vb must be a model of the concept `TriangulationVertexBase_2`
-/// \cgalModels `PolylineSimplificationVertexBase_2`.
+/// \cgalModels{PolylineSimplificationVertexBase_2}
   template<class K, class Vb = CGAL::Triangulation_vertex_base_2<K> >
 class Vertex_base_2
   : public Vb

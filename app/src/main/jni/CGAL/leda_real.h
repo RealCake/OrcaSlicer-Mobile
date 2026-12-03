@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Number_types/include/CGAL/leda_real.h $
+// $Id: include/CGAL/leda_real.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -203,6 +203,10 @@ public:
     }
 };
 
+
+inline const leda_real& approx(const leda_real& d) { return d; }
+inline const leda_real& exact(const leda_real& d) { return d; }
+inline int depth(const leda_real&){ return -1; }
 
 
 } //namespace CGAL

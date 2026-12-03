@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/PMP_Remeshing/include/CGAL/Polygon_mesh_processing/internal/Smoothing/smoothing_evaluation.h $
+// $Id: include/CGAL/Polygon_mesh_processing/internal/Smoothing/smoothing_evaluation.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -39,7 +39,7 @@ class Quality_evaluator
   typedef typename boost::property_traits<VertexPointMap>::reference            Point_ref;
 
 public:
-  Quality_evaluator(PolygonMesh& pmesh,
+  Quality_evaluator(const PolygonMesh& pmesh,
                     const GeomTraits& traits)
     : mesh_(pmesh), traits_(traits)
   {
@@ -111,7 +111,7 @@ public:
   }
 
 private:
-  PolygonMesh& mesh_;
+  const PolygonMesh& mesh_;
   const GeomTraits& traits_;
   VertexPointMap vpmap_;
 

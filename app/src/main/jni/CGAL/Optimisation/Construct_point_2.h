@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Optimisation_basic/include/CGAL/Optimisation/Construct_point_2.h $
+// $Id: include/CGAL/Optimisation/Construct_point_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -17,20 +17,8 @@
 #ifndef CGAL_OPTIMISATION_CONSTRUCT_POINT_2_H
 #define CGAL_OPTIMISATION_CONSTRUCT_POINT_2_H
 
-#include <CGAL/Point_2.h>
-#include <vector>
-#include <functional>
-#include <iterator>
-
 namespace CGAL {
 
-// Class declaration
-// =================
-template < class K >
-class _Construct_point_2;
-
-// Class interface
-// ===============
 template < class K_ >
 class _Construct_point_2 {
   public:

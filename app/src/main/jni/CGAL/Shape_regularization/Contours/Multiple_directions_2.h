@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Shape_regularization/include/CGAL/Shape_regularization/Contours/Multiple_directions_2.h $
+// $Id: include/CGAL/Shape_regularization/Contours/Multiple_directions_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,7 +18,7 @@
 
 // Boost includes.
 #include <CGAL/boost/graph/named_params_helper.h>
-#include <CGAL/boost/graph/Named_function_parameters.h>
+#include <CGAL/Named_function_parameters.h>
 
 // Internal includes.
 #include <CGAL/Shape_regularization/internal/Contour_base_2.h>
@@ -48,7 +48,7 @@ namespace Contours {
     range and value type is `GeomTraits::Point_2`. The default is
     `CGAL::Identity_property_map<typename GeomTraits::Point_2>`.
 
-    \cgalModels `ContourDirections`
+    \cgalModels{ContourDirections}
   */
   template<
   typename GeomTraits,
@@ -120,11 +120,11 @@ namespace Contours {
       \pre input_range.size() >= 3 for closed contours
       \pre input_range.size() >= 2 for open contours
     */
-    template<typename NamedParameters>
+    template<typename NamedParameters = parameters::Default_named_parameters>
     Multiple_directions_2(
       const InputRange& input_range,
       const bool is_closed,
-      const NamedParameters& np) :
+      const NamedParameters& np = parameters::default_values()) :
     m_input_range(input_range),
     m_point_map(parameters::choose_parameter(parameters::get_parameter(
       np, internal_np::point_map), PointMap())) {
@@ -157,15 +157,6 @@ namespace Contours {
         std::cout << std::endl;
       }
     }
-
-    /// \cond SKIP_IN_MANUAL
-    Multiple_directions_2(
-      const InputRange& input_range,
-      const bool is_closed) :
-    Multiple_directions_2(
-      input_range, is_closed, CGAL::parameters::all_default())
-    { }
-    /// \endcond
 
     /// @}
 

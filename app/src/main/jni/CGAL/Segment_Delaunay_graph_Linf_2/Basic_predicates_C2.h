@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Segment_Delaunay_graph_Linf_2/include/CGAL/Segment_Delaunay_graph_Linf_2/Basic_predicates_C2.h $
+// $Id: include/CGAL/Segment_Delaunay_graph_Linf_2/Basic_predicates_C2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -1010,7 +1010,7 @@ public:
       // with the ray starting from corner and going to the
       // direction of the center of the infinite box
 
-      // corner has homogenuous coordinates cx, cy, cw
+      // corner has homogeneous coordinates cx, cy, cw
       RT cx, cy, cw;
       compute_intersection_of_lines(lhor, lver, cx, cy, cw);
 

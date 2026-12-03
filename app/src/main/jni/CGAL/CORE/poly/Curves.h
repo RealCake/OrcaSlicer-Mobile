@@ -49,11 +49,11 @@
  *  Author:  Vikram Sharma and Chee Yap
  *  Date:    April 12, 2004
  *
- * WWW URL: http://cs.nyu.edu/exact/
+ * WWW URL: https://cs.nyu.edu/exact/
  * Email: exact@cs.nyu.edu
  *
- * $URL$
- * $Id$
+ * $URL: https://github.com/CGAL/cgal/blob/v6.2/CGAL_Core/include/CGAL/CORE/poly/Curves.h $
+ * $Id: include/CGAL/CORE/poly/Curves.h cac3e9d75e2 $
  * SPDX-License-Identifier: LGPL-3.0-or-later
  ***************************************************************************/
 
@@ -147,7 +147,7 @@ class BiPoly{
 
   //BiPoly(deg, d[], C[]):
   //        Takes in a list of list of coefficients.
-  //        Each cofficient list represents a polynomial in X
+  //        Each coefficient list represents a polynomial in X
   //
   //  deg - ydeg of the bipoly
   //  d[] - array containing the degrees of each coefficient (i.e., X poly)
@@ -414,7 +414,7 @@ public:
 
   //Curve(deg, d[], C[]):
   //        Takes in a list of list of coefficients.
-  //        Each cofficient list represents a polynomial in X
+  //        Each coefficient list represents a polynomial in X
   //
   //  deg - ydeg of the bipoly
   //  d[] - array containing the degrees of each coefficient (i.e., X poly)
@@ -487,7 +487,7 @@ public:
 
 
 //Xintersections(C, D, vI):
-//  returns the list vI of x-ccordinates of possible intersection points.
+//  returns the list vI of x-coordinates of possible intersection points.
 //  Assumes that C & D are quasi-monic.(or generally aligned)
 template <class NT>
 void  Xintersections( Curve<NT>& P ,Curve<NT>& Q, BFVecInterval &vI);

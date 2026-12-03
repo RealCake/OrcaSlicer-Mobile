@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Skin_surface_3/include/CGAL/Skin_surface_base_3.h $
+// $Id: include/CGAL/Skin_surface_base_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -42,7 +42,6 @@
 
 #include <CGAL/STL_Extension/internal/Has_nested_type_Bare_point.h>
 
-#include <boost/mpl/if.hpp>
 #include <boost/mpl/identity.hpp>
 
 namespace CGAL {
@@ -299,7 +298,7 @@ sign(TMC_Vertex_handle vit) const
   CGAL_assertion(!_tmc.is_infinite(ch));
 
   // don't use sign, since the point is constructed:
-  CGAL_BRANCH_PROFILER(std::string(" NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
+  CGAL_BRANCH_PROFILER(std::string("NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
   {
     // Protection is outside the try block as VC8 has the CGAL_CFG_FPU_ROUNDING_MODE_UNWINDING_VC_BUG
     Protect_FPU_rounding<true> P;
@@ -342,7 +341,7 @@ Sign
 Skin_surface_base_3<MixedComplexTraits_3>::
 sign(const Bare_point &p, const Cell_info &info) const
 {
-  CGAL_BRANCH_PROFILER(std::string(" NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
+  CGAL_BRANCH_PROFILER(std::string("NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
   {
     Protect_FPU_rounding<true> P;
     try
@@ -617,7 +616,7 @@ Skin_surface_base_3<MixedComplexTraits_3>::
 compare(Cell_info &info1, const Bare_point &p1,
         Cell_info &info2, const Bare_point &p2) const
 {
-  CGAL_BRANCH_PROFILER(std::string(" NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
+  CGAL_BRANCH_PROFILER(std::string("NGHK: failures/calls to   : ") + std::string(CGAL_PRETTY_FUNCTION), tmp);
   {
     Protect_FPU_rounding<true> P;
     try
@@ -655,8 +654,8 @@ locate_in_tmc(const Bare_point &p0, TMC_Cell_handle start) const
   if (start->has_vertex(_tmc.infinite_vertex(), ind_inf) )
     start = start->neighbor(ind_inf);
 
-  CGAL_triangulation_precondition(start != TMC_Cell_handle());
-  CGAL_triangulation_precondition(!start->has_vertex(_tmc.infinite_vertex()));
+  CGAL_precondition(start != TMC_Cell_handle());
+  CGAL_precondition(!start->has_vertex(_tmc.infinite_vertex()));
 
   // We implement the remembering visibility/stochastic walk.
 

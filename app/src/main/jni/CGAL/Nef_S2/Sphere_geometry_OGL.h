@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_S2/include/CGAL/Nef_S2/Sphere_geometry_OGL.h $
+// $Id: include/CGAL/Nef_S2/Sphere_geometry_OGL.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -96,7 +96,7 @@ class Approximator {
 
     /* we construct the rotation matrix that transfers the x-axis
        into |ps_|, the z-axis into h_.orthogonal_vector() and the
-       y-axix into the corresponding crossproduct of the two.*/
+       y-axis into the corresponding crossproduct of the two.*/
     if ( s.is_degenerate() ) {
       VSegment S(1);
       S[0] = approximate(s.source());
@@ -153,7 +153,7 @@ class Approximator {
 
     /* we construct the rotation matrix that transfers the x-axis
        into |ps_|, the z-axis into h_.orthogonal_vector() and the
-       y-axix into the corresponding crossproduct of the two.*/
+       y-axis into the corresponding crossproduct of the two.*/
 
     VVector v0 = convert(s.base1());
     VVector v1 = convert(s.base2());

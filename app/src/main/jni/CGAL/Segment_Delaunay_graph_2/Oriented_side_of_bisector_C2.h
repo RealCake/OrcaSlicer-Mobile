@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Segment_Delaunay_graph_2/include/CGAL/Segment_Delaunay_graph_2/Oriented_side_of_bisector_C2.h $
+// $Id: include/CGAL/Segment_Delaunay_graph_2/Oriented_side_of_bisector_C2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -301,10 +301,6 @@ private:
   }
 
 public:
-  typedef Oriented_side              result_type;
-  typedef Site_2                     argument_type;
-
-
   Oriented_side
   operator()(const Site_2& t1, const Site_2& t2, const Site_2& q) const
   {

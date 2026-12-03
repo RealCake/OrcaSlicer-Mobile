@@ -2,8 +2,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Surface_mesh_simplification/include/CGAL/Surface_mesh_simplification/Policies/Edge_collapse/Constrained_placement.h $
+// $Id: include/CGAL/Surface_mesh_simplification/Policies/Edge_collapse/Constrained_placement.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Sebastien Loriot <sebastien.loriot@cgal.org>
@@ -24,14 +24,21 @@ class Constrained_placement
   : public BasePlacement
 {
 public:
-  Constrained_placement(const EdgeIsConstrainedMap map = EdgeIsConstrainedMap(),
-                        const BasePlacement& base = BasePlacement())
+  template <typename BP = BasePlacement,
+            typename std::enable_if_t<std::is_default_constructible_v<BP>, int> = 0>
+  Constrained_placement(const EdgeIsConstrainedMap map = EdgeIsConstrainedMap())
+    : BasePlacement(),
+      m_ecm(map)
+  {}
+
+  Constrained_placement(const EdgeIsConstrainedMap map,
+                        const BasePlacement& base)
     : BasePlacement(base),
       m_ecm(map)
   {}
 
   template <typename Profile>
-  boost::optional<typename Profile::Point> operator()(const Profile& profile) const
+  std::optional<typename Profile::Point> operator()(const Profile& profile) const
   {
     typedef typename Profile::TM                                    TM;
     typedef typename boost::graph_traits<TM>::halfedge_descriptor   halfedge_descriptor;

@@ -1,26 +1,24 @@
-// Copyright (c) 2020 Geometry Factory
-// All rights reserved.
+// Copyright (c) 2020  Geometry Factory
 //
-// This file is part of CGAL (www.cgal.org).
+// This file is part of CGAL (www.cgal.org);
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/read_points.h $
+// $Id: include/CGAL/IO/read_points.h cac3e9d75e2 $
+// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s) : Maxime Gimeno
 
-#ifndef CGAL_POINT_SET_PROCESSING_READ_POINTS_H
-#define CGAL_POINT_SET_PROCESSING_READ_POINTS_H
+#ifndef CGAL_STREAM_SUPPORT_IO_READ_POINTS_H
+#define CGAL_STREAM_SUPPORT_IO_READ_POINTS_H
 
-#include <CGAL/license/Point_set_processing_3.h>
 
 #include <CGAL/IO/helpers.h>
-#include <CGAL/IO/read_off_points.h>
-#include <CGAL/IO/read_ply_points.h>
-#include <CGAL/IO/read_xyz_points.h>
+#include <CGAL/IO/OFF/read_off_points.h>
+#include <CGAL/IO/PLY/read_ply_points.h>
+#include <CGAL/IO/XYZ/read_xyz_points.h>
 
 #ifdef CGAL_LINKED_WITH_LASLIB
-#include <CGAL/IO/read_las_points.h>
+#include <CGAL/IO/LAS/read_las_points.h>
 #endif
 
 #include <fstream>
@@ -31,7 +29,7 @@ namespace CGAL {
 namespace IO {
 
 /**
-  \ingroup PkgPointSetProcessing3IO
+  \ingroup IOstreamFunctions
 
   \brief reads the point set from an input file.
 
@@ -85,10 +83,10 @@ namespace IO {
 */
 template <typename OutputIteratorValueType,
           typename PointOutputIterator,
-          typename NamedParameters>
+          typename NamedParameters = parameters::Default_named_parameters>
 bool read_points(const std::string& fname,
                  PointOutputIterator output,
-                 const NamedParameters& np)
+                 const NamedParameters& np = parameters::default_values())
 {
   const std::string ext = internal::get_file_extension(fname);
 
@@ -109,27 +107,15 @@ bool read_points(const std::string& fname,
 /// \cond SKIP_IN_MANUAL
 
 // variant with default OutputIteratorType
-template <typename OutputIterator, typename NamedParameters>
-bool read_points(const std::string& fname, OutputIterator output, const NamedParameters& np)
+template <typename OutputIterator, typename NamedParameters = parameters::Default_named_parameters>
+bool read_points(const std::string& fname, OutputIterator output, const NamedParameters& np = parameters::default_values())
 {
   return read_points<typename value_type_traits<OutputIterator>::type>(fname, output, np);
 }
 
-template <typename OutputIteratorValueType, typename OutputIterator>
-bool read_points(const std::string& fname, OutputIterator output)
-{
-  return read_points<OutputIteratorValueType>(fname, output, parameters::all_default());
-}
-
-// variant with all default
-template<typename OutputIterator>
-bool read_points(const std::string& fname, OutputIterator output)
-{
-  return read_points<typename value_type_traits<OutputIterator>::type>(fname, output, parameters::all_default());
-}
 
 /// \endcond
 
 } } // namespace CGAL::IO
 
-#endif // CGAL_POINT_SET_PROCESSING_READ_POINTS_H
+#endif // CGAL_STREAM_SUPPORT_IO_READ_POINTS_H

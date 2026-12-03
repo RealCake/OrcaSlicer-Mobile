@@ -3,15 +3,16 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arrangement_2/Arrangement_on_surface_2_global.h $
+// $Id: include/CGAL/Arrangement_2/Arrangement_on_surface_2_global.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
-// Author(s): Ron Wein          <wein@post.tau.ac.il>
-//            Baruch Zukerman   <baruchzu@post.tau.ac.il>
-//            Efi Fogel         <efif@post.tau.ac.il>
+// Author(s) : Ron Wein          <wein@post.tau.ac.il>
+//             Baruch Zukerman   <baruchzu@post.tau.ac.il>
+//             Efi Fogel         <efif@post.tau.ac.il>
 //
+
 #ifndef CGAL_ARRANGEMENT_ON_SURFACE_2_GLOBAL_H
 #define CGAL_ARRANGEMENT_ON_SURFACE_2_GLOBAL_H
 
@@ -23,9 +24,6 @@
 
 #include <list>
 #include <boost/type_traits.hpp>
-#include <boost/mpl/if.hpp>
-#include <boost/type_traits.hpp>
-#include <list>
 
 #include <CGAL/Arr_accessor.h>
 #include <CGAL/Arrangement_zone_2.h>
@@ -33,12 +31,13 @@
 #include <CGAL/Arrangement_2/Arr_do_intersect_zone_visitor.h>
 #include <CGAL/Arrangement_2/Arr_traits_adaptor_2.h>
 #include <CGAL/Arr_point_location_result.h>
+#include <CGAL/Do_intersect_surface_sweep_2.h>
 #include <CGAL/No_intersection_surface_sweep_2.h>
 #include <CGAL/Surface_sweep_2/Arr_insertion_ss_visitor.h>
 #include <CGAL/Surface_sweep_2/Arr_no_intersection_insertion_ss_visitor.h>
 #include <CGAL/Surface_sweep_2.h>
 #include <CGAL/Surface_sweep_2/Surface_sweep_2_utils.h>
-#include <CGAL/Surface_sweep_2/Do_interior_intersect_visitor.h>
+#include <CGAL/Surface_sweep_2/Do_intersect_visitor.h>
 #include <CGAL/Surface_sweep_2/Arr_construction_ss_visitor.h>
 #include <CGAL/Surface_sweep_2/Arr_insertion_ss_visitor.h>
 #include <CGAL/Surface_sweep_2/Arr_construction_event.h>
@@ -61,29 +60,25 @@ namespace Ss2 = Surface_sweep_2;
 // The last parameter is used to resolve ambiguity between this function and
 // do_intersect of X_monotone_curve_2 in case that X_monotone_curve_2 and
 // Curve_2 are the same class.
-// The last parameter should be boost::false_type but we used a
+// The last parameter should be std::false_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to `do_intersect(Arrangement_2<>&,
 // const Arr_segment_2&, const Arr_walk_along_line_point_location<>&,
-// mpl_::bool_< true>)'
+// std::bool_constant< true>)'
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation, typename ZoneVisitor>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            const typename GeometryTraits_2::Curve_2& c,
-            const PointLocation& pl, ZoneVisitor &visitor,
-            boost::is_same<int, double>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation, typename ZoneVisitor>
+void insert_cv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+               const typename GeometryTraits_2::Curve_2& c, const PointLocation& pl, ZoneVisitor& visitor) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef ZoneVisitor                                   Zone_visitor;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Zone_visitor = ZoneVisitor;
 
-  typedef typename Gt2::Point_2                         Point_2;
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
-  typedef boost::variant<Point_2, X_monotone_curve_2>   Make_x_monotone_result;
+  using Point_2 = typename Gt2::Point_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
+  using Make_x_monotone_result = std::variant<Point_2, X_monotone_curve_2>;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
@@ -100,7 +95,7 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
   // Insert each x-monotone curve into the arrangement.
   for (const auto& x_obj : x_objects) {
     // Act according to the type of the current object.
-    const auto* x_curve = boost::get<X_monotone_curve_2>(&x_obj);
+    const auto* x_curve = std::get_if<X_monotone_curve_2>(&x_obj);
     if (x_curve != nullptr) {
       // Inserting an x-monotone curve:
       // Initialize the zone-computation object with the given curve.
@@ -118,7 +113,7 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
       arr_access.notify_after_global_change();
       continue;
     }
-    const auto* iso_p = boost::get<Point_2>(&x_obj);
+    const auto* iso_p = std::get_if<Point_2>(&x_obj);
     CGAL_assertion(iso_p != nullptr);
 
     // Inserting a point into the arrangement:
@@ -132,26 +127,22 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 //
 // The last parameter is used to resolve ambiguity between this function and
 // do_intersect of Curve_2 in case that X_monotone_curve_2 and Curve_2 are the
-// same class. The last parameter should be boost::true_type but we used a
+// same class. The last parameter should be std::true_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to `do_intersect(Arrangement_2<>&,
 // const Arr_segment_2&, const Arr_walk_along_line_point_location<>&,
-// mpl_::bool_< true>)'
+// std::bool_constant< true>)'
 //
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation, typename ZoneVisitor>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            const typename GeometryTraits_2::X_monotone_curve_2& c,
-            const PointLocation& pl, ZoneVisitor &visitor,
-            boost::is_same<int, int>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation, typename ZoneVisitor>
+void insert_xcv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                const typename GeometryTraits_2::X_monotone_curve_2& c, const PointLocation& pl, ZoneVisitor& visitor) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef ZoneVisitor                                   Zone_visitor;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Zone_visitor = ZoneVisitor;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
@@ -180,31 +171,23 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 template <typename GeometryTraits_2, typename TopologyTraits, typename Curve,
           typename PointLocation, typename ZoneVisitor>
 void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            const Curve& c, const PointLocation& pl, ZoneVisitor &visitor)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
-  typedef typename boost::is_same<Curve, X_monotone_curve_2>::type
-                                                        Is_x_monotone;
-
-  insert(arr, c, pl, visitor, Is_x_monotone());
+            const Curve& c, const PointLocation& pl, ZoneVisitor& visitor) {
+  using Gt2 = GeometryTraits_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
+  if constexpr (std::is_same_v<Curve, X_monotone_curve_2>) insert_xcv(arr, c, pl, visitor);
+  else insert_cv(arr, c, pl, visitor);
 }
 
 // In some compilers there is a template deduction disambiguity between this
 // function and the function receiving two InputIterator.
 // For now the solution is to add a dummy variable at the end (referring
-// to point-location). Maybe the proper solution is to use boost::enable_if
+// to point-location). Maybe the proper solution is to use std::enable_if
 // together with appropriate tag.
-template <typename GeometryTraits_2, typename TopologyTraits, typename Curve,
-          typename PointLocation>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            const Curve& c, const PointLocation& pl,
-            typename PointLocation::Point_2*)
-{
-  typedef TopologyTraits                                Tt;
-
-  typedef typename Tt::Zone_insertion_visitor           Zone_visitor;
-
+template <typename GeometryTraits_2, typename TopologyTraits, typename Curve, typename PointLocation>
+void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr, const Curve& c, const PointLocation& pl,
+            typename PointLocation::Point_2*) {
+  using Tt = TopologyTraits;
+  using Zone_visitor = typename Tt::Zone_insertion_visitor;
   Zone_visitor visitor;
   insert(arr, c, pl, visitor);
 }
@@ -217,10 +200,8 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // location.
 //
 template <typename GeometryTraits_2, typename TopologyTraits, typename Curve>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            const Curve& c)
-{
-  typedef TopologyTraits                                Tt;
+void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr, const Curve& c) {
+  using Tt = TopologyTraits;
 
   // Create a default point-location object and use it to insert the curve.
   typename Tt::Default_point_location_strategy def_pl(arr);
@@ -233,28 +214,23 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
  * \param begin the beginning of the curve range
  * \param end past-the-end curve range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
 void
 insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             InputIterator begin_xcurves, InputIterator end_xcurves)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+             InputIterator begin_xcurves, InputIterator end_xcurves) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
-  typedef Arr_construction_event<Gt2, Arr, Allocator>   C_event;
-  typedef Arr_construction_subcurve<Gt2, C_event, Allocator>
-                                                        C_curve;
-  typedef typename Tt::template Construction_helper<C_event, C_curve>
-                                                        C_helper;
-  typedef Arr_construction_ss_visitor<C_helper>         C_visitor;
-
-  typedef typename C_visitor::Geometry_traits_2         Cgt2;
+  using C_event = Arr_construction_event<Gt2, Arr, Allocator>;
+  using C_curve = Arr_construction_subcurve<Gt2, C_event, Allocator>;
+  using C_helper = typename Tt::template Construction_helper<C_event, C_curve>;
+  using C_visitor = Arr_construction_ss_visitor<C_helper>;
+  using Cgt2 = typename C_visitor::Geometry_traits_2;
 
   const Gt2* geom_traits = arr.geometry_traits();
   C_visitor visitor(&arr);
@@ -266,12 +242,12 @@ insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
    * If the type C_visitor::Geometry_traits_2 is the same as the type
    * GeometryTraits_2, use a reference to GeometryTraits_2 to avoid constructing
    * a new one.  Otherwise, instantiate a local variable of the former and
-   * provide the later as a single parameter to the constructor.
+   * provide the latter as a single parameter to the constructor.
    *
    * Use the form 'A a(*b);' and not ''A a = b;' to handle the case where A has
    * only an implicit constructor, (which takes *b as a parameter).
    */
-  typename boost::mpl::if_<boost::is_same<Gt2, Cgt2>, const Cgt2&, Cgt2>::type
+  std::conditional_t<std::is_same_v<Gt2, Cgt2>, const Cgt2&, Cgt2>
     traits(*geom_traits);
 
   // Define a surface-sweep instance and perform the sweep:
@@ -287,29 +263,23 @@ insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
  * \param begin_points the beginning of the point range
  * \param end_points past-the-end point range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename XcInputIterator, typename PInputIterator>
-void insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
-                  arr,
+template <typename GeometryTraits_2, typename TopologyTraits, typename XcInputIterator, typename PInputIterator>
+void insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
                   XcInputIterator begin_xcurves, XcInputIterator end_xcurves,
-                  PInputIterator begin_points, PInputIterator end_points)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+                  PInputIterator begin_points, PInputIterator end_points) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
-  typedef Arr_construction_event<Gt2, Arr, Allocator>   C_event;
-  typedef Arr_construction_subcurve<Gt2, C_event, Allocator>
-                                                        C_curve;
-  typedef typename Tt::template Construction_helper<C_event, C_curve>
-                                                        C_helper;
-  typedef Arr_construction_ss_visitor<C_helper>         C_visitor;
-
-  typedef typename C_visitor::Geometry_traits_2         Cgt2;
+  using C_event = Arr_construction_event<Gt2, Arr, Allocator>;
+  using C_curve = Arr_construction_subcurve<Gt2, C_event, Allocator>;
+  using C_helper = typename Tt::template Construction_helper<C_event, C_curve>;
+  using C_visitor = Arr_construction_ss_visitor<C_helper>;
+  using Cgt2 = typename C_visitor::Geometry_traits_2;
 
   const Gt2* geom_traits = arr.geometry_traits();
   C_visitor visitor(&arr);
@@ -321,12 +291,12 @@ void insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
    * If the type C_visitor::Geometry_traits_2 is the same as the type
    * GeometryTraits_2, use a reference to GeometryTraits_2 to avoid constructing
    * a new one.  Otherwise, instantiate a local variable of the former and
-   * provide the later as a single parameter to the constructor.
+   * provide the latter as a single parameter to the constructor.
    *
    * Use the form 'A a(*b);' and not ''A a = b;' to handle the case where A has
    * only an implicit constructor, (which takes *b as a parameter).
    */
-  typename boost::mpl::if_<boost::is_same<Gt2, Cgt2>, const Cgt2&, Cgt2>::type
+  std::conditional_t<std::is_same_v<Gt2, Cgt2>, const Cgt2&, Cgt2>
     traits(*geom_traits);
 
   // Define a surface-sweep instance and perform the sweep.
@@ -339,30 +309,25 @@ void insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
  * \param begin the beginning of the curve range
  * \param end past-the-end curve range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename XcInputIterator, typename PInputIterator>
-void insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
-                      TopologyTraits>& arr,
+template <typename GeometryTraits_2, typename TopologyTraits, typename XcInputIterator, typename PInputIterator>
+void insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
                       XcInputIterator begin_xcurves, XcInputIterator end_xcurves,
-                      PInputIterator begin_points, PInputIterator end_points)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+                      PInputIterator begin_points, PInputIterator end_points) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
-  typedef Arr_insertion_traits_2<Gt2, Arr>              Igt2;
-  typedef Arr_construction_event<Igt2, Arr, Allocator>  I_event;
-  typedef Arr_construction_subcurve<Igt2, I_event, Allocator>
-                                                        I_curve;
-  typedef typename Tt::template Insertion_helper<I_event, I_curve>
-                                                        I_helper;
-  typedef Arr_insertion_ss_visitor<I_helper>            I_visitor;
-  typedef typename Igt2::X_monotone_curve_2             Ex_x_monotone_curve_2;
-  typedef typename Igt2::Point_2                        Ex_point_2;
+  using Igt2 = Arr_insertion_traits_2<Gt2, Arr>;
+  using I_event = Arr_construction_event<Igt2, Arr, Allocator>;
+  using I_curve = Arr_construction_subcurve<Igt2, I_event, Allocator>;
+  using I_helper = typename Tt::template Insertion_helper<I_event, I_curve>;
+  using I_visitor = Arr_insertion_ss_visitor<I_helper>;
+  using Ex_x_monotone_curve_2 = typename Igt2::X_monotone_curve_2;
+  using Ex_point_2 = typename Igt2::Point_2;
 
   const Gt2* geom_traits = arr.geometry_traits();
   I_visitor visitor(&arr);
@@ -374,13 +339,12 @@ void insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
    * If the type Igt2 is the same as the type
    * GeometryTraits_2, use a reference to GeometryTraits_2 to avoid constructing
    * a new one.  Otherwise, instantiate a local variable of the former and
-   * provide the later as a single parameter to the constructor.
+   * provide the latter as a single parameter to the constructor.
    *
    * Use the form 'A a(*b);' and not ''A a = b;' to handle the case where A has
    * only an implicit constructor, (which takes *b as a parameter).
    */
-  typename boost::mpl::if_<boost::is_same<Gt2, Igt2>, const Igt2&, Igt2>::type
-    traits(*geom_traits);
+  std::conditional_t<std::is_same_v<Gt2, Igt2>, const Igt2&, Igt2> traits(*geom_traits);
 
   // Create a set of existing as well as new curves and points.
   std::list<Ex_x_monotone_curve_2> ex_cvs;
@@ -406,25 +370,22 @@ void insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
 // The last parameter is used to resolve ambiguity between this function and
 // do_intersect of X_monotone_curve_2 in case that X_monotone_curve_2 and
 // Curve_2 are the same class.
-// The last parameter should be boost::false_type but we used a
+// The last parameter should be std::false_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to `do_intersect(Arrangement_2<>&,
 // const Arr_segment_2&, const Arr_walk_along_line_point_location<>&,
-// mpl_::bool_< true>)'
+// std::bool_constant< true>)'
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            InputIterator begin, InputIterator end,
-            boost::is_same<int, double>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+void insert_cv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+               InputIterator begin, InputIterator end) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Gt2::Point_2                         Point_2;
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Point_2 = typename Gt2::Point_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
@@ -437,16 +398,9 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
   const Gt2* geom_traits = arr.geometry_traits();
   std::list<X_monotone_curve_2> xcurves;
   std::list<Point_2> iso_points;
-
-  Ss2::make_x_monotone(begin, end,
-                       std::back_inserter(xcurves),
-                       std::back_inserter(iso_points),
-                       geom_traits);
-
-  if (arr.is_empty()) insert_empty(arr, xcurves.begin(), xcurves.end(),
-                                   iso_points.begin(), iso_points.end());
-  else insert_non_empty(arr, xcurves.begin(), xcurves.end(),
-                        iso_points.begin(), iso_points.end());
+  Ss2::make_x_monotone(begin, end, std::back_inserter(xcurves), std::back_inserter(iso_points), *geom_traits);
+  if (arr.is_empty()) insert_empty(arr, xcurves.begin(), xcurves.end(), iso_points.begin(), iso_points.end());
+  else insert_non_empty(arr, xcurves.begin(), xcurves.end(), iso_points.begin(), iso_points.end());
 
   // Notify the arrangement observers that the global operation has been
   // completed.
@@ -460,23 +414,20 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 //
 // The last parameter is used to resolve ambiguity between this function and
 // insert of Curve_2 in case that X_monotone_curve_2 and Curve_2 are the
-// same class. The last parameter should be boost::true_type but we used a
+// same class. The last parameter should be std::true_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to `do_intersect(Arrangement_2<>&,
 // const Arr_segment_2&, const Arr_walk_along_line_point_location<>&,
-// mpl_::bool_< true>)'
+// std::bool_constant< true>)'
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            InputIterator begin, InputIterator end,
-            boost::is_same<int, int>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+void insert_xcv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                InputIterator begin, InputIterator end) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
@@ -502,21 +453,14 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 
 //-----------------------------------------------------------------------------
 // Common interface for the inserts of the Curve_2 and X_monotone_curve_2
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
 void insert(Arrangement_on_surface_2<GeometryTraits_2,TopologyTraits>& arr,
-            InputIterator begin, InputIterator end)
-{
-  typedef GeometryTraits_2                              Gt2;
-
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
-  typedef typename std::iterator_traits<InputIterator>::value_type
-                                                        Iterator_value_type;
-
-  typedef typename boost::is_same<Iterator_value_type,X_monotone_curve_2>::type
-                                                        Is_x_monotone;
-
-  return insert(arr, begin, end, Is_x_monotone());
+            InputIterator begin, InputIterator end) {
+  using Gt2 = GeometryTraits_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
+  using Curve = typename std::iterator_traits<InputIterator>::value_type;
+  if constexpr (std::is_same_v<Curve, X_monotone_curve_2>) return insert_xcv(arr, begin, end);
+  else return insert_cv(arr, begin, end);
 }
 
 //-----------------------------------------------------------------------------
@@ -528,15 +472,12 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2,TopologyTraits>& arr,
 template <typename GeometryTraits_2, typename TopologyTraits>
 void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
             const typename GeometryTraits_2::X_monotone_curve_2& c,
-            typename Arr_point_location_result<
-              Arrangement_on_surface_2<GeometryTraits_2,
-                                       TopologyTraits> >::type obj)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+            typename Arr_point_location_result<Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>>::type obj) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Tt::Zone_insertion_visitor           Zone_visitor;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Zone_visitor = typename Tt::Zone_insertion_visitor;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
@@ -564,107 +505,71 @@ void insert(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // ----------------------------------------------------------------------------
 // backward compatibility functions.
 /* DEPRECATED use insert() instead */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
-CGAL_DEPRECATED void insert_x_monotone_curve
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- const typename GeometryTraits_2::X_monotone_curve_2& c,
- const PointLocation& pl)
-{
-  insert(arr, c, pl);
-}
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
+CGAL_DEPRECATED void insert_x_monotone_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                             const typename GeometryTraits_2::X_monotone_curve_2& c,
+                                             const PointLocation& pl)
+{ insert(arr, c, pl); }
 
 /* DEPRECATED use insert() instead */
 template <typename GeometryTraits_2, typename TopologyTraits>
-CGAL_DEPRECATED void insert_x_monotone_curve
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- const typename GeometryTraits_2::X_monotone_curve_2& c)
-{
-  insert(arr, c);
-}
+CGAL_DEPRECATED void insert_x_monotone_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                             const typename GeometryTraits_2::X_monotone_curve_2& c)
+{ insert(arr, c); }
 
 /* DEPRECATED use insert() instead */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-CGAL_DEPRECATED void insert_x_monotone_curves
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- InputIterator begin, InputIterator end)
-{
-  insert(arr, begin, end);
-}
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+CGAL_DEPRECATED void insert_x_monotone_curves(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                              InputIterator begin, InputIterator end)
+{ insert(arr, begin, end); }
 
 /* DEPRECATED use insert() instead */
 template <typename GeometryTraits_2, typename TopologyTraits>
-CGAL_DEPRECATED void insert_x_monotone_curve
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- const typename GeometryTraits_2::X_monotone_curve_2& c,
- typename Arr_point_location_result<
-   Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits> >::type obj)
-{
-  insert(arr, c, obj);
-}
+CGAL_DEPRECATED void insert_x_monotone_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                             const typename GeometryTraits_2::X_monotone_curve_2& c,
+                                             typename Arr_point_location_result<
+                                               Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>>::type obj)
+{ insert(arr, c, obj); }
 
 /* DEPRECATED use insert() instead */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
-CGAL_DEPRECATED
-void insert_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
-                  arr,
-                  const typename GeometryTraits_2::Curve_2& c,
-                  const PointLocation& pl)
-{
-  insert(arr, c, pl);
-}
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
+CGAL_DEPRECATED void insert_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                  const typename GeometryTraits_2::Curve_2& c, const PointLocation& pl)
+{ insert(arr, c, pl); }
 
 /* DEPRECATED use insert() instead */
 template <typename GeometryTraits_2, typename TopologyTraits>
-CGAL_DEPRECATED
-void insert_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
-                  arr,
-                  const typename GeometryTraits_2::Curve_2& c)
-{
-  insert(arr, c);
-}
+CGAL_DEPRECATED void insert_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                  const typename GeometryTraits_2::Curve_2& c)
+{ insert(arr, c); }
 
 /* DEPRECATED use insert() instead */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-CGAL_DEPRECATED
-void insert_curves(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
-                   arr,
-                   InputIterator begin, InputIterator end)
-{
-  insert(arr, begin, end);
-}
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+CGAL_DEPRECATED void insert_curves(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                   InputIterator begin, InputIterator end)
+{ insert(arr, begin, end); }
 
 //-----------------------------------------------------------------------------
 // Insert an x-monotone curve into the arrangement, such that the curve
 // interior does not intersect with any existing edge or vertex in the
-// arragement (incremental insertion).
+// arrangement (incremental insertion).
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
-typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::
-Halfedge_handle
-insert_non_intersecting_curve
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- const typename GeometryTraits_2::X_monotone_curve_2& c,
- const PointLocation& pl)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
+typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Halfedge_handle
+insert_non_intersecting_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                              const typename GeometryTraits_2::X_monotone_curve_2& c, const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
-  typedef Arr_traits_basic_adaptor_2<typename Arr::Geometry_traits_2>
-                                                        Traits_adaptor_2;
-  typedef typename Arr::Vertex_const_handle             Vertex_const_handle;
-  typedef typename Arr::Halfedge_const_handle           Halfedge_const_handle;
-  typedef typename Arr::Face_const_handle               Face_const_handle;
+  using Traits_adaptor_2 = Arr_traits_basic_adaptor_2<typename Arr::Geometry_traits_2>;
+  using Vertex_const_handle = typename Arr::Vertex_const_handle;
+  using Halfedge_const_handle = typename Arr::Halfedge_const_handle;
+  using Face_const_handle = typename Arr::Face_const_handle;
   CGAL_USE_TYPE(Halfedge_const_handle);
 
-  const Traits_adaptor_2* geom_traits =
-    static_cast<const Traits_adaptor_2*>(arr.geometry_traits());
+  const Traits_adaptor_2* geom_traits = static_cast<const Traits_adaptor_2*>(arr.geometry_traits());
   Arr_accessor<Arr> arr_access(arr);
 
   // Check whether the left end has boundary conditions, and locate it in the
@@ -673,7 +578,7 @@ insert_non_intersecting_curve
   auto by1 = geom_traits->parameter_space_in_y_2_object()(c, ARR_MIN_END);
   const Vertex_const_handle* vh1 = nullptr;
 
-  typedef Arr_point_location_result<Arr>        Pl_result;
+  using Pl_result = Arr_point_location_result<Arr>;
 
   typename Pl_result::type obj1;
   if ((bx1 == ARR_INTERIOR) && (by1 == ARR_INTERIOR)) {
@@ -683,7 +588,7 @@ insert_non_intersecting_curve
 
     // The endpoint must not lie on an existing edge, but may coincide with
     // and existing vertex vh1.
-    CGAL_precondition_msg(boost::get<Halfedge_const_handle>(&obj1) == nullptr,
+    CGAL_precondition_msg(std::get_if<Halfedge_const_handle>(&obj1) == nullptr,
                           "The curve must not intersect an existing edge.");
 
   }
@@ -691,7 +596,7 @@ insert_non_intersecting_curve
     // We have a left end with boundary conditions. Use the accessor to locate
     // the feature that contains it.
     obj1 = arr_access.locate_curve_end(c, ARR_MIN_END, bx1, by1);
-    CGAL_precondition_msg(boost::get<Halfedge_const_handle>(&obj1) == nullptr,
+    CGAL_precondition_msg(std::get_if<Halfedge_const_handle>(&obj1) == nullptr,
                           "The curve must not overlap an existing edge.");
   }
   vh1 = Pl_result::template assign<Vertex_const_handle>(&obj1);
@@ -710,7 +615,7 @@ insert_non_intersecting_curve
 
     // The endpoint must not lie on an existing edge, but may coincide with
     // and existing vertex vh2.
-    CGAL_precondition_msg(boost::get<Halfedge_const_handle>(&obj2) == nullptr,
+    CGAL_precondition_msg(std::get_if<Halfedge_const_handle>(&obj2) == nullptr,
                           "The curve must not intersect an existing edge.");
   }
   else {
@@ -721,7 +626,7 @@ insert_non_intersecting_curve
     //           << ", by2: " << by2
     //           << std::endl;
     obj2 = arr_access.locate_curve_end(c, ARR_MAX_END, bx2, by2);
-    CGAL_precondition_msg(boost::get<Halfedge_const_handle>(&obj2) == nullptr,
+    CGAL_precondition_msg(std::get_if<Halfedge_const_handle>(&obj2) == nullptr,
                           "The curve must not overlap an existing edge.");
   }
   vh2 = Pl_result::template assign<Vertex_const_handle>(&obj2);
@@ -737,7 +642,7 @@ insert_non_intersecting_curve
 
   if (vh1 != nullptr) {
     if (vh2 != nullptr) {
-      // Both endpoints are associated with a existing vertices.
+      // Both endpoints are associated with existing vertices.
       // In this case insert_at_vertices() already returns a halfedge
       // directed from left to right.
       new_he = arr.insert_at_vertices(c,
@@ -766,8 +671,8 @@ insert_non_intersecting_curve
       // we must insert the curve in the interior of a face.
       // In this case insert_in_face_interior() already returns a halfedge
       // directed from left to right.
-      const Face_const_handle* fh1 = boost::get<Face_const_handle>(&obj1);
-      const Face_const_handle* fh2 = boost::get<Face_const_handle>(&obj2);
+      const Face_const_handle* fh1 = std::get_if<Face_const_handle>(&obj1);
+      const Face_const_handle* fh2 = std::get_if<Face_const_handle>(&obj2);
 
       // std::cout << arr << std::endl;
       // std::cout << "(*fh1)->number_of_outer_ccbs(): "
@@ -796,17 +701,14 @@ insert_non_intersecting_curve
 //-----------------------------------------------------------------------------
 // Insert an x-monotone curve into the arrangement, such that the curve
 // interior does not intersect with any existing edge or vertex in the
-// arragement (incremental insertion).
+// arrangement (incremental insertion).
 // Overloaded version with no point location object.
 //
 template <typename GeometryTraits_2, typename TopologyTraits>
-typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::
-Halfedge_handle
-insert_non_intersecting_curve
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- const typename GeometryTraits_2::X_monotone_curve_2& c)
-{
-  typedef TopologyTraits                                Tt;
+typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Halfedge_handle
+insert_non_intersecting_curve(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                              const typename GeometryTraits_2::X_monotone_curve_2& c) {
+  using Tt = TopologyTraits;
 
   // Create a default point-location object and use it to insert the curve.
   typename Tt::Default_point_location_strategy def_pl(arr);
@@ -819,19 +721,15 @@ insert_non_intersecting_curve
  * \param begin the beginning of the curve range
  * \param end past-the-end curve range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
-                                                            TopologyTraits>& arr,
-                                   InputIterator begin_xcurves,
-                                   InputIterator end_xcurves)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                   InputIterator begin_xcurves, InputIterator end_xcurves) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
 
@@ -841,25 +739,17 @@ void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
   // including overlapping curves. Here we bypass Default_subcurve and
   // force Arr_construction_subcurve to derive directly from
   // No_overlap_subcurve (which is the base class of Default_subcurve).
-  typedef Arr_construction_event<Gt2, Arr, Allocator,
-                                 Ss2::No_overlap_event_base,
-                                 Ss2::No_overlap_subcurve>
-                                                        Nxc_event;
-  typedef Arr_construction_subcurve<Gt2, Nxc_event, Allocator,
-                                    Ss2::No_overlap_subcurve>
-                                                        Nxc_curve;
-  typedef typename Tt::template No_intersection_construction_helper<Nxc_event,
-                                                                    Nxc_curve>
-                                                        Nxc_helper;
-  typedef Arr_construction_ss_visitor<Nxc_helper>       Nxc_visitor;
+  using Nxc_event = Arr_construction_event<Gt2, Arr, Allocator, Ss2::No_overlap_event_base, Ss2::No_overlap_subcurve>;
+  using Nxc_curve = Arr_construction_subcurve<Gt2, Nxc_event, Allocator, Ss2::No_overlap_subcurve>;
+  using Nxc_helper = typename Tt::template No_intersection_construction_helper<Nxc_event, Nxc_curve>;
+  using Nxc_visitor = Arr_construction_ss_visitor<Nxc_helper>;
 
   const Gt2* traits = arr.geometry_traits();
   Nxc_visitor visitor(&arr);
 
   // Define a basic surface-sweep instance (which is not supposed to handle
   // insersections) and perform the sweep.
-  Ss2::No_intersection_surface_sweep_2<Nxc_visitor>
-    surface_sweep(traits, &visitor);
+  Ss2::No_intersection_surface_sweep_2<Nxc_visitor> surface_sweep(traits, &visitor);
   surface_sweep.sweep(begin_xcurves, end_xcurves);
 }
 
@@ -868,21 +758,16 @@ void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
  * \param begin the beginning of the curve range
  * \param end past-the-end curve range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename XcInputIterator, typename PInputIterator>
-void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
-                                                            TopologyTraits>& arr,
-                                   XcInputIterator begin_xcurves,
-                                   XcInputIterator end_xcurves,
-                                   PInputIterator begin_points,
-                                   PInputIterator end_points)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename XcInputIterator, typename PInputIterator>
+void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                   XcInputIterator begin_xcurves, XcInputIterator end_xcurves,
+                                   PInputIterator begin_points, PInputIterator end_points) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
   // Type definition for the no-intersection construction surface-sweep visitor.
@@ -892,25 +777,17 @@ void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
   // including overlapping curves. Here we bypass Default_subcurve and
   // force Arr_construction_subcurve to derive directly from
   // No_overlap_subcurve (which is the base class of Default_subcurve).
-  typedef Arr_construction_event<Gt2, Arr, Allocator,
-                                 Ss2::No_overlap_event_base,
-                                 Ss2::No_overlap_subcurve>
-                                                        Nxc_event;
-  typedef Arr_construction_subcurve<Gt2, Nxc_event, Allocator,
-                                    Ss2::No_overlap_subcurve>
-                                                        Nxc_curve;
-  typedef typename Tt::template No_intersection_construction_helper<Nxc_event,
-                                                                    Nxc_curve>
-                                                        Nxc_helper;
-  typedef Arr_construction_ss_visitor<Nxc_helper>       Nxc_visitor;
+  using Nxc_event = Arr_construction_event<Gt2, Arr, Allocator, Ss2::No_overlap_event_base, Ss2::No_overlap_subcurve>;
+  using Nxc_curve = Arr_construction_subcurve<Gt2, Nxc_event, Allocator, Ss2::No_overlap_subcurve>;
+  using Nxc_helper = typename Tt::template No_intersection_construction_helper<Nxc_event, Nxc_curve>;
+  using Nxc_visitor = Arr_construction_ss_visitor<Nxc_helper>;
 
   const Gt2* traits = arr.geometry_traits();
   Nxc_visitor visitor(&arr);
 
   // Define a basic surface-sweep instance (which is not supposed to handle
   // insersections) and perform the sweep.
-  Ss2::No_intersection_surface_sweep_2<Nxc_visitor>
-    surface_sweep(traits, &visitor);
+  Ss2::No_intersection_surface_sweep_2<Nxc_visitor> surface_sweep(traits, &visitor);
   surface_sweep.sweep(begin_xcurves, end_xcurves, begin_points, end_points);
 }
 
@@ -919,25 +796,20 @@ void non_intersecting_insert_empty(Arrangement_on_surface_2<GeometryTraits_2,
  * \param begin the beginning of the curve range
  * \param end past-the-end curve range
  */
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename XcInputIterator, typename PInputIterator>
+template <typename GeometryTraits_2, typename TopologyTraits, typename XcInputIterator, typename PInputIterator>
 void
-non_intersecting_insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
-                                                           TopologyTraits>& arr,
-                                  XcInputIterator begin_xcurves,
-                                  XcInputIterator end_xcurves,
-                                  PInputIterator begin_points,
-                                  PInputIterator end_points)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+non_intersecting_insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                  XcInputIterator begin_xcurves, XcInputIterator end_xcurves,
+                                  PInputIterator begin_points, PInputIterator end_points) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
 
   // Surface sweep types
-  typedef Arr_basic_insertion_traits_2<Gt2, Arr>        Igt2;
+  using Igt2 = Arr_basic_insertion_traits_2<Gt2, Arr>;
 
   // The third parameter of Arr_construction_subcurve is the base class of
   // Arr_construction_subcurve. By default Arr_construction_subcurve derives
@@ -945,24 +817,14 @@ non_intersecting_insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
   // including overlapping curves. Here we bypass Default_subcurve and
   // force Arr_construction_subcurve to derive directly from
   // No_overlap_subcurve (which is the base class of Default_subcurve).
-  typedef Arr_construction_event<Igt2, Arr, Allocator,
-                                 Ss2::No_overlap_event_base,
-                                 Ss2::No_overlap_subcurve>
-                                                        Nxi_event;
-  typedef Arr_construction_subcurve<Igt2, Nxi_event, Allocator,
-                                    Ss2::No_overlap_subcurve>
-                                                        Nxi_curve;
-  // typedef typename Tt::template No_intersection_insertion_event<Allocator>
-  //                                                       Nxi_event;
-  // typedef typename Tt::template No_intersection_insertion_curve<Nxi_event>
-  //                                                       Nxi_curve;
-  typedef typename Tt::template No_intersection_insertion_helper<Nxi_event,
-                                                                 Nxi_curve>
-                                                        Nxi_Helper;
-  typedef Arr_no_intersection_insertion_ss_visitor<Nxi_Helper>
-                                                        Nxi_visitor;
-  typedef typename Igt2::X_monotone_curve_2             Ex_x_monotone_curve_2;
-  typedef typename Igt2::Point_2                        Ex_point_2;
+  using Nxi_event = Arr_construction_event<Igt2, Arr, Allocator, Ss2::No_overlap_event_base, Ss2::No_overlap_subcurve>;
+  using Nxi_curve = Arr_construction_subcurve<Igt2, Nxi_event, Allocator, Ss2::No_overlap_subcurve>;
+  // using Nxi_event = typename Tt::template No_intersection_insertion_event<Allocator>;
+  // using Nxi_curve = typename Tt::template No_intersection_insertion_curve<Nxi_event>;
+  using Nxi_Helper = typename Tt::template No_intersection_insertion_helper<Nxi_event, Nxi_curve>;
+  using Nxi_visitor = Arr_no_intersection_insertion_ss_visitor<Nxi_Helper>;
+  using Ex_x_monotone_curve_2 = typename Igt2::X_monotone_curve_2;
+  using Ex_point_2 = typename Igt2::Point_2;
 
   const Gt2* geom_traits = arr.geometry_traits();
   Nxi_visitor visitor(&arr);
@@ -974,13 +836,12 @@ non_intersecting_insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
    * If the type Nxi_visitor::Geometry_traits_2 is the same as the type
    * GeometryTraits_2, use a reference to GeometryTraits_2 to avoid constructing
    * a new one.  Otherwise, instantiate a local variable of the former and
-   * provide the later as a single parameter to the constructor.
+   * provide the latter as a single parameter to the constructor.
    *
    * Use the form 'A a(*b);' and not ''A a = b;' to handle the case where A has
    * only an implicit constructor, (which takes *b as a parameter).
    */
-  typename boost::mpl::if_<boost::is_same<Gt2, Igt2>, const Igt2&, Igt2>::type
-    traits(*geom_traits);
+  std::conditional_t<std::is_same_v<Gt2, Igt2>, const Igt2&, Igt2> traits(*geom_traits);
 
   // Create a set of existing as well as new curves and points.
   std::list<Ex_x_monotone_curve_2> ex_cvs;
@@ -1003,24 +864,20 @@ non_intersecting_insert_non_empty(Arrangement_on_surface_2<GeometryTraits_2,
 //-----------------------------------------------------------------------------
 // Insert a range of pairwise interior-disjoint x-monotone curves into
 // the arrangement, such that the curve interiors do not intersect with
-// any existing edge or vertex in the arragement (aggregated insertion).
+// any existing edge or vertex in the arrangement (aggregated insertion).
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename InputIterator>
-void insert_non_intersecting_curves
-(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
- InputIterator begin, InputIterator end)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename InputIterator>
+void insert_non_intersecting_curves(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                                    InputIterator begin, InputIterator end) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
   // Obtain an arrangement accessor.
   Arr_accessor<Arr> arr_access(arr);
 
-  // Notify the arrangement observers that a global operation is about to
-  // take place.
+  // Notify the arrangement observers that a global operation is about to take place.
   arr_access.notify_before_global_change();
 
   // Choose the operation depending on whether the input arrangement is
@@ -1029,12 +886,10 @@ void insert_non_intersecting_curves
   if (arr.is_empty()) non_intersecting_insert_empty(arr, begin, end);
   else {
     std::list<typename Gt2::Point_2> empty;
-    non_intersecting_insert_non_empty(arr, begin, end,
-                                      empty.begin(), empty.end());
+    non_intersecting_insert_non_empty(arr, begin, end, empty.begin(), empty.end());
   }
 
-  // Notify the arrangement observers that the global operation has been
-  // completed.
+  // Notify the arrangement observers that the global operation has been completed.
   arr_access.notify_after_global_change();
 }
 
@@ -1046,17 +901,13 @@ void insert_non_intersecting_curves
 template <typename GeometryTraits_2, typename TopologyTraits>
 typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Face_handle
 remove_edge(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-            typename Arrangement_on_surface_2<GeometryTraits_2,
-            TopologyTraits>::Halfedge_handle e)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+            typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Halfedge_handle e) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Traits_adaptor_2 = Arr_traits_adaptor_2<Gt2>;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef Arr_traits_adaptor_2<Gt2>                     Traits_adaptor_2;
-
-  // Notify the arrangement observers that a global operation is about to
-  // take place.
+  // Notify the arrangement observers that a global operation is about to take place.
   Arr_accessor<Arr> arr_access(arr);
 
   arr_access.notify_before_global_change();
@@ -1066,11 +917,9 @@ remove_edge(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
   bool is_removed[2];
 
   v_ends[0] = e->source();
-  is_removed[0] =
-    (v_ends[0]->is_at_open_boundary() || (v_ends[0]->degree() == 1));
+  is_removed[0] = (v_ends[0]->is_at_open_boundary() || (v_ends[0]->degree() == 1));
   v_ends[1] = e->target();
-  is_removed[1] =
-    (v_ends[1]->is_at_open_boundary() || (v_ends[1]->degree() == 1));
+  is_removed[1] = (v_ends[1]->is_at_open_boundary() || (v_ends[1]->degree() == 1));
 
   // Remove the edge from the arrangement.
   typename Arr::Face_handle face = arr.remove_edge(e);
@@ -1116,21 +965,16 @@ remove_edge(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // Insert a vertex that corresponds to a given point into the arrangement.
 // The inserted point may lie on any existing arrangement feature.
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
 typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Vertex_handle
 insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const typename GeometryTraits_2::Point_2& p,
-             const PointLocation& pl)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
-
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-
-  typedef typename Arr::Vertex_const_handle             Vertex_const_handle;
-  typedef typename Arr::Halfedge_const_handle           Halfedge_const_handle;
-  typedef typename Arr::Face_const_handle               Face_const_handle;
+             const typename GeometryTraits_2::Point_2& p, const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Vertex_const_handle = typename Arr::Vertex_const_handle;
+  using Halfedge_const_handle = typename Arr::Halfedge_const_handle;
+  using Face_const_handle = typename Arr::Face_const_handle;
 
   // Act according to the type of arrangement feature that contains the point.
   typename Arr::Vertex_handle vh_for_p;
@@ -1144,14 +988,14 @@ insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 
   arr_access.notify_before_global_change();
 
-  const Face_const_handle* fh = boost::get<Face_const_handle>(&obj);
+  const Face_const_handle* fh = std::get_if<Face_const_handle>(&obj);
   if (fh != nullptr) {
     // p lies inside a face: Insert it as an isolated vertex it the interior of
     // this face.
     vh_for_p = arr.insert_in_face_interior(p, arr.non_const_handle(*fh));
   }
   else {
-    const Halfedge_const_handle* hh = boost::get<Halfedge_const_handle>(&obj);
+    const Halfedge_const_handle* hh = std::get_if<Halfedge_const_handle>(&obj);
     if (hh != nullptr) {
       // p lies in the interior of an edge: Split this edge to create a new
       // vertex associated with p.
@@ -1167,7 +1011,7 @@ insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
     }
     else {
       // p lies on an existing vertex, so we just update this vertex.
-      const Vertex_const_handle* vh = boost::get<Vertex_const_handle>(&obj);
+      const Vertex_const_handle* vh = std::get_if<Vertex_const_handle>(&obj);
       CGAL_assertion(vh != nullptr);
       vh_for_p = arr.modify_vertex (arr.non_const_handle (*vh), p);
     }
@@ -1186,12 +1030,10 @@ insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // The inserted point may lie on any existing arrangement feature.
 //
 template <typename GeometryTraits_2, typename TopologyTraits>
-typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::
-Vertex_handle
+typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Vertex_handle
 insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const typename GeometryTraits_2::Point_2& p)
-{
-  typedef TopologyTraits                                Tt;
+             const typename GeometryTraits_2::Point_2& p) {
+  using Tt = TopologyTraits;
 
   // Create a default point-location object and use it to insert the point.
   typename Tt::Default_point_location_strategy def_pl(arr);
@@ -1203,16 +1045,13 @@ insert_point(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // Remove a vertex from the arrangement.
 //
 template <typename GeometryTraits_2, typename TopologyTraits>
-bool remove_vertex(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
-                   arr,
-                   typename Arrangement_on_surface_2<
-                     GeometryTraits_2, TopologyTraits>::Vertex_handle v)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+bool remove_vertex(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                   typename Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>::Vertex_handle v) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef Arr_traits_adaptor_2<Gt2>                     Traits_adaptor_2;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Traits_adaptor_2 = Arr_traits_adaptor_2<Gt2>;
 
   // Notify the arrangement observers that a global operation is about to
   // take place.
@@ -1267,84 +1106,63 @@ bool remove_vertex(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>&
 // position.
 //
 template <typename GeometryTraits_2, typename TopologyTraits>
-bool
-is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+bool is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Arrangement types (iterator and circulator types).
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
-  typedef typename Arr::Allocator                       Allocator;
-  typedef typename Arr::Edge_const_iterator             Edge_const_iterator;
-  typedef typename Arr::Halfedge_const_handle           Halfedge_const_handle;
-  typedef typename Arr::Inner_ccb_const_iterator        Inner_ccb_const_iterator;
-  typedef typename Arr::Face_const_iterator             Face_const_iterator;
-  typedef typename Arr::Face_const_handle               Face_const_handle;
-  typedef typename Arr::Vertex_const_handle             Vertex_const_handle;
-  typedef typename Arr::Isolated_vertex_const_iterator
-    Isolated_vertex_const_iterator;
-  typedef typename Arr::Halfedge_around_vertex_const_circulator
-    Halfedge_around_vertex_const_circulator;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
+  using Allocator = typename Arr::Allocator;
+  using Halfedge_const_handle = typename Arr::Halfedge_const_handle;
+  using Face_const_handle = typename Arr::Face_const_handle;
+  using Vertex_const_handle = typename Arr::Vertex_const_handle;
+  using Halfedge_around_vertex_const_circulator = typename Arr::Halfedge_around_vertex_const_circulator;
 
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
 
   // The surface-sweep types:
-  typedef Ss2::Do_interior_intersect_visitor<Gt2, Allocator>
-                                                        Visitor;
-  typedef Ss2::Surface_sweep_2<Visitor>                 Surface_sweep_2;
+  using Visitor = Ss2::Do_intersect_visitor<Gt2, Allocator>;
+  using Surface_sweep_2 = Ss2::Do_intersect_surface_sweep_2<Visitor>;
 
   // First use the internal validity check.
-  if (!arr.is_valid()) return false;
+  if (! arr.is_valid()) return false;
 
   // Perform a sweep over all subcurves associated with arrangement edges.
   std::vector<X_monotone_curve_2> curves_vec(arr.number_of_edges());
-  unsigned int i = 0;
+  std::size_t i = 0;
 
-  Edge_const_iterator eit;
-  for (eit = arr.edges_begin(); eit != arr.edges_end(); ++eit, i++)
+  for (auto eit = arr.edges_begin(); eit != arr.edges_end(); ++eit, i++)
     curves_vec[i] = eit->curve();
 
   Visitor visitor;
   const Gt2* traits = arr.geometry_traits();
-  Surface_sweep_2 surface_sweep(traits, &visitor);
-  visitor.sweep_xcurves(curves_vec.begin(), curves_vec.end());
-  bool are_edges_disjoint = (! visitor.found_intersection());
+  Surface_sweep_2 surface_sweep(traits, &visitor, false);
+  surface_sweep.do_intersect_sweep(curves_vec.begin(), curves_vec.end());
+  bool are_edges_disjoint = (! visitor.do_intersect());
 
-  if (!are_edges_disjoint) {
-    CGAL_warning_msg(are_edges_disjoint,
-                     "Arrangement edges are not disjoint in their interior.");
+  if (! are_edges_disjoint) {
+    CGAL_warning_msg(are_edges_disjoint, "Arrangement edges are not disjoint in their interior.");
     return false;
   }
 
   // Check that the holes and isolated vertices are located where they should.
   // At the same time, we prepare a vector that consists of all isolated
   // vertices and all leftmost vertices from every hole.
-  std::list<std::pair<Vertex_const_handle, Face_const_handle> > vf_list;
+  std::list<std::pair<Vertex_const_handle, Face_const_handle>> vf_list;
 
-  typename Gt2::Compare_xy_2 compare_xy = traits->compare_xy_2_object();
-  Face_const_iterator fit;
-  Face_const_handle fh;
-  Inner_ccb_const_iterator ic_it;
-  Halfedge_const_handle ccb;
-  Isolated_vertex_const_iterator iv_it;
-  Vertex_const_handle left_v;
-  bool is_first;
+  auto compare_xy = traits->compare_xy_2_object();
 
-  for (fit = arr.faces_begin(); fit != arr.faces_end(); ++fit) {
+  for (auto fit = arr.faces_begin(); fit != arr.faces_end(); ++fit) {
     // Check all holes in the current face.
-    fh = fit;
-    for (ic_it = fh->inner_ccbs_begin(); ic_it != fh->inner_ccbs_end(); ++ic_it)
-    {
-      ccb = *ic_it;
-      is_first = true;
-
+    auto fh = fit;
+    for (auto ic_it = fh->inner_ccbs_begin(); ic_it != fh->inner_ccbs_end(); ++ic_it) {
+      Halfedge_const_handle ccb = *ic_it;
+      auto is_first = true;
+      Vertex_const_handle left_v;
       do {
         if (ccb->face() != fit) return false;
 
-        if (is_first ||
-            compare_xy (ccb->target()->point(), left_v->point()) == SMALLER)
-        {
+        if (is_first || compare_xy (ccb->target()->point(), left_v->point()) == SMALLER) {
           left_v = ccb->target();
           is_first = false;
         }
@@ -1357,11 +1175,9 @@ is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr)
     }
 
     // Check all isolated vertices in the current face.
-    for (iv_it = fh->isolated_vertices_begin();
-         iv_it != fh->isolated_vertices_end(); ++iv_it)
-    {
+    using Ivc_iterator = typename Arr::Isolated_vertex_const_iterator;
+    for (Ivc_iterator iv_it = fh->isolated_vertices_begin(); iv_it != fh->isolated_vertices_end(); ++iv_it) {
       if (iv_it->face() != fit) return false;
-
       vf_list.push_back(std::make_pair(Vertex_const_handle(iv_it), fh));
     }
   }
@@ -1381,14 +1197,14 @@ is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr)
     auto obj = def_pl.ray_shoot_down(curr_v->point());
 
     // if (CGAL::assign(he_below, obj)) {
-    if (auto* he_below_p = boost::get<Halfedge_const_handle>(&obj)) {
+    if (auto* he_below_p = std::get_if<Halfedge_const_handle>(&obj)) {
       // Hit an edge; take the incident face of the halfedge directed to the
       // right.
       auto he_below = *he_below_p;
       in_face = (he_below->direction() == ARR_RIGHT_TO_LEFT) ?
         he_below->twin()->face() : he_below->face();
     }
-    else if (auto* v_below_p = boost::get<Vertex_const_handle>(&obj)) {
+    else if (auto* v_below_p = std::get_if<Vertex_const_handle>(&obj)) {
       auto v_below = *v_below_p;
       // Hit a vertex.
       if (v_below->is_isolated()) in_face = v_below->face();
@@ -1446,7 +1262,7 @@ is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr)
       }
     }
     else {
-      auto* in_face_p = boost::get<Face_const_handle>(&obj);
+      auto* in_face_p = std::get_if<Face_const_handle>(&obj);
       CGAL_assertion(in_face_p);
       in_face = *in_face_p;
       // Hit nothing (an unbounded face is returned).
@@ -1466,25 +1282,21 @@ is_valid(const Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr)
 
 //-----------------------------------------------------------------------------
 // Compute the zone of the given x-monotone curve in the existing arrangement.
-// Meaning, it output the arrangment's vertices, edges and faces that the
+// Meaning, it output the arrangement's vertices, edges and faces that the
 // x-monotone curve intersects.
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename OutputIterator, typename PointLocation>
-OutputIterator
-zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-     const typename GeometryTraits_2::X_monotone_curve_2& c,
-     OutputIterator oi,
-     const PointLocation& pl)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename OutputIterator, typename PointLocation>
+OutputIterator zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                    const typename GeometryTraits_2::X_monotone_curve_2& c, OutputIterator oi,
+                    const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Obtain an arrangement accessor.
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
   // Define a zone-computation object an a visitor that performs the
   // intersection check.
-  typedef Arr_compute_zone_visitor<Arr, OutputIterator> Zone_visitor;
+  using Zone_visitor = Arr_compute_zone_visitor<Arr, OutputIterator>;
 
   Zone_visitor visitor(oi);
   Arrangement_zone_2<Arr, Zone_visitor> arr_zone(arr, &visitor);
@@ -1500,14 +1312,10 @@ zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // Overloaded version with no point location object - the walk point-location
 // strategy is used as default.
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename OutputIterator>
-OutputIterator
-zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-     const typename GeometryTraits_2::X_monotone_curve_2& c,
-     OutputIterator oi)
-{
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename OutputIterator>
+OutputIterator zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                    const typename GeometryTraits_2::X_monotone_curve_2& c, OutputIterator oi) {
+  using Tt = TopologyTraits;
 
   // Create a default point-location object and use it to insert the curve.
   typename Tt::Default_point_location_strategy def_pl(arr);
@@ -1522,28 +1330,24 @@ zone(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // Checks whether the given x-monotone curve intersects the existing arrangement.
 // The last parameter is used to resolve ambiguity between this function and
 // do_intersect of Curve_2 in case that X_monotone_curve_2 and Curve_2 are the
-// same class. The last parameter should be boost::true_type but we used a
+// same class. The last parameter should be std::true_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to `do_intersect(Arrangement_on_surface_2<>&,
-// const Arr_segment_2&, const Arr_walk_along_line_point_location<>&, mpl_::bool_< true>)'
+// const Arr_segment_2&, const Arr_walk_along_line_point_location<>&, std::bool_constant< true>)'
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
-bool
-do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const typename GeometryTraits_2::X_monotone_curve_2& c,
-             const PointLocation& pl, boost::is_same<int, int>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
+bool do_intersect_xcv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                      const typename GeometryTraits_2::X_monotone_curve_2& c, const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Obtain an arrangement accessor.
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
   // Define a zone-computation object an a visitor that performs the
   // intersection check.
-  typedef Arr_do_intersect_zone_visitor<Arr>            Zone_visitor;
+  using Zone_visitor = Arr_do_intersect_zone_visitor<Arr>;
 
   Zone_visitor visitor;
   Arrangement_zone_2<Arr, Zone_visitor> arr_zone(arr, &visitor);
@@ -1559,36 +1363,31 @@ do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // The last parameter is used to resolve ambiguity between this function and
 // do_intersect of X_monotone_curve_2 in case that X_monotone_curve_2 and
 // Curve_2 are the same class.
-// The last parameter should be boost::false_type but we used a
+// The last parameter should be std::false_type but we used a
 // workaround since it didn't compile in FC3_g++-3.4.4 with the error of:
 //
 // error: no matching function for call to
 // `do_intersect(Arrangement_on_surface_2<>&,
-// const Arr_segment_2&, const Arr_walk_along_line_point_location<>&, mpl_::bool_< true>)'
+// const Arr_segment_2&, const Arr_walk_along_line_point_location<>&, std::bool_constant< true>)'
 //
-template <typename GeometryTraits_2, typename TopologyTraits,
-          typename PointLocation>
-bool
-do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const typename GeometryTraits_2::X_monotone_curve_2& c,
-             const PointLocation& pl, boost::is_same<int, double>::type)
-{
-  typedef GeometryTraits_2                              Gt2;
-  typedef TopologyTraits                                Tt;
+template <typename GeometryTraits_2, typename TopologyTraits, typename PointLocation>
+bool do_intersect_cv(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
+                     const typename GeometryTraits_2::Curve_2& c, const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using Tt = TopologyTraits;
 
   // Obtain an arrangement accessor.
-  typedef Arrangement_on_surface_2<Gt2, Tt>             Arr;
+  using Arr = Arrangement_on_surface_2<Gt2, Tt>;
 
   // Break the input curve into x-monotone subcurves and isolated points.
-  typedef Arr_traits_adaptor_2<Gt2>                     Traits_adaptor_2;
+  using Traits_adaptor_2 = Arr_traits_adaptor_2<Gt2>;
 
-  typedef typename Gt2::Point_2                         Point_2;
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
-  typedef boost::variant<Point_2, X_monotone_curve_2>   Make_x_monotone_result;
-  typedef typename Arr::Face_const_handle               Face_const_handle;
+  using Point_2 = typename Gt2::Point_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
+  using Make_x_monotone_result = std::variant<Point_2, X_monotone_curve_2>;
+  using Face_const_handle = typename Arr::Face_const_handle;
 
-  const Traits_adaptor_2* traits =
-    static_cast<const Traits_adaptor_2*>(arr.geometry_traits());
+  const Traits_adaptor_2* traits = static_cast<const Traits_adaptor_2*>(arr.geometry_traits());
 
   std::list<Make_x_monotone_result> x_objects;
   traits->make_x_monotone_2_object()(c, std::back_inserter(x_objects));
@@ -1596,20 +1395,20 @@ do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
   // Insert each x-monotone curve into the arrangement.
   for (const auto& x_obj : x_objects) {
     // Act according to the type of the current object.
-    const X_monotone_curve_2* x_curve = boost::get<X_monotone_curve_2>(&x_obj);
+    const X_monotone_curve_2* x_curve = std::get_if<X_monotone_curve_2>(&x_obj);
     if (x_curve != nullptr) {
       // Check if the x-monotone subcurve intersects the arrangement.
       if (do_intersect(arr, *x_curve, pl) == true) return true;
       continue;
     }
 
-    const Point_2* iso_p = boost::get<Point_2>(&x_obj);
+    const Point_2* iso_p = std::get_if<Point_2>(&x_obj);
     CGAL_assertion(iso_p != nullptr);
 
     // Check whether the isolated point lies inside a face (otherwise,
-    // it conincides with a vertex or an edge).
+    // it coincides with a vertex or an edge).
     auto obj = pl.locate(*iso_p);
-    if (boost::get<Face_const_handle>(&x_obj) != nullptr) return true;
+    if (std::get_if<Face_const_handle>(&obj) != nullptr) return true;
   }
 
   // If we reached here, the curve does not intersect the arrangement.
@@ -1618,20 +1417,13 @@ do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 
 //-----------------------------------------------------------------------------
 // Common interface for the do_intersect of the Curve_2 and X_monotone_curve_2
-template <typename GeometryTraits_2, typename TopologyTraits, typename Curve,
-          typename PointLocation>
-bool
-do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const Curve& c, const PointLocation& pl)
-{
-  typedef GeometryTraits_2                              Gt2;
-
-  typedef typename Gt2::X_monotone_curve_2              X_monotone_curve_2;
-
-  typedef typename boost::is_same<Curve, X_monotone_curve_2>::type
-                                                        Is_x_monotone;
-
-  return do_intersect(arr, c, pl, Is_x_monotone());
+template <typename GeometryTraits_2, typename TopologyTraits, typename Curve, typename PointLocation>
+bool do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr, const Curve& c,
+                  const PointLocation& pl) {
+  using Gt2 = GeometryTraits_2;
+  using X_monotone_curve_2 = typename Gt2::X_monotone_curve_2;
+  if constexpr (std::is_same_v<Curve, X_monotone_curve_2>) return do_intersect_xcv(arr, c, pl);
+  else return do_intersect_cv(arr, c, pl);
 }
 
 //-----------------------------------------------------------------------------
@@ -1639,11 +1431,8 @@ do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
 // Overloaded version with no point location object - the walk point-location
 // strategy is used as default.
 template <typename GeometryTraits_2, typename TopologyTraits, typename Curve>
-bool
-do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr,
-             const Curve& c)
-{
-  typedef TopologyTraits                                Tt;
+bool do_intersect(Arrangement_on_surface_2<GeometryTraits_2, TopologyTraits>& arr, const Curve& c) {
+  using Tt = TopologyTraits;
 
   // Create a default point-location object and use it to insert the curve.
   typename Tt::Default_point_location_strategy def_pl(arr);

@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Sphere_3.h $
+// $Id: include/CGAL/Sphere_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,11 +18,13 @@
 #define CGAL_SPHERE_3_H
 
 #include <CGAL/assertions.h>
-#include <boost/type_traits/is_same.hpp>
+#include <CGAL/Coercion_traits.h>
 #include <CGAL/Kernel/Return_base_tag.h>
 #include <CGAL/Bbox_3.h>
 #include <CGAL/representation_tags.h>
 #include <CGAL/Dimension.h>
+
+#include <type_traits>
 
 namespace CGAL {
 
@@ -34,9 +36,10 @@ class Sphere_3 : public R_::Kernel_base::Sphere_3
   typedef typename R_::Point_3               Point_3_;
   typedef typename R_::Circle_3              Circle_3;
   typedef typename R_::Aff_transformation_3  Aff_transformation_3;
+  typedef typename R_::Iso_cuboid_3         Iso_cuboid_3;
 
   typedef Sphere_3                           Self;
-  CGAL_static_assertion((boost::is_same<Self, typename R_::Sphere_3>::value));
+  static_assert(std::is_same<Self, typename R_::Sphere_3>::value);
 
 public:
 
@@ -95,7 +98,7 @@ public:
     return R().construct_center_3_object()(*this);
   }
 
-  FT
+  decltype(auto)
   squared_radius() const
   {
     return R().compute_squared_radius_3_object()(*this);
@@ -153,6 +156,12 @@ public:
   has_on_unbounded_side(const Point_3_ &p) const
   {
     return bounded_side(p) == ON_UNBOUNDED_SIDE;
+  }
+
+  typename R::Boolean
+  has_on_unbounded_side(const Iso_cuboid_3& c) const
+  {
+    return R().has_on_unbounded_side_3_object()(*this, c);
   }
 
   typename R::Boolean

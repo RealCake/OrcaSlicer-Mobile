@@ -1,17 +1,17 @@
 // Copyright (c) 2005-2008 ASCLEPIOS Project, INRIA Sophia-Antipolis (France)
 // All rights reserved.
 //
-// This file is part of the ImageIO Library, and as been adapted for CGAL (www.cgal.org).
+// This file is part of the ImageIO Library, and has been adapted for CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/CGAL_ImageIO/include/CGAL/ImageIO/analyze.h $
+// $Id: include/CGAL/ImageIO/analyze.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
 //
 // Author(s)     :  ASCLEPIOS Project (INRIA Sophia-Antipolis), Laurent Rineau
 
-#ifndef ANALYZE_H
-#define ANALYZE_H
+#ifndef CGAL_ANALYZE_H
+#define CGAL_ANALYZE_H
 
 #ifdef _MSC_VER
 #pragma warning ( disable : 4068 4786 4081 4267 )
@@ -21,7 +21,9 @@
 
 #include <CGAL/ImageIO.h>
 
-/* read analyse format header
+namespace CGAL {
+
+/* read analyze format header
 
    return:
    -1: error
@@ -57,6 +59,8 @@ int writeAnalyzeHeader( const _image* im ) ;
     1: success
  */
 int writeAnalyzeData( const _image* im ) ;
+
+} // end namespace CGAL
 
 #ifdef CGAL_HEADER_ONLY
 #include <CGAL/ImageIO/analyze_impl.h>

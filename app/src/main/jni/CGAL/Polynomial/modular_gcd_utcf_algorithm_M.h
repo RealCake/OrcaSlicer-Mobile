@@ -2,8 +2,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Polynomial/include/CGAL/Polynomial/modular_gcd_utcf_algorithm_M.h $
+// $Id: include/CGAL/Polynomial/modular_gcd_utcf_algorithm_M.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -59,7 +59,7 @@ Polynomial<NT> modular_gcd_utcf_algorithm_M(
 #endif
     typedef Polynomial<NT> Poly;
 
-    // will paly the role of content
+    // will play the role of content
     typedef typename CGAL::Scalar_factor_traits<Poly>::Scalar  Scalar;
 
     typedef typename CGAL::Modular_traits<Poly>::Residue_type   MPoly;
@@ -118,7 +118,7 @@ Polynomial<NT> modular_gcd_utcf_algorithm_M(
     while(!solved){
         do{
             //---------------------------------------
-            //choose prime not deviding f1 or f2
+            //choose prime not dividing f1 or f2
             MScalar tmp1, tmp2;
             do{
                 int current_prime = -1;

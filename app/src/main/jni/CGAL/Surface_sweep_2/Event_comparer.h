@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Surface_sweep_2/include/CGAL/Surface_sweep_2/Event_comparer.h $
+// $Id: include/CGAL/Surface_sweep_2/Event_comparer.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Tali Zvi <talizvi@post.tau.ac.il>
@@ -62,7 +62,7 @@ private:
   Arr_curve_end m_index;                // boundary conditions.
 
 public:
-  /*! Cosntruct. */
+  /*! Constructor. */
   Event_comparer(const Gt2* traits) : m_traits(traits) {}
 
   //!\name Function call operators

@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org);
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/OFF/File_writer_OFF.h $
+// $Id: include/CGAL/IO/OFF/File_writer_OFF.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -129,7 +129,7 @@ public:
   void write_facet_begin(std::size_t no)
   {
     if(m_header.binary())
-      I_Binary_write_big_endian_integer32(out(), static_cast<boost::int32_t>(no));
+      I_Binary_write_big_endian_integer32(out(), static_cast<std::int32_t>(no));
     else
       out() << no << ' ';
   }
@@ -137,7 +137,7 @@ public:
   void write_facet_vertex_index(std::size_t index)
   {
     if(m_header.binary())
-      I_Binary_write_big_endian_integer32(out(), static_cast<boost::int32_t>(index));
+      I_Binary_write_big_endian_integer32(out(), static_cast<std::int32_t>(index));
     else
       out() << ' ' << index;
   }
@@ -154,8 +154,14 @@ public:
     else
       out() << '\n';
   }
+
+  // unsupported by the OFF file format, but needed for Generic_writer
+  void write_polyline_header(std::size_t CGAL_precondition_code(polylines)) { CGAL_precondition(polylines == 0); }
+  void write_polyline_begin(std::size_t) { }
+  void write_polyline_vertex_index(std::size_t) { }
+  void write_polyline_end() { }
 };
 
-} //namespace CGAL
+} // namespace CGAL
 
 #endif // CGAL_IO_OFF_FILE_WRITER_OFF_H

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arr_consolidated_curve_data_traits_2.h $
+// $Id: include/CGAL/Arr_consolidated_curve_data_traits_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -74,8 +74,6 @@ public:
 
   typedef typename Base_traits_2::Has_merge_category  Base_has_merge_category;
   typedef Tag_true                                    Has_merge_category;
-  typedef typename Base_traits_2::Has_do_intersect_category
-                                                      Has_do_intersect_category;
 
   // Base_traits_2 is Arr_curve_data_traits that already completes
   // incomplete tags

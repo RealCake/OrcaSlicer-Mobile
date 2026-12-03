@@ -214,7 +214,7 @@ static FilamentChangeStats calc_filament_change_info_by_toolorder(const PrintCon
     FilamentChangeStats ret;
     // Guard against inconsistent configs (e.g. imported project settings whose per-filament
     // vectors disagree in length): never index filament_map / flush_matrix out of bounds.
-    if (filament_map.empty() || flush_matrix.empty())
+    if (flush_matrix.empty())
         return ret;
     std::unordered_map<int, int> flush_volume_per_filament;
 

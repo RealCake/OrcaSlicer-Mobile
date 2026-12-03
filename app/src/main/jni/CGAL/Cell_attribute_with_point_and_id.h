@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Linear_cell_complex/include/CGAL/Cell_attribute_with_point_and_id.h $
+// $Id: include/CGAL/Cell_attribute_with_point_and_id.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Guillaume Damiand <guillaume.damiand@liris.cnrs.fr>
@@ -32,19 +32,22 @@ namespace CGAL {
     template <class, class>
     friend class Concurrent_compact_container;
 
+    template <class, class, class, class>
+    friend class Compact_container_with_index;
+
   public:
     typedef typename Base::Point Point;
 
   protected:
-    /// Default contructor.
+    /// Default constructor.
     Cell_attribute_with_point_and_id()
     {}
 
-    /// Contructor with an info in parameter.
+    /// Constructor with an info in parameter.
     Cell_attribute_with_point_and_id(const Point& apoint) : Base(apoint)
     {}
 
-    /// Contructor with a point and an attribute in parameters.
+    /// Constructor with a point and an attribute in parameters.
     Cell_attribute_with_point_and_id(const Point& apoint, const Info_& ainfo) :
       Base(apoint, ainfo)
     {}
@@ -64,15 +67,18 @@ namespace CGAL {
     template <class, class>
     friend class Concurrent_compact_container;
 
+    template <class, class, class, class>
+    friend class Compact_container_with_index;
+
   public:
     typedef typename Base::Point Point;
 
   protected:
-    /// Default contructor.
+    /// Default constructor.
     Cell_attribute_with_point_and_id()
     {}
 
-    /// Contructor with a point in parameter.
+    /// Constructor with a point in parameter.
     Cell_attribute_with_point_and_id(const Point& apoint) : Base(apoint)
     {}
   };

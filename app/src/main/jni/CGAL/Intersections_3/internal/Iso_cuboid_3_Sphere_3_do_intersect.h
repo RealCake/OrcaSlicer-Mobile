@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Intersections_3/include/CGAL/Intersections_3/internal/Iso_cuboid_3_Sphere_3_do_intersect.h $
+// $Id: include/CGAL/Intersections_3/internal/Iso_cuboid_3_Sphere_3_do_intersect.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,13 +22,14 @@ namespace Intersections {
 namespace internal {
 
 template <class K, class BFT> // Iso_cuboid_3 or Bbox_3
-bool do_intersect_sphere_box_3(const typename K::Sphere_3& sphere,
-                               const BFT bxmin, const BFT bymin, const BFT bzmin,
-                               const BFT bxmax, const BFT bymax, const BFT bzmax,
-                               const K&)
+typename K::Boolean
+do_intersect_sphere_box_3(const typename K::Sphere_3& sphere,
+                          const BFT bxmin, const BFT bymin, const BFT bzmin,
+                          const BFT bxmax, const BFT bymax, const BFT bzmax,
+                          const K&)
 {
   typedef typename K::FT SFT;
-  typedef typename Coercion_traits<double, SFT>::Type FT;
+  typedef typename Coercion_traits<SFT, BFT>::Type FT;
   typedef typename K::Point_3 Point;
 
   typename Coercion_traits<SFT, BFT>::Cast to_FT;
@@ -81,22 +82,67 @@ bool do_intersect_sphere_box_3(const typename K::Sphere_3& sphere,
   {
     d = to_FT(bzmin) - to_FT(center.z());
     d = square(d);
+    if (certainly(d > sr))
+      return false;
+
     distance += d;
   }
   else if(compare(center.z(), bzmax) == LARGER)
   {
     d = to_FT(center.z()) - to_FT(bzmax);
     d = square(d);
+    if (certainly(d > sr))
+      return false;
+
     distance += d;
   }
+  // Note that with the way the distance above is computed, the distance is '0'
+  // if the box contains the center of the sphere. But since we use '>', we don't exit
+  if (distance > sr)
+    return false;
 
-  return (distance <= sr);
+  distance = FT(0);
+  if (compare(center.x(), (bxmin + bxmax) * FT(0.5)) == SMALLER)
+  {
+    FT d = bxmax - center.x();
+    distance += d * d;
+  }
+  else
+  {
+    FT d = center.x() - bxmin;
+    distance += d * d;
+  }
+
+  if (compare(center.y(), (bymin + bymax) * FT(0.5)) == SMALLER)
+  {
+    FT d = bymax - center.y();
+    distance += d * d;
+  }
+  else
+  {
+    FT d = center.y() - bymin;
+    distance += d * d;
+  }
+
+  if (compare(center.z(), (bzmin + bzmax) * FT(0.5)) == SMALLER)
+  {
+    FT d = bzmax - center.z();
+    distance += d * d;
+  }
+  else
+  {
+    FT d = center.z() - bzmin;
+    distance += d * d;
+  }
+
+  return (distance >= sr);
 }
 
 template <class K>
-bool do_intersect(const typename K::Sphere_3& sphere,
-                  const typename K::Iso_cuboid_3& ic,
-                  const K& k)
+typename K::Boolean
+do_intersect(const typename K::Sphere_3& sphere,
+             const typename K::Iso_cuboid_3& ic,
+             const K& k)
 {
   return do_intersect_sphere_box_3(sphere,
                                    (ic.min)().x(), (ic.min)().y(), (ic.min)().z(),
@@ -105,9 +151,10 @@ bool do_intersect(const typename K::Sphere_3& sphere,
 }
 
 template <class K>
-bool do_intersect(const typename K::Iso_cuboid_3& ic,
-                  const typename K::Sphere_3& sphere,
-                  const K& k)
+typename K::Boolean
+do_intersect(const typename K::Iso_cuboid_3& ic,
+             const typename K::Sphere_3& sphere,
+             const K& k)
 {
   return do_intersect(sphere, ic, k);
 }

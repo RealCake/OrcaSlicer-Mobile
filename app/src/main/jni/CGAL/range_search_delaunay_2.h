@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Point_set_2/include/CGAL/range_search_delaunay_2.h $
+// $Id: include/CGAL/range_search_delaunay_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -202,9 +202,9 @@ OutputIterator range_search(Dt& delau,
 // Note that the function only works correctly with exact constructions
 // because it computes the circumcenter of the points a, b, and c
 // and then performs a range query with this circle.
-// When vertices of the trinagulation are on the circle the outcome
+// When vertices of the triangulation are on the circle the outcome
 // is not deterministic.
-// A solution would be to not constuct a circle, but to use the
+// A solution would be to not construct a circle, but to use the
 // function CGAL::side_of_bounded_circle
 
 template<class Dt, class OutputIterator>

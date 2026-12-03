@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arr_point_location/Arr_lm_halton_generator.h $
+// $Id: include/CGAL/Arr_point_location/Arr_lm_halton_generator.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Idit Haran   <haranidi@post.tau.ac.il>
@@ -81,7 +81,7 @@ protected:
   {
     points.clear();
 
-    // Go over the arrangement vertices and construct their boundig box.
+    // Go over the arrangement vertices and construct their bounding box.
     const Arrangement_2*  arr = this->arrangement();
     Vertex_const_iterator vit;
     double                x_min = 0, x_max = 1, y_min = 0, y_max = 1;

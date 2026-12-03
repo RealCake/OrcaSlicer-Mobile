@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/QP_solver/include/CGAL/QP_solver/QP__filtered_base_impl.h $
+// $Id: include/CGAL/QP_solver/QP__filtered_base_impl.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -12,6 +12,11 @@
 //                 Bernd Gaertner <gaertner@inf.ethz.ch>
 //                 Franz Wessendorp
 //                 Kaspar Fischer
+
+#ifndef CGAL_QP_FILTERED_BASE_IMPL_H
+#define CGAL_QP_FILTERED_BASE_IMPL_H
+
+#include <CGAL/license/QP_solver.h>
 
 namespace CGAL {
 
@@ -370,3 +375,5 @@ transition( )
 } //namespace CGAL
 
 // ===== EOF ==================================================================
+
+#endif // CGAL_QP_FILTERED_BASE_IMPL_H

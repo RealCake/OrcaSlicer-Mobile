@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/tags.h $
+// $Id: include/CGAL/tags.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -19,26 +19,14 @@
 #define CGAL_TAGS_H
 
 #include <CGAL/IO/io_tags.h>
-#include <boost/mpl/integral_c.hpp>
+#include <type_traits>
 
 namespace CGAL {
 
 struct Void {};
 
-// Boolean_tag<bool> is a model of the Boost Integral Constant concept.
-// https://www.boost.org/libs/mpl/doc/refmanual/integral-constant.html
 template <bool b>
-struct Boolean_tag {
-  typedef boost::mpl::integral_c_tag tag;
-  typedef bool value_type;
-  static const bool value = b;
-  typedef Boolean_tag<b> type;
-  operator bool() const { return this->value; }
-};
-/* In C++11, try:
-template <bool b>
-using Boolean_tag = std::integral_constant<bool, b>;
-*/
+using Boolean_tag = std::bool_constant<b>;
 
 typedef Boolean_tag<true>   Tag_true;
 typedef Boolean_tag<false>  Tag_false;
@@ -55,14 +43,19 @@ struct Null_functor {
 };
 
 // For concurrency
-struct Sequential_tag {};
-struct Parallel_tag : public Sequential_tag {};
+struct Sequential_tag { static constexpr bool is_parallel = false; };
+struct Parallel_tag : public Sequential_tag { static constexpr bool is_parallel = true; }; /// @todo: document `is_parallel`?
 
 #ifdef CGAL_LINKED_WITH_TBB
 typedef CGAL::Parallel_tag Parallel_if_available_tag;
 #else
 typedef CGAL::Sequential_tag Parallel_if_available_tag;
 #endif
+
+// For Surface_mesher and Mesh_3
+struct Non_manifold_tag {};
+struct Manifold_tag {};
+struct Manifold_with_boundary_tag {};
 
 // A function that asserts a specific compile time tag
 // forcing its two arguments to have equal type.
@@ -81,6 +74,49 @@ Assert_compile_time_tag( const Tag&, const Derived& b)
   x.match_compile_time_tag(b);
 }
 
-} //namespace CGAL
+// To distinguish between kernel predicates for which a division-less FT is sufficient
+template <typename T>
+struct Needs_FT
+{
+  T value;
+  Needs_FT(T v) : value(v) {}
+  operator T() const { return value; }
+};
+
+template <typename T>
+struct Remove_needs_FT
+{
+  using Type = T;
+};
+
+template <typename T>
+struct Remove_needs_FT<Needs_FT<T> >
+{
+  using Type = T;
+};
+
+} // namespace CGAL
+
+#if __cpp_lib_execution >= 201603L && defined(CGAL_LINKED_WITH_TBB)
+#  include <execution>
+
+namespace CGAL {
+  constexpr auto std_execution_policy_aux(Sequential_tag)
+  {
+    return std::execution::seq;
+  }
+  constexpr auto std_execution_policy_aux(Parallel_tag)
+  {
+    return std::execution::par;
+  }
+
+  template <typename Tag>
+  inline constexpr auto std_execution_policy = std_execution_policy_aux(Tag{});
+} // namespace CGAL
+
+#  define CGAL_MAYBE_EXEC_POLICY(Tag) CGAL::std_execution_policy<Tag>, // with the comma
+#else // not CGAL_LINKED_WITH_TBB
+#  define CGAL_MAYBE_EXEC_POLICY(Tag)
+#endif // not CGAL_LINKED_WITH_TBB
 
 #endif // CGAL_TAGS_H

@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/Ostream_iterator.h $
+// $Id: include/CGAL/IO/Ostream_iterator.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -46,7 +46,7 @@ public:
 The class `Ostream_iterator` is an output iterator adaptor for the
 output stream class `Stream` and value type `T`.
 
-\cgalModels `OutputIterator`
+\cgalModels{OutputIterator}
 
 \cgalHeading{Implementation}
 

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Profiling_tools/include/CGAL/Profile_counter.h $
+// $Id: include/CGAL/Profile_counter.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -101,9 +101,9 @@ struct Profile_counter
     ~Profile_counter()
     {
 
-
-      std::cerr << "[CGAL::Profile_counter] "
-                << std::setw(10) << internal::dot_it(i) << " " << s << std::endl;
+      std::cerr << "[CGAL::Profile_counter]           "
+                << std::setw(10) << internal::dot_it(i)
+                << "                           " << s << std::endl;
     }
 
 private:
@@ -177,9 +177,9 @@ struct Profile_branch_counter
 
     ~Profile_branch_counter()
     {
-        std::cerr << "[CGAL::Profile_branch_counter] "
+        std::cerr << "[CGAL::Profile_branch_counter]    "
                   << std::setw(10) << internal::dot_it(j) << " / "
-                  << std::setw(10) << internal::dot_it(i) << " " << s << std::endl;
+                  << std::setw(10) << internal::dot_it(i) << "              " << s << std::endl;
     }
 
 private:
@@ -207,7 +207,7 @@ struct Profile_branch_counter_3
 
     ~Profile_branch_counter_3()
     {
-        std::cerr << "[CGAL::Profile_branch_counter_3] "
+        std::cerr << "[CGAL::Profile_branch_counter_3]  "
                   << std::setw(10) << internal::dot_it(k) << " / "
                   << std::setw(10) << internal::dot_it(j) << " / "
                   << std::setw(10) << internal::dot_it(i) << " " << s << std::endl;

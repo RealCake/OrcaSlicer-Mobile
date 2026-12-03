@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/OBJ.h $
+// $Id: include/CGAL/IO/OBJ.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s) : Lutz Kettner
@@ -22,19 +22,15 @@
 #include <CGAL/Container_helper.h>
 
 #include <boost/range/value_type.hpp>
-#include <boost/utility/enable_if.hpp>
-#include <CGAL/boost/graph/Named_function_parameters.h>
+#include <CGAL/Named_function_parameters.h>
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
-
-#ifdef DOXYGEN_RUNNING
-#define CGAL_BGL_NP_TEMPLATE_PARAMETERS NamedParameters
-#define CGAL_BGL_NP_CLASS NamedParameters
-#endif
+#include <type_traits>
 
 namespace CGAL {
 
@@ -45,10 +41,12 @@ namespace CGAL {
 namespace IO {
 namespace internal {
 
-template <typename PointRange, typename PolygonRange, typename VertexNormalOutputIterator, typename VertexTextureOutputIterator>
+template <typename PointRange, typename PolygonRange, typename PolylineRange,
+          typename VertexNormalOutputIterator, typename VertexTextureOutputIterator>
 bool read_OBJ(std::istream& is,
               PointRange& points,
               PolygonRange& polygons,
+              PolylineRange& polylines,
               VertexNormalOutputIterator,
               VertexTextureOutputIterator,
               const bool verbose = false)
@@ -72,12 +70,30 @@ bool read_OBJ(std::istream& is,
   bool tex_found(false), norm_found(false);
   while(getline(is, line))
   {
-    if(line.empty())
-      continue;
+    // get last non-whitespace, non-null character
+    auto last = std::find_if(line.rbegin(), line.rend(), [](char c) { return c != '\0' && !std::isspace(c); });
+    if(last == line.rend())
+      continue; // line is empty or only whitespace
+
+    // keep reading lines as long as the last non-whitespace, non-null character is a backslash
+    while(last != line.rend() && *last == '\\')
+    {
+      // remove everything from the backslash (included)
+      line = line.substr(0, line.size() - (last - line.rbegin()) - 1);
+
+      std::string next_line;
+      if(!getline(is, next_line))
+        break;
+
+      line += next_line;
+      last = std::find_if(line.rbegin(), line.rend(), [](char c) { return c != '\0' && !std::isspace(c); });
+    }
+
+    CGAL_assertion(!line.empty());
 
     std::istringstream iss(line);
     if(!(iss >> s))
-      continue; // can't read anything on the line, whitespace only?
+      continue;
 
     if(s == "v")
     {
@@ -104,7 +120,13 @@ bool read_OBJ(std::istream& is,
       polygons.emplace_back();
       while(iss >> i)
       {
-        if(i < 1)
+        if (i == 0)
+        {
+          if(verbose)
+            std::cerr << "error: vertex index of face cannot be 0" << std::endl;
+          return false;
+        }
+        else if(i < 1)
         {
           const std::size_t n = polygons.back().size();
           ::CGAL::internal::resize(polygons.back(), n + 1);
@@ -122,12 +144,76 @@ bool read_OBJ(std::istream& is,
         }
 
         // the format can be "f v1/vt1/vn1 v2/vt2/vn2 v3/vt3/vn3 ..." and we only read vertex ids for now,
-        // so skip to the next vertex
-        iss.ignore(256, ' ');
+        // so skip to the next vertex, but be tolerant about which whitespace is used
+        if (!std::isspace(iss.peek())) {
+          std::string ignoreme;
+          iss >> ignoreme;
+        }
+      }
+
+      if(polygons.back().empty())
+      {
+        if(verbose)
+          std::cerr << "error: empty 'f' line." << std::endl;
+        return false;
       }
 
       if(iss.bad())
+      {
+        if(verbose)
+          std::cerr << "error while reading OBJ face." << std::endl;
         return false;
+      }
+    }
+    else if(s == "l")
+    {
+      int i;
+      polylines.emplace_back();
+      while(iss >> i)
+      {
+        if (i == 0)
+        {
+          if(verbose)
+            std::cerr << "error: vertex index of polyline cannot be 0" << std::endl;
+          return false;
+        }
+        else if(i < 1)
+        {
+          const std::size_t n = polylines.back().size();
+          ::CGAL::internal::resize(polylines.back(), n + 1);
+          polylines.back()[n] = static_cast<int>(points.size()) + i; // negative indices are relative references
+          if(i < mini)
+            mini = i;
+        }
+        else
+        {
+          const std::size_t n = polylines.back().size();
+          ::CGAL::internal::resize(polylines.back(), n + 1);
+          polylines.back()[n] = i - 1;
+          if(i-1 > maxi)
+            maxi = i-1;
+        }
+
+        // skip to the next vertex, tolerant about whitespace
+        if (!std::isspace(iss.peek())) {
+          std::string ignoreme;
+          iss >> ignoreme;
+        }
+      }
+
+      if(iss.bad())
+      {
+        if(verbose)
+          std::cerr << "error while reading OBJ polyline." << std::endl;
+        return false;
+      }
+
+      if(polylines.back().empty())
+      {
+        if(verbose)
+          std::cerr << "error: empty 'f' line." << std::endl;
+        return false;
+      }
     }
     else if(s.front() == '#')
     {
@@ -145,7 +231,7 @@ bool read_OBJ(std::istream& is,
             s == "scrv" || s == "sp" || s == "end" ||
             s == "con" || s == "surf_1" || s == "q0_1" || s == "q1_1" || s == "curv2d_1" ||
             s == "surf_2" || s == "q0_2" || s == "q1_2" || s == "curv2d_2" ||
-            // supersed statements
+            // superseded statements
             s == "bsp" || s == "bzp" || s == "cdc" || s == "cdp" || s == "res")
     {
       // valid, but unsupported
@@ -153,17 +239,17 @@ bool read_OBJ(std::istream& is,
     else
     {
       if(verbose)
-        std::cerr << "error: unrecognized line: " << s << std::endl;
+        std::cerr << "Error: unrecognized line: " << s << std::endl;
       return false;
     }
   }
 
   if(norm_found && verbose)
-    std::cout<<"NOTE: normals were found in this file, but were discarded."<<std::endl;
+    std::cout << "NOTE: normals were found in this file, but were discarded." << std::endl;
   if(tex_found && verbose)
-    std::cout<<"NOTE: textures were found in this file, but were discarded."<<std::endl;
+    std::cout << "NOTE: textures were found in this file, but were discarded." << std::endl;
 
-  if(points.empty() || polygons.empty())
+  if(points.empty() || (polygons.empty() && polylines.empty()))
   {
     if(verbose)
       std::cerr << "warning: empty file?" << std::endl;
@@ -178,6 +264,19 @@ bool read_OBJ(std::istream& is,
   }
 
   return !is.bad();
+}
+
+// convenience overload
+template <typename PointRange, typename PolygonRange, typename PolylineRange>
+bool read_OBJ(std::istream& is,
+              PointRange& points,
+              PolygonRange& polygons,
+              PolylineRange& polylines,
+              const bool verbose = false)
+{
+  return read_OBJ(is, points, polygons, polylines,
+                  CGAL::Emptyset_iterator(), CGAL::Emptyset_iterator(),
+                  verbose);
 }
 
 } // namespace internal
@@ -211,33 +310,26 @@ bool read_OBJ(std::istream& is,
 /// \cgalNamedParamsEnd
 ///
 /// \returns `true` if the reading was successful, `false` otherwise.
-template <typename PointRange, typename PolygonRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename PolygonRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool read_OBJ(std::istream& is,
               PointRange& points,
               PolygonRange& polygons,
-              const CGAL_BGL_NP_CLASS& np
+              const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-              , typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr
+              , std::enable_if_t<internal::is_Range<PolygonRange>::value>* = nullptr
 #endif
               )
 {
   const bool verbose = parameters::choose_parameter(parameters::get_parameter(np, internal_np::verbose), false);
 
-  return internal::read_OBJ(is, points, polygons,
-                            CGAL::Emptyset_iterator(), CGAL::Emptyset_iterator(),
-                            verbose);
+  std::vector<std::vector<std::size_t> > unused_polylines;
+  bool success = internal::read_OBJ(is, points, polygons, unused_polylines,
+                                    CGAL::Emptyset_iterator(), CGAL::Emptyset_iterator(),
+                                    verbose);
+
+  // we want an item with only polylines to return 'false' in this function
+  return (success && !polygons.empty());
 }
-
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename PolygonRange>
-bool read_OBJ(std::istream& is, PointRange& points, PolygonRange& polygons,
-              typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr)
-{
-  return read_OBJ(is, points, polygons, parameters::all_default());
-}
-
-/// \endcond
 
 /// \ingroup PkgStreamSupportIoFuncsOBJ
 ///
@@ -267,13 +359,13 @@ bool read_OBJ(std::istream& is, PointRange& points, PolygonRange& polygons,
 /// \cgalNamedParamsEnd
 ///
 /// \returns `true` if the reading was successful, `false` otherwise.
-template <typename PointRange, typename PolygonRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename PolygonRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool read_OBJ(const std::string& fname,
               PointRange& points,
               PolygonRange& polygons,
-              const CGAL_BGL_NP_CLASS& np
+              const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-              , typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr
+              , std::enable_if_t<internal::is_Range<PolygonRange>::value>* = nullptr
 #endif
               )
 {
@@ -282,20 +374,28 @@ bool read_OBJ(const std::string& fname,
   return read_OBJ(is, points, polygons, np);
 }
 
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename PolygonRange>
-bool read_OBJ(const std::string& fname, PointRange& points, PolygonRange& polygons,
-              typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr)
-{
-  return read_OBJ(fname, points, polygons, parameters::all_default());
-}
-
-/// \endcond
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Write
+
+namespace internal {
+
+template <typename PointRange,
+          typename PolygonRange,
+          typename PolylineRange,
+          typename CGAL_NP_TEMPLATE_PARAMETERS>
+bool write_OBJ(std::ostream& os,
+               const PointRange& points,
+               const PolygonRange& polygons,
+               const PolylineRange& polylines,
+               const CGAL_NP_CLASS& np = parameters::default_values())
+{
+  set_ascii_mode(os); // obj is ASCII only
+  Generic_writer<std::ostream, File_writer_wavefront> writer(os);
+  return writer(points, polygons, polylines, np);
+}
+
+} // namespace internal
 
 /*!
  * \ingroup PkgStreamSupportIoFuncsOBJ
@@ -315,6 +415,12 @@ bool read_OBJ(const std::string& fname, PointRange& points, PolygonRange& polygo
  * \param np optional sequence of \ref bgl_namedparameters "Named Parameters" among the ones listed below
  *
  * \cgalNamedParamsBegin
+ *   \cgalParamNBegin{point_map}
+ *     \cgalParamDescription{a property map associating points to the elements of the range `points`}
+ *     \cgalParamType{a model of `ReadablePropertyMap` whose key type is the value type
+ *                    of the iterator of `PointRange` and value type is a model of the concept `Point_3`}
+ *     \cgalParamDefault{`CGAL::Identity_property_map<std::iterator_traits<PointRange::iterator>::value_type>`}
+ *   \cgalParamNEnd
  *   \cgalParamNBegin{stream_precision}
  *     \cgalParamDescription{a parameter used to set the precision (i.e. how many digits are generated) of the output stream}
  *     \cgalParamType{int}
@@ -326,31 +432,19 @@ bool read_OBJ(const std::string& fname, PointRange& points, PolygonRange& polygo
  */
 template <typename PointRange,
           typename PolygonRange,
-          typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+          typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool write_OBJ(std::ostream& os,
                const PointRange& points,
                const PolygonRange& polygons,
-               const CGAL_BGL_NP_CLASS& np
+               const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-               , typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr
+               , std::enable_if_t<internal::is_Range<PolygonRange>::value>* = nullptr
 #endif
                )
 {
-  set_ascii_mode(os); // obj is ASCII only
-  Generic_writer<std::ostream, File_writer_wavefront> writer(os);
-  return writer(points, polygons, np);
+  std::vector<std::vector<std::size_t> > unused_polylines;
+  return internal::write_OBJ(os, points, polygons, unused_polylines, np);
 }
-
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename PolygonRange>
-bool write_OBJ(std::ostream& os, const PointRange& points, const PolygonRange& polygons,
-               typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr)
-{
-  return write_OBJ(os, points, polygons, parameters::all_default());
-}
-
-/// \endcond
 
 /*!
  * \ingroup PkgStreamSupportIoFuncsOBJ
@@ -370,6 +464,12 @@ bool write_OBJ(std::ostream& os, const PointRange& points, const PolygonRange& p
  * \param np optional sequence of \ref bgl_namedparameters "Named Parameters" among the ones listed below
  *
  * \cgalNamedParamsBegin
+ *   \cgalParamNBegin{point_map}
+ *     \cgalParamDescription{a property map associating points to the elements of the range `points`}
+ *     \cgalParamType{a model of `ReadablePropertyMap` whose key type is the value type
+ *                    of the iterator of `PointRange` and value type is a model of the concept `Kernel::Point_3`}
+ *     \cgalParamDefault{`CGAL::Identity_property_map<std::iterator_traits<PointRange::iterator>::value_type>`}
+ *   \cgalParamNEnd
  *   \cgalParamNBegin{stream_precision}
  *     \cgalParamDescription{a parameter used to set the precision (i.e. how many digits are generated) of the output stream}
  *     \cgalParamType{int}
@@ -381,13 +481,13 @@ bool write_OBJ(std::ostream& os, const PointRange& points, const PolygonRange& p
  */
 template <typename PointRange,
           typename PolygonRange,
-          typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+          typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool write_OBJ(const std::string& fname,
                const PointRange& points,
                const PolygonRange& polygons,
-               const CGAL_BGL_NP_CLASS& np
+               const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-               , typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr
+               , std::enable_if_t<internal::is_Range<PolygonRange>::value>* = nullptr
 #endif
                )
 {
@@ -396,17 +496,6 @@ bool write_OBJ(const std::string& fname,
 
   return write_OBJ(os, points, polygons, np);
 }
-
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename PolygonRange>
-bool write_OBJ(const std::string& fname, const PointRange& points, const PolygonRange& polygons,
-               typename boost::enable_if<internal::is_Range<PolygonRange> >::type* = nullptr)
-{
-  return write_OBJ(fname, points, polygons, parameters::all_default());
-}
-
-/// \endcond
 
 } // namespace IO
 

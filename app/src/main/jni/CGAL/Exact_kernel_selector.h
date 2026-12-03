@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Exact_kernel_selector.h $
+// $Id: include/CGAL/Exact_kernel_selector.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Sylvain Pion,
@@ -31,7 +31,7 @@
 
 namespace CGAL {
 
-template <class CK, class Rep = typename CK::Rep_tag /* Cartesian_tag */>
+template <class CK, class Rep = typename CK::Rep_tag /* (Cartesian_tag) */>
 struct Exact_kernel_selector
 {
   typedef typename internal::Exact_field_selector<typename CK::RT>::Type  Exact_nt;

@@ -6,8 +6,8 @@
  This file is part of a fork of the QGLViewer library version 2.7.0.
 
 *****************************************************************************/
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/GraphicsView/include/CGAL/Qt/quaternion.h $
+// $Id: include/CGAL/Qt/quaternion.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-only
 
 #ifndef QGLVIEWER_QUATERNION_H
@@ -36,7 +36,7 @@ namespace qglviewer {
         You can apply the Quaternion \c q rotation to the OpenGL matrices using:
         \code
         glMultMatrixd(q.matrix());
-        // equvalent to glRotate(q.angle()*180.0/M_PI, q.axis().x, q.axis().y,
+        // equivalent to glRotate(q.angle()*180.0/M_PI, q.axis().x, q.axis().y,
    q.axis().z); \endcode
 
         Quaternion is part of the \c qglviewer namespace, specify \c

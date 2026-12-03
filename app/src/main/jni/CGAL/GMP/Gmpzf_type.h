@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Number_types/include/CGAL/GMP/Gmpzf_type.h $
+// $Id: include/CGAL/GMP/Gmpzf_type.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -67,7 +67,8 @@ class Gmpzf :
   Handle_for<Gmpzf_rep>,
     boost::ordered_euclidian_ring_operators1< Gmpzf
   , boost::ordered_euclidian_ring_operators2< Gmpzf, int
-    > >
+  , boost::ordered_euclidian_ring_operators2< Gmpzf, double
+    > > >
 {
   typedef Handle_for<Gmpzf_rep> Base;
 
@@ -157,7 +158,7 @@ public:
       return;
     }
     const int p = std::numeric_limits<double>::digits;
-    CGAL_assertion(CGAL_NTS is_finite(d) & is_valid(d));
+    CGAL_assertion(CGAL_NTS is_finite(d) && is_valid(d));
     int exp;
     double x = std::frexp(d, &exp); // x in [1/2, 1], x*2^exp = d
     mpz_init_set_d (man(), // to the following integer:
@@ -166,8 +167,8 @@ public:
     canonicalize();
   }
 
-  // arithmetics
-  // -----------
+  // arithmetic
+  // ----------
   Gmpzf operator+() const;
   Gmpzf operator-() const;
   Gmpzf& operator+=( const Gmpzf& b);
@@ -203,8 +204,8 @@ private:
 // implementation
 // ==============
 
-// arithmetics
-// -----------
+// arithmetic
+// ----------
 
 inline
 Gmpzf Gmpzf::operator+() const
@@ -571,6 +572,12 @@ inline
 bool operator>(const Gmpzf &a, int b)
 {
   return operator>(a, Gmpzf(b));
+}
+
+inline
+bool operator>(const Gmpzf &a, double d)
+{
+  return operator>(a, Gmpzf(d));
 }
 
 inline Gmpzf min BOOST_PREVENT_MACRO_SUBSTITUTION(const Gmpzf& x,const Gmpzf& y){

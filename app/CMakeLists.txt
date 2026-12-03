@@ -15,16 +15,17 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(IS_CLANG_CL TRUE)
-set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "-imsvc")
+set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "-isystem")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wno-old-style-cast -Wno-reserved-id-macro -Wno-c++98-compat-pedantic -funwind-tables -fopenmp -static-openmp -Wl,--no-merge-exidx-entries")
-add_compile_options(-fsigned-char)
+add_compile_options(-fsigned-char -frounding-math)
 
 # Suppress all warnings
 add_definitions(-w)
 add_definitions(-DNDEBUG)
-add_definitions(-DSLIC3R_VERSION=${SLIC3R_VERSION})
+string(REGEX REPLACE "\"" "" SLIC3R_VERSION_VALUE "${SLIC3R_VERSION}")
+add_definitions(-DSLIC3R_VERSION=\"${SLIC3R_VERSION_VALUE}\")
 add_definitions(-DSLIC3R_BUILD_ID=${SLIC3R_BUILD_ID})
-add_definitions(-DSoftFever_VERSION=${SLIC3R_VERSION})
+add_definitions(-DSoftFever_VERSION=\"${SLIC3R_VERSION_VALUE}\")
 
 set(jni_imports ${CMAKE_SOURCE_DIR}/src/main/jniImports)
 set(jni_libs ${CMAKE_SOURCE_DIR}/src/main/jniLibs)
@@ -44,7 +45,7 @@ endif()
 set(BOOST_LIBS atomic charconv chrono container context contract coroutine date_time exception fiber
         filesystem graph iostreams json log log_setup math_c99 math_c99f math_c99l math_tr1 math_tr1f
         math_tr1l nowide prg_exec_monitor program_options random regex serialization stacktrace_basic
-        stacktrace_noop system test_exec_moinotr thread timer type_erasure unit_test_framework url wave
+        stacktrace_noop system test_exec_monitor thread timer type_erasure unit_test_framework url wave
         wserialization)
 
 foreach (NAME IN LISTS BOOST_LIBS)
@@ -55,7 +56,7 @@ endforeach()
 
 # OCCT
 set(OCCT_JNI_LIBS ${CMAKE_SOURCE_DIR}/src/main/occt/jniLibs)
-set(OCCT_LIBS TKDESTEP TKXCAF TKCAF TKLCAF TKCDF TKV3d TKMesh TKXMesh TKBO TKPrim TKHLR TKShHealing TKTopAlgo TKGeomAlgo TKGeomBase TKBRep TKG3d TKG2d TKMath TKernel)
+set(OCCT_LIBS TKDESTEP TKDE TKXCAF TKXSBase TKVCAF TKCAF TKLCAF TKCDF TKV3d TKService TKMesh TKBO TKPrim TKHLR TKShHealing TKTopAlgo TKGeomAlgo TKGeomBase TKBRep TKG3d TKG2d TKMath TKernel)
 
 foreach (NAME IN LISTS OCCT_LIBS)
     add_library(occt_${NAME} SHARED IMPORTED)
@@ -253,6 +254,7 @@ add_library(libpng
         src/main/jni/libpng/arm/arm_init.c
         src/main/jni/libpng/arm/filter_neon.S
         src/main/jni/libpng/arm/filter_neon_intrinsics.c
+        src/main/jni/libpng/arm/palette_neon_intrinsics.c
 )
 
 add_library(heatshrink
@@ -464,14 +466,63 @@ set(MCUT_BUILD_TESTS OFF)
 set(MCUT_BUILD_TUTORIALS OFF)
 add_subdirectory(src/main/jni/mcut)
 
-add_library(clipper2 STATIC
-        src/main/jni/clipper2/src/clipper.engine.cpp
+add_library(libnoise_static STATIC
+        src/main/jni/libnoise/libnoise/latlon.cpp
+        src/main/jni/libnoise/libnoise/model/cylinder.cpp
+        src/main/jni/libnoise/libnoise/model/line.cpp
+        src/main/jni/libnoise/libnoise/model/plane.cpp
+        src/main/jni/libnoise/libnoise/model/sphere.cpp
+        src/main/jni/libnoise/libnoise/module/abs.cpp
+        src/main/jni/libnoise/libnoise/module/add.cpp
+        src/main/jni/libnoise/libnoise/module/billow.cpp
+        src/main/jni/libnoise/libnoise/module/blend.cpp
+        src/main/jni/libnoise/libnoise/module/cache.cpp
+        src/main/jni/libnoise/libnoise/module/checkerboard.cpp
+        src/main/jni/libnoise/libnoise/module/clamp.cpp
+        src/main/jni/libnoise/libnoise/module/const.cpp
+        src/main/jni/libnoise/libnoise/module/curve.cpp
+        src/main/jni/libnoise/libnoise/module/cylinders.cpp
+        src/main/jni/libnoise/libnoise/module/displace.cpp
+        src/main/jni/libnoise/libnoise/module/exponent.cpp
+        src/main/jni/libnoise/libnoise/module/invert.cpp
+        src/main/jni/libnoise/libnoise/module/max.cpp
+        src/main/jni/libnoise/libnoise/module/min.cpp
+        src/main/jni/libnoise/libnoise/module/modulebase.cpp
+        src/main/jni/libnoise/libnoise/module/multiply.cpp
+        src/main/jni/libnoise/libnoise/module/perlin.cpp
+        src/main/jni/libnoise/libnoise/module/power.cpp
+        src/main/jni/libnoise/libnoise/module/ridgedmulti.cpp
+        src/main/jni/libnoise/libnoise/module/rotatepoint.cpp
+        src/main/jni/libnoise/libnoise/module/scalebias.cpp
+        src/main/jni/libnoise/libnoise/module/scalepoint.cpp
+        src/main/jni/libnoise/libnoise/module/select.cpp
+        src/main/jni/libnoise/libnoise/module/spheres.cpp
+        src/main/jni/libnoise/libnoise/module/terrace.cpp
+        src/main/jni/libnoise/libnoise/module/translatepoint.cpp
+        src/main/jni/libnoise/libnoise/module/turbulence.cpp
+        src/main/jni/libnoise/libnoise/module/voronoi.cpp
+        src/main/jni/libnoise/libnoise/noisegen.cpp
+)
+target_include_directories(libnoise_static PUBLIC src/main/jni/libnoise)
+
+add_library(Shiny STATIC
+        src/main/jni/Shiny/ShinyManager.c
+        src/main/jni/Shiny/ShinyNode.c
+        src/main/jni/Shiny/ShinyNodePool.c
+        src/main/jni/Shiny/ShinyNodeState.c
+        src/main/jni/Shiny/ShinyOutput.c
+        src/main/jni/Shiny/ShinyTools.c
+        src/main/jni/Shiny/ShinyZone.c
+)
+target_include_directories(Shiny PUBLIC src/main/jni)
+
+add_library(clipper2 STATIC        src/main/jni/clipper2/src/clipper.engine.cpp
         src/main/jni/clipper2/src/clipper.offset.cpp
         src/main/jni/clipper2/src/clipper.rectclip.cpp
         src/main/jni/clipper2/src/clipper.triangulation.cpp
         src/main/jni/clipper2/src/clipper2_z.cpp
 )
-target_include_directories(clipper2 PUBLIC src/main/jni/clipper2/include)
+target_include_directories(clipper2 PUBLIC src/main/jni/clipper2/include src/main/jniImports/oneTBB/include)
 # Clipper2 allocates its engine nodes through tbbmalloc.
 target_link_libraries(clipper2 PUBLIC tbbmalloc)
 
@@ -1280,13 +1331,19 @@ add_library(slic3r
         src/main/jni/libslic3r/FlushVolPredictor.cpp
 
         src/main/jni/libnest2d/src/libnest2d.cpp
-
-        src/main/jni/bbl/Orient.cpp
+
 
         src/main/jni/slicebeam/beam_native.cpp
         src/main/jni/slicebeam/engine_compat.cpp
         src/main/jni/slicebeam/GLModel.cpp
         src/main/jni/slicebeam/GLShader.cpp
+        src/main/jni/libslic3r/CutSurface.cpp
+        src/main/jni/libslic3r/IntersectionPoints.cpp
+        src/main/jni/libslic3r/MeshBoolean.cpp
+        src/main/jni/libslic3r/MeshRepair.cpp
+        src/main/jni/libslic3r/TryCatchSignal.cpp
+        src/main/jni/libslic3r/Triangulation.cpp
+        src/main/jni/libslic3r/OpenVDBUtils.cpp
         src/main/jni/slicebeam/android_dep_shims.cpp
         src/main/jni/nanosvg/nanosvg.c
         src/main/jni/nanosvg/nanosvgrast.c
@@ -1301,6 +1358,7 @@ target_include_directories(slic3r PRIVATE
         src/main/jni
         src/main/jni/libslic3r
         src/main/jni/clipper2/include
+        src/main/jniImports/opencv/include
         src/main/jni/openvdb
         src/main/jni/mpfr
         src/main/jni/zlib
@@ -1362,6 +1420,23 @@ target_link_libraries(slic3r PRIVATE
         OCCTWrapper
         mcut
         clipper2
+        Shiny
+        libnoise_static
+        -Wl,--start-group
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libopencv_imgcodecs.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libopencv_imgproc.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libopencv_core.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/liblibopenjp2.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libIlmImf.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/liblibtiff.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/liblibwebp.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libtegra_hal.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libittnotify.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/main/jniImports/opencv/arm64-v8a/lib/libcpufeatures.a
+        libpng
+        zlib
+        jpeg-static
+        -Wl,--end-group
         BGCode_core
         BGCode_binarize
         BGCode_convert

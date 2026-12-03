@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Boolean_set_operations_2/include/CGAL/Boolean_set_operations_2/Gps_traits_adaptor.h $
+// $Id: include/CGAL/Boolean_set_operations_2/Gps_traits_adaptor.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s): Baruch Zukerman <baruchzu@post.tau.ac.il>
@@ -132,7 +132,7 @@ public:
         }
 
         if (from_leftmost == end) {
-          // First occurance
+          // First occurrence
           from_leftmost = from;
           into_leftmost = into;
           into = from;

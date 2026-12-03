@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/thread.h $
+// $Id: include/CGAL/thread.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Simon Giraudot
@@ -14,25 +14,19 @@
 
 #define CGAL_DEPRECATED_HEADER "<CGAL/thread.h>"
 #define CGAL_REPLACEMENT_HEADER "<CGAL/config.h>"
+#include <CGAL/Installation/internal/deprecation_warning.h>
 
 #include <CGAL/config.h>
 
 /*
   This file defines the following:
-  - CGAL::cpp11::thread
-  - CGAL::cpp11::atomic
   - CGAL::cpp11::sleep_for
 */
 
-#include <thread>
 #include <chrono>
-#include <CGAL/atomic.h> // for CGAL::cpp11::atomic
 
 namespace CGAL {
-
 namespace cpp11 {
-
-  using std::thread;
 
   inline void sleep_for (double seconds)
   {

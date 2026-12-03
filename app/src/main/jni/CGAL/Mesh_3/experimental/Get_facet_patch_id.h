@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_3/include/CGAL/Mesh_3/experimental/Get_facet_patch_id.h $
+// $Id: include/CGAL/Mesh_3/experimental/Get_facet_patch_id.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,7 +22,9 @@ namespace CGAL { namespace Mesh_3 {
 
 // backward compatibility with user code
 template <typename MeshDomain>
-using Get_facet_patch_id_sm = Facet_patch_id_map<MeshDomain, typename MeshDomain::AABB_tree>;
+using Get_facet_patch_id_sm
+    = Facet_patch_id_map<MeshDomain,
+                         typename MeshDomain::AABB_tree::Primitive>;
 
 }} // end namespace CGAL::Mesh_3
 

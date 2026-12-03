@@ -7,15 +7,18 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Polytope_distance_d/include/CGAL/Polytope_distance_d_traits_d.h $
+// $Id: include/CGAL/Polytope_distance_d_traits_d.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
 // Author(s)     : Sven Schoenherr <sven@inf.ethz.ch>
 
 #ifndef CGAL_POLYTOPE_DISTANCE_D_TRAITS_D_H
 #define CGAL_POLYTOPE_DISTANCE_D_TRAITS_D_H
+
+#include <CGAL/license/Polytope_distance_d.h>
+
 
 // includes
 #  include <CGAL/Optimisation/Access_dimension_d.h>

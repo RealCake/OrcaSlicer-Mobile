@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org);
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/VRML/VRML_2_ostream.h $
+// $Id: include/CGAL/IO/VRML/VRML_2_ostream.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Andreas Fabri
@@ -55,9 +55,9 @@ public:
 
   std::ostream& os() const
   {
-    // The behaviour if m_os == nullptr could be changed to return
+    // The behavior if m_os == nullptr could be changed to return
     // cerr or a file handle to /dev/null. The latter one would
-    // mimick the behaviour that one can still use a stream with
+    // mimic the behavior that one can still use a stream with
     // an invalid stream, but without producing any output.
     CGAL_assertion( m_os != nullptr );
     return *m_os;

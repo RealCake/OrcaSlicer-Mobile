@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Optimal_transportation_reconstruction_2/include/CGAL/OTR_2/Reconstruction_vertex_base_2.h $
+// $Id: include/CGAL/OTR_2/Reconstruction_vertex_base_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Fernando de Goes, Pierre Alliez, Ivo Vigan, Clément Jamin
@@ -16,7 +16,12 @@
 
 
 #include <CGAL/Triangulation_vertex_base_2.h>
+#include <CGAL/Has_timestamp.h>
+#include <CGAL/Time_stamper.h>
 #include <CGAL/OTR_2/Sample.h>
+#include <CGAL/tags.h>
+
+#include <cstddef>
 
 namespace CGAL {
 namespace OTR_2 {
@@ -37,7 +42,7 @@ class Reconstruction_vertex_base_2 : public Vb
 public:
   typedef Vb Base;
   typedef typename Traits_::FT        FT;
-  typedef OTR_2::Sample<Traits_>       Sample_;
+  typedef OTR_2::Sample<Traits_>      Sample_;
   typedef typename Traits_::Point_2   Point;
   typedef typename Base::Face_handle  Face_handle;
 
@@ -50,9 +55,10 @@ public:
 private:
   int       m_id;
   bool      m_pinned;
-  Sample_*  m_sample;
+  int       m_sample;
   Point     m_relocated;
   FT        m_relevance;
+  std::size_t time_stamp_ = Time_stamper<void>::invalid_time_stamp;
 
 
 public:
@@ -60,7 +66,7 @@ public:
   : Base(),
     m_id(-1),
     m_pinned(false),
-    m_sample(nullptr),
+    m_sample(-1),
     m_relevance(0)
 {
 }
@@ -69,7 +75,7 @@ public:
   : Base(p),
     m_id(-1),
     m_pinned(false),
-    m_sample(nullptr),
+    m_sample(-1),
     m_relevance(0)
   {
   }
@@ -78,7 +84,7 @@ public:
   : Base(f),
     m_id(-1),
     m_pinned(false),
-    m_sample(nullptr),
+    m_sample(-1),
     m_relevance(0)
   {
   }
@@ -87,7 +93,7 @@ public:
   : Base(p, f),
     m_id(-1),
     m_pinned(false),
-    m_sample(nullptr),
+    m_sample(-1),
     m_relevance(0)
   {
   }
@@ -103,13 +109,25 @@ public:
   FT relevance() const { return m_relevance; }
   void set_relevance(FT relevance) { m_relevance = relevance; }
 
-  Sample_* sample() const { return m_sample; }
-  void set_sample(Sample_* sample) { m_sample = sample; }
+  int sample() const { return m_sample; }
+  void set_sample(int sample) { m_sample = sample; }
 
   const Point& relocated() const { return m_relocated; }
   Point& relocated() { return m_relocated; }
 
-  bool  has_sample_assigned() const { return sample() != nullptr; }
+  bool  has_sample_assigned() const { return sample() != -1; }
+
+  /// For the determinism of Compact_container iterators
+  ///@{
+  typedef Tag_true Has_timestamp;
+
+  std::size_t time_stamp() const {
+    return time_stamp_;
+  }
+  void set_time_stamp(const std::size_t& ts) {
+    time_stamp_ = ts;
+  }
+  ///@}
 };
 //---------------STRUCT LESS VERTEX_HANDLE---------------------
 template <class T>

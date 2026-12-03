@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Classification/include/CGAL/Classification/Point_set_neighborhood.h $
+// $Id: include/CGAL/Classification/Point_set_neighborhood.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Simon Giraudot
@@ -12,8 +12,20 @@
 #ifndef CGAL_CLASSIFICATION_POINT_SET_NEIGHBORHOOD_H
 #define CGAL_CLASSIFICATION_POINT_SET_NEIGHBORHOOD_H
 
+#include <CGAL/Euclidean_distance.h>
+#include <CGAL/Kd_tree.h>
+#include <CGAL/Search_traits_adapter.h>
+#include <CGAL/Splitters.h>
 #include <CGAL/license/Classification.h>
 
+#include <CGAL/tags.h>
+#include <boost/iterator/counting_iterator.hpp>
+#include <boost/property_map/property_map.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <map>
+#include <memory>
 #include <vector>
 
 #include <CGAL/boost/iterator/counting_iterator.hpp>
@@ -60,7 +72,7 @@ class Point_set_neighborhood
   using Point = typename GeomTraits::Point_3;
 
   class My_point_property_map{
-    const PointRange* input;
+    const PointRange* input = nullptr;
     PointMap point_map;
 
   public:
@@ -73,10 +85,10 @@ class Point_set_neighborhood
     My_point_property_map (const PointRange *input, PointMap point_map)
       : input (input), point_map (point_map) { }
 
-    // we did not put `reference` here on purpose as the recommanded default
+    // we did not put `reference` here on purpose as the recommended default
     // is `Identity_property_map<Point_3>` and not `Identity_property_map<const Point_3>`
     friend decltype(auto) get (const My_point_property_map& ppmap, key_type i)
-    { return get(ppmap.point_map, *(ppmap.input->begin()+std::size_t(i))); }
+    { return get(ppmap.point_map, *(ppmap.input->begin()+static_cast<std::size_t>(i))); }
   };
 
   using Search_traits_base = Search_traits_3<GeomTraits>;
@@ -96,7 +108,7 @@ public:
     Functor that computes the neighborhood of an input point with a
     fixed number of neighbors.
 
-    \cgalModels CGAL::Classification::NeighborQuery
+    \cgalModels{CGAL::Classification::NeighborQuery}
 
     \sa Point_set_neighborhood
   */
@@ -131,7 +143,7 @@ public:
     as the points lying in a sphere of fixed radius centered at the
     input point.
 
-    \cgalModels CGAL::Classification::NeighborQuery
+    \cgalModels{CGAL::Classification::NeighborQuery}
 
     \sa Point_set_neighborhood
   */
@@ -317,9 +329,8 @@ private:
       Point ref (std::floor(p.x() / voxel_size),
                  std::floor(p.y() / voxel_size),
                  std::floor(p.z() / voxel_size));
-      typename std::map<Point, std::vector<std::uint32_t> >::iterator it;
-      boost::tie (it, boost::tuples::ignore)
-        = grid.insert (std::make_pair (ref, std::vector<std::uint32_t>()));
+      typename std::map<Point, std::vector<std::uint32_t> >::iterator it
+        = grid.insert (std::make_pair (ref, std::vector<std::uint32_t>())).first;
       it->second.push_back (i);
     }
 

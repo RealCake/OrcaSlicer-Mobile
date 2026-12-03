@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arr_rat_arc/Singleton.h $
+// $Id: include/CGAL/Arr_rat_arc/Singleton.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Oren Salzman <orenzalz@post.tau.ac.il >
@@ -13,7 +13,7 @@
 
 
 #ifndef CGAL_SINGLETON_H_
-#define SINGLETON_H_
+#define CGAL_SINGLETON_H_
 
 #include <CGAL/license/Arrangement_on_surface_2.h>
 

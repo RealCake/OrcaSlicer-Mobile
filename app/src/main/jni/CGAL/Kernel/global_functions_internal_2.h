@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Kernel/global_functions_internal_2.h $
+// $Id: include/CGAL/Kernel/global_functions_internal_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -24,10 +24,11 @@
 
 #include <CGAL/basic.h>
 #include <CGAL/Dimension.h>
-#include <boost/utility/enable_if.hpp>
 #include "boost/mpl/equal_to.hpp"
 #include <boost/mpl/int.hpp>
 #include <boost/mpl/integral_c.hpp>
+
+#include <type_traits>
 
 namespace CGAL {
 
@@ -273,12 +274,11 @@ compare_angle_with_x_axis(const typename K::Direction_2& d1,
 
 template <class K, class T1, class T2, class T3>
 inline
-typename boost::enable_if<
+std::enable_if_t<
   boost::mpl::equal_to<boost::mpl::integral_c<int,
                                               Ambient_dimension<T1>::type::value>,
-                       boost::mpl::integral_c<int, 2> >,
+                       boost::mpl::integral_c<int, 2> >::value,
   typename K::Comparison_result>
-::type
 compare_distance(const T1 &o1,
                  const T2 &o2,
                  const T3 &o3, const K& k)
@@ -288,12 +288,11 @@ compare_distance(const T1 &o1,
 
 template <class K, class T1, class T2, class T3, class T4>
 inline
-typename boost::enable_if<
+std::enable_if_t<
   boost::mpl::equal_to<boost::mpl::integral_c<int,
                                               Ambient_dimension<T1>::type::value>,
-                       boost::mpl::integral_c<int, 2> >,
+                       boost::mpl::integral_c<int, 2> >::value,
   typename K::Comparison_result>
-::type
 compare_distance(const T1 &o1,
                  const T2 &o2,
                  const T3 &o3,
@@ -382,6 +381,40 @@ compare_slope(const typename K::Point_2 &s1s,
               const typename K::Point_2 &s2t,const K& k)
 {
   return k.compare_slope_2_object()(s1s, s1t, s2s, s2t);
+}
+
+
+template < class K >
+inline
+typename K::Comparison_result
+compare_squared_radius(const typename K::Point_2 &p,
+                       const typename K::FT &sr,
+                       const K& k)
+{
+  return k.compare_squared_radius_2_object()(p, sr);
+}
+
+template < class K >
+inline
+typename K::Comparison_result
+compare_squared_radius(const typename K::Point_2 &p,
+                       const typename K::Point_2 &q,
+                       const typename K::FT &sr,
+                       const K& k)
+{
+  return k.compare_squared_radius_2_object()(p, q, sr);
+}
+
+template < class K >
+inline
+typename K::Comparison_result
+compare_squared_radius(const typename K::Point_2 &p,
+                       const typename K::Point_2 &q,
+                       const typename K::Point_2 &r,
+                       const typename K::FT &sr,
+                       const K& k)
+{
+  return k.compare_squared_radius_2_object()(p, q, r, sr);
 }
 
 template < class K >
@@ -987,6 +1020,23 @@ side_of_oriented_circle(const typename K::Point_2 &p,
                         const typename K::Point_2 &t, const K &k)
 {
   return k.side_of_oriented_circle_2_object()(p, q, r, t);
+}
+
+
+template <typename K>
+inline
+typename K::FT
+squared_length(const typename K::Vector_2 &v, const K &k)
+{
+  return k.compute_squared_length_2_object()(v);
+}
+
+template <typename K>
+inline
+typename K::FT
+squared_length(const typename K::Segment_2 &s, const K &k)
+{
+  return k.compute_squared_length_2_object()(s);
 }
 
 template < class K >

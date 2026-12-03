@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/PMP_Mesh_repair/include/CGAL/Polygon_mesh_processing/internal/Snapping/snap.h $
+// $Id: include/CGAL/Polygon_mesh_processing/internal/Snapping/snap.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -14,7 +14,7 @@
 #ifndef CGAL_POLYGON_MESH_PROCESSING_SNAPPING_SNAP_H
 #define CGAL_POLYGON_MESH_PROCESSING_SNAPPING_SNAP_H
 
-#include <CGAL/license/Polygon_mesh_processing/repair.h>
+#include <CGAL/license/Polygon_mesh_processing/geometric_repair.h>
 
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
  #ifndef CGAL_PMP_SNAP_DEBUG
@@ -25,17 +25,18 @@
 #include <CGAL/Polygon_mesh_processing/internal/Snapping/helper.h>
 #include <CGAL/Polygon_mesh_processing/internal/Snapping/snap_vertices.h>
 
-#include <CGAL/Polygon_mesh_processing/internal/named_function_params.h>
-#include <CGAL/Polygon_mesh_processing/internal/named_params_helper.h>
-#include <CGAL/Polygon_mesh_processing/border.h>
 #include <CGAL/Polygon_mesh_processing/compute_normal.h>
 
 #include <CGAL/AABB_tree.h>
-#include <CGAL/AABB_traits.h>
+#include <CGAL/AABB_traits_3.h>
 #include <CGAL/AABB_halfedge_graph_segment_primitive.h>
 #include <CGAL/assertions.h>
+#include <CGAL/boost/graph/border.h>
+#include <CGAL/boost/graph/Euler_operations.h>
 #include <CGAL/boost/graph/helpers.h>
 #include <CGAL/boost/graph/iterator.h>
+#include <CGAL/Named_function_parameters.h>
+#include <CGAL/boost/graph/named_params_helper.h>
 #include <CGAL/boost/graph/selection.h>
 #include <CGAL/circulator.h>
 #include <CGAL/Dynamic_property_map.h>
@@ -93,7 +94,6 @@ void simplify_range(HalfedgeRange& halfedge_range,
 
   typedef typename GetVertexPointMap<TriangleMesh, NamedParameters>::type         VPM;
   typedef typename boost::property_traits<VPM>::value_type                        Point;
-  typedef typename boost::property_traits<VPM>::reference                         Point_ref;
 
   using parameters::get_parameter;
   using parameters::choose_parameter;
@@ -104,24 +104,38 @@ void simplify_range(HalfedgeRange& halfedge_range,
   typedef CGAL::dynamic_halfedge_property_t<bool>                                 Halfedge_bool_tag;
   typedef typename boost::property_map<TriangleMesh, Halfedge_bool_tag>::type     Range_halfedges;
 
-  Range_halfedges range_halfedges = get(Halfedge_bool_tag(), tm);
-  for(halfedge_descriptor h : halfedge_range)
+#ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
+  static int i = 0;
+  std::ofstream out_in("results/before_simplification_" + std::to_string(i++) + ".polylines.txt");
+  out_in.precision(17);
+#endif
+
+  Range_halfedges range_halfedges = get(Halfedge_bool_tag(), tm, false);
+  for(halfedge_descriptor h : halfedge_range) {
+#ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
+    out_in << "2 " << get(vpm, source(h, tm)) << " " << get(vpm, target(h, tm)) << "\n";
+#endif
     put(range_halfedges, h, true);
+  }
 
   CGAL_postcondition_code(const std::size_t initial_n = halfedge_range.size();)
 
   std::set<halfedge_descriptor> edges_to_test(halfedge_range.begin(), halfedge_range.end());
 
   int collapsed_n = 0;
+
   while(!edges_to_test.empty())
   {
     const halfedge_descriptor h = *(edges_to_test.begin());
+    CGAL_precondition(is_border(h, tm));
+    CGAL_precondition(!is_border(opposite(h, tm), tm));
+
     edges_to_test.erase(edges_to_test.begin());
 
     const vertex_descriptor vs = source(h, tm);
     const vertex_descriptor vt = target(h, tm);
-    const Point_ref ps = get(vpm, vs);
-    const Point_ref pt = get(vpm, vt);
+    decltype(auto) ps = get(vpm, vs);
+    decltype(auto) pt = get(vpm, vt);
 
     // @fixme what if the source vertex is not to be snapped? Tolerance cannot be obtained...
     // and where should the post-collapse vertex be since we can't move the source vertex...
@@ -131,8 +145,8 @@ void simplify_range(HalfedgeRange& halfedge_range,
 
     if(gt.compare_squared_distance_3_object()(ps,pt,CGAL::square(max_tol)) == SMALLER)
     {
-      const halfedge_descriptor prev_h = prev(h, tm);
-      const halfedge_descriptor next_h = next(h, tm);
+      CGAL_precondition_code(const halfedge_descriptor prev_h = prev(h, tm);)
+      const halfedge_descriptor prev_oh = prev(opposite(h, tm), tm);
 
       // check that the border has at least 4 edges not to create degenerate volumes
       if(border_size(h, tm) >= 4)
@@ -151,20 +165,76 @@ void simplify_range(HalfedgeRange& halfedge_range,
             new_tolerance += CGAL::approximate_sqrt(CGAL::squared_distance(new_p, pt));
         }
 
+        // check that the collapse does not create a new degenerate face
+        bool do_collapse = true;
+        for(halfedge_descriptor he : halfedges_around_target(h, tm))
+        {
+          if(he != prev_oh && // ignore the triangle incident to h that will disappear
+             !is_border(he, tm) &&
+             collinear(get(vpm, source(he, tm)), new_p, get(vpm, target(next(he,tm),tm))))
+          {
+            do_collapse = false;
+            break;
+          }
+        }
+
+        if(!do_collapse)
+          continue;
+
+        for(halfedge_descriptor he : halfedges_around_target(opposite(h,tm), tm))
+        {
+          if(he != opposite(h,tm) &&
+             !is_border(he, tm) &&
+             collinear(get(vpm, source(he, tm)), new_p, get(vpm, target(next(he,tm),tm))))
+          {
+            do_collapse = false;
+            break;
+          }
+        }
+
+        if(!do_collapse)
+          continue;
+
+        if(!CGAL::Euler::does_satisfy_link_condition(edge(h, tm), tm))
+          continue;
+
+        // Since `o_h` is not a border halfedge, `prev(opp(h))` gets replaced with `opp(next(opp(h)))`.
+        // But `prev(opp(h))` might have been be a border edge whereas `opp(next(opp(h)))` might not be.
+        // So, if `opp(prev(opp(h)))` was a border halfedge in the range, we must add `next(opp(h))`
+        // to the range.
+        const halfedge_descriptor opoh = opposite(prev(opposite(h, tm), tm), tm);
+        bool was_opoh_border_in_range = false;
+        const halfedge_descriptor noh = next(opposite(h, tm), tm);
+
+        if(is_border(opoh, tm) && get(range_halfedges, opoh)) {
+          was_opoh_border_in_range = true;
+          edges_to_test.erase(opoh);
+        }
+
         vertex_descriptor v = Euler::collapse_edge(edge(h, tm), tm);
+        CGAL_postcondition(bool(is_border(v, tm)));
+        CGAL_postcondition(target(prev_h, tm) == v);
+
         put(vpm, v, new_p);
         put(tolerance_map, v, new_tolerance);
 
-        if(get(range_halfedges, prev_h))
-          edges_to_test.insert(prev_h);
-        if(get(range_halfedges, next_h))
-          edges_to_test.insert(next_h);
+        if(was_opoh_border_in_range)
+        {
+          CGAL_assertion(is_border(noh, tm));
+          put(range_halfedges, noh, true);
+        }
+
+        for(halfedge_descriptor ih : halfedges_around_target(v, tm))
+        {
+          if(get(range_halfedges, ih))
+            edges_to_test.insert(ih);
+        }
 
         ++collapsed_n;
       }
     }
   }
-
+  CGAL_USE(collapsed_n);
 #ifdef CGAL_PMP_SNAP_DEBUG
   std::cout << "collapsed " << collapsed_n << " edges" << std::endl;
 #endif
@@ -178,7 +248,7 @@ void simplify_range(HalfedgeRange& halfedge_range,
 
   halfedge_range = HalfedgeRange(new_range.begin(), new_range.end());
 
-  CGAL_postcondition(halfedge_range.size() == initial_n - collapsed_n);
+  CGAL_postcondition(halfedge_range.size() <= initial_n - collapsed_n);
 }
 
 // Adapted from <CGAL/AABB_tree/internal/AABB_traversal_traits.h>
@@ -188,7 +258,7 @@ template <typename TriangleMesh,
 class Projection_traits
 {
   typedef typename AABBTraits::FT                                          FT;
-  typedef typename AABBTraits::Point_3                                     Point;
+  typedef typename AABBTraits::Point                                       Point;
   typedef typename AABBTraits::Primitive                                   Primitive;
   typedef typename AABBTraits::Bounding_box                                Bounding_box;
   typedef typename AABBTraits::Primitive::Id                               Primitive_id;
@@ -318,8 +388,8 @@ public:
   {
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
     std::cout << "~~~~ intersection with primitive: " << primitive.id() << std::endl;
-    std::cout << get(m_vpm_T, source(primitive.id(), m_tm_T)) << std::endl;
-    std::cout << get(m_vpm_T, target(primitive.id(), m_tm_T)) << std::endl;
+    std::cout << source(primitive.id(), m_tm_T) << " " << get(m_vpm_T, source(primitive.id(), m_tm_T)) << std::endl;
+    std::cout << target(primitive.id(), m_tm_T) << " " << get(m_vpm_T, target(primitive.id(), m_tm_T)) << std::endl;
 #endif
 
     halfedge_descriptor h = halfedge(primitive.id(), m_tm_T);
@@ -334,7 +404,7 @@ public:
       return;
 
     const typename Primitive::Datum& s = primitive.datum(m_traits.shared_data());
-    if(m_traits.equal_3_object()(s[0], query) || m_traits.equal_3_object()(s[1], query))
+    if(m_traits.equal_object()(s[0], query) || m_traits.equal_object()(s[1], query))
     {
       // If we are NOT using the same mesh and the query is (geometrically) equal to one extremity
       // of the target edge, we don't want to move the source point away from the target point
@@ -620,6 +690,7 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
                         VPMT vpm_T,
                         const GeomTraits& gt,
                         Visitor& visitor,
+                        const bool is_self_snapping,
                         const bool is_source_mesh_fixed) // when snapping is B --> A and the mesh B is fixed
 {
 #ifdef CGAL_PMP_SNAP_DEBUG
@@ -630,8 +701,8 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
   typedef typename boost::graph_traits<TriangleMesh>::halfedge_descriptor         halfedge_descriptor;
 
   typedef typename boost::property_traits<VPMS>::value_type                       Point;
-  typedef typename boost::property_traits<VPMT>::reference                        Point_ref;
-  typedef typename GeomTraits::Vector_3                                           Vector;
+
+  typedef typename GeomTraits::Segment_3                                          Segment;
 
   typedef std::pair<halfedge_descriptor, Point>                                   Vertex_with_new_position;
   typedef std::vector<Vertex_with_new_position>                                   Vertices_with_new_position;
@@ -644,6 +715,11 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
 
   visitor.start_vertex_edge_snapping();
 
+#ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
+  std::ofstream out_snaps("results/ve_snappable.polylines.txt");
+  out_snaps.precision(17);
+#endif
+
   std::size_t snapped_n = 0;
 
   for(Edge_and_splitters& es : edges_to_split)
@@ -651,18 +727,23 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
     halfedge_descriptor h_to_split = es.first;
     CGAL_assertion(is_border(h_to_split, tm_T));
 
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+      std::cout << ">>>>>> Splitting " << edge(h_to_split, tm_T) << " |||| "
+                << " Vs " << source(h_to_split, tm_T) << " (" << get(vpm_T, source(h_to_split, tm_T)) << ")"
+                << " --- Vt " << target(h_to_split, tm_T) << " (" << get(vpm_T, target(h_to_split, tm_T)) << ")" << std::endl;
+#endif
+
     Vertices_with_new_position& splitters = es.second;
 
     if(splitters.size() > 1)
     {
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
-      std::cout << " _______ Multiple splitting points on the same halfedge" << std::endl;
+      std::cout << " _______ Multiple splitting points on the same halfedge, sorting..." << std::endl;
 #endif
 
-      const Point_ref hsp = get(vpm_T, source(h_to_split, tm_T));
+      decltype(auto) hsp = get(vpm_T, source(h_to_split, tm_T));
       std::sort(splitters.begin(), splitters.end(),
-                [&](const Vertex_with_new_position& l, const Vertex_with_new_position& r) -> bool
-                {
+                [&](const Vertex_with_new_position& l, const Vertex_with_new_position& r) -> bool {
                   return gt.less_distance_to_point_3_object()(hsp, l.second, r.second);
                 });
     }
@@ -677,23 +758,139 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
 
       const halfedge_descriptor splitter_h = vnp.first;
       const vertex_descriptor splitter_v = target(splitter_h, tm_S);
-      const Point new_position = is_source_mesh_fixed ? get(vpm_S, splitter_v) : vnp.second;
+
+      Point tentative_new_position = vnp.second;
+
+      if (is_self_snapping)
+      {
+        // in self-snapping, the target edge might have shifted, so recompute the projection
+        // @todo really shouldn't compute the position before here, then
+        // @todo and avoid recomputing it if nothing has moved
+        Segment s { get(vpm_T, source(h_to_split, tm_T)), get(vpm_T, target(h_to_split, tm_T)) };
+        tentative_new_position = gt.construct_projected_point_3_object()(s, tentative_new_position);
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Tentative snapping position updated to: " << tentative_new_position << std::endl;
+#endif
+      }
+
+      const Point new_position = is_source_mesh_fixed ? get(vpm_S, splitter_v) : tentative_new_position;
+
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+      std::cout << "With vertex: " << splitter_v << std::endl;
+      std::cout << "  At position: " << new_position << " (first choice: " << vnp.second << ")" << std::endl;
+#endif
 
       bool do_split = true;
 
-      // Some splits can create degenerate faces, avoid that
-      if((new_position == get(vpm_T, target(h_to_split, tm_T))) ||
-         (new_position == get(vpm_T, source(h_to_split, tm_T))))
+      // In case of self-snapping, avoid degenerate caps
+      const bool is_same_mesh = (&tm_T == &tm_S);
+      if(is_same_mesh && target(next(opposite(h_to_split, tm_T), tm_T), tm_T) == splitter_v) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (A)" << std::endl;
+#endif
         do_split = false;
+      }
 
-      if(!first_split && new_position == previous_split_position)
+      // Do not split if it would create a degenerate needle
+      if((new_position == get(vpm_T, target(h_to_split, tm_T))) ||
+         (new_position == get(vpm_T, source(h_to_split, tm_T)))) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (B)" << std::endl;
+#endif
         do_split = false;
+      }
+
+      if(!first_split && new_position == previous_split_position) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (C)" << std::endl;
+#endif
+        do_split = false;
+      }
+
+      // check if the new faces after split will not be degenerate
+      const Point& p0 = new_position;
+      decltype(auto) p1 = get(vpm_T, source(h_to_split, tm_T));
+      decltype(auto) p2 = get(vpm_T, target(next(opposite(h_to_split, tm_T), tm_T), tm_T));
+      decltype(auto) p3 = get(vpm_T, target(h_to_split, tm_T));
+
+      /* Chooses the diagonal that will split the quad in two triangles that maximizes
+       * the scalar product of the un-normalized normals of the two triangles.
+       *
+       * The lengths of the un-normalized normals (computed using cross-products of two vectors)
+       * are proportional to the area of the triangles.
+       * Maximizing the scalar product of the two normals will avoid skinny triangles,
+       * and will also take into account the cosine of the angle between the two normals.
+       *
+       * In particular, if the two triangles are oriented in different directions,
+       * the scalar product will be negative.
+       */
+      auto p1p3 = CGAL::cross_product(p2-p1, p3-p2) * CGAL::cross_product(p0-p3, p1-p0);
+      auto p0p2 = CGAL::cross_product(p1-p0, p1-p2) * CGAL::cross_product(p3-p2, p3-p0);
+      bool first_split_face = (p0p2 > p1p3);
+
+      if(first_split_face)
+      {
+        if(p0p2 <= 0 || collinear(p0,p1,p2) || collinear(p0,p2,p3)) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (D)" << std::endl;
+#endif
+          do_split = false;
+        }
+      }
+      else
+      {
+        if(p1p3 <= 0 || collinear(p0,p1,p3) || collinear(p1,p2,p3)) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (E)" << std::endl;
+#endif
+          do_split = false;
+        }
+      }
+
+      // reject a move of splitter_v that would create bad (degenerate / inverted) faces
+      if(do_split && !is_source_mesh_fixed)
+      {
+        for(halfedge_descriptor h : halfedges_around_target(splitter_v, tm_S))
+        {
+          if(is_border(h,tm_S))
+            continue;
+
+          if(collinear(get(vpm_S, source(h,tm_S)),
+                       new_position,
+                       get(vpm_S, target(next(h,tm_S),tm_S))))
+          {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+        std::cout << "Reject split (F)" << std::endl;
+#endif
+            do_split = false;
+            break;
+          }
+
+          decltype(auto) sps = get(vpm_S, source(h, tm_S));
+          decltype(auto) tps = get(vpm_S, target(h, tm_S));
+          decltype(auto) tnps = get(vpm_S, target(next(h, tm_S),tm_S));
+
+          const Vector_3 n_before = CGAL::cross_product(tnps - tps, sps - tps);
+          const Vector_3 n_after = CGAL::cross_product(tnps - new_position, sps - new_position);
+          if (CGAL::angle(n_before, n_after) != CGAL::ACUTE )
+          {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+            std::cout << "Reject split (G)" << std::endl;
+#endif
+            do_split = false;
+            break;
+          }
+        }
+
+#ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
+        out_snaps << "2 " << get(vpm_S, splitter_v) << " " << new_position << "\n";
+#endif
+
+        if(do_split)
+          put(vpm_S, splitter_v, new_position);
+      }
 
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
-      std::cout << " -.-.-. Splitting " << edge(h_to_split, tm_T) << " |||| "
-                << " Vs " << source(h_to_split, tm_T) << " (" << tm_T.point(source(h_to_split, tm_T)) << ")"
-                << " --- Vt " << target(h_to_split, tm_T) << " (" << tm_T.point(target(h_to_split, tm_T)) << ")" << std::endl;
-      std::cout << "With point: " << vnp.second << std::endl;
       std::cout << "Actually split? " << do_split << std::endl;
 #endif
 
@@ -709,71 +906,27 @@ std::size_t split_edges(EdgesToSplitContainer& edges_to_split,
 
         visitor.after_vertex_edge_snap(new_v, tm_T);
       }
-
-      if(!is_source_mesh_fixed)
-        put(vpm_S, splitter_v, new_position);
+      else
+      {
+        continue;
+      }
 
       first_split = false;
       previous_split_position = new_position;
       ++snapped_n;
 
-      // Everything below is choosing the diagonal to triangulate the quad formed by the edge split
-      // So, it's only relevant if splitting has been performed
-      if(!do_split)
-        continue;
-
-      /*          new_p
-       *         /   \
-       *    res /     \ h_to_split
-       *       /       \
-       *      /         \
-       *    left       right
-       *     |         /
-       *     |        /
-       *     |       /
-       *     |      /
-       *     |     /
-       *     |    /
-       *      opp
-       */
-
-      const halfedge_descriptor res = prev(h_to_split, tm_T);
-      const Point_ref left_pt = get(vpm_T, source(res, tm_T));
-      const Point_ref right_pt = get(vpm_T, target(h_to_split, tm_T));
-      const Point_ref opp = get(vpm_T, target(next(opposite(res, tm_T), tm_T), tm_T));
-
-      // Check if 'p' is "visible" from 'opp' (i.e. its projection on the plane 'Pl(left, opp, right)'
-      // falls in the cone with apex 'opp' and sides given by 'left' and 'right')
-      const Vector n = gt.construct_orthogonal_vector_3_object()(right_pt, left_pt, opp);
-      const Point trans_left_pt = gt.construct_translated_point_3_object()(left_pt, n);
-      const Point trans_right_pt = gt.construct_translated_point_3_object()(right_pt, n);
-
-      const Point_ref new_p = get(vpm_T, new_v);
-      const bool left_of_left = (gt.orientation_3_object()(trans_left_pt, left_pt, opp, new_p) == CGAL::POSITIVE);
-      const bool right_of_right = (gt.orientation_3_object()(right_pt, trans_right_pt, opp, new_p) == CGAL::POSITIVE);
-
-      const bool is_visible = (!left_of_left && !right_of_right);
-
-#ifdef CGAL_PMP_SNAP_DEBUG_PP
-      std::cout << "Left/Right: " << left_of_left << " " << right_of_right << std::endl;
-      std::cout << "visible from " << opp << " ? " << is_visible << std::endl;
-#endif
-
-      // h_to_split is equal to 'next(res)' after splitting
-      const halfedge_descriptor h_to_split_opp = opposite(h_to_split, tm_T);
-
-      if(is_visible)
-      {
-        halfedge_descriptor new_hd = CGAL::Euler::split_face(h_to_split_opp,
-                                                             prev(prev(h_to_split_opp, tm_T), tm_T), tm_T);
-        h_to_split = opposite(prev(new_hd, tm_T), tm_T);
-      }
+      halfedge_descriptor v0, v1, v2, v3;
+      v0 = opposite(h_to_split, tm_T);
+      v1 = next(v0, tm_T);
+      v2 = next(v1, tm_T);
+      v3 = next(v2, tm_T);
+      // halfedge_descriptor new_hd =
+      first_split_face ? CGAL::Euler::split_face(v0, v2, tm_T)
+                       : CGAL::Euler::split_face(v1, v3, tm_T);
+      if(first_split_face)
+        visitor.after_split_face(v0, v2, tm_T);
       else
-      {
-        halfedge_descriptor new_hd = CGAL::Euler::split_face(opposite(res, tm_T),
-                                                             prev(h_to_split_opp, tm_T), tm_T);
-        h_to_split = opposite(next(new_hd, tm_T), tm_T);
-      }
+        visitor.after_split_face(v1, v3, tm_T);
     }
   }
 
@@ -812,6 +965,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
                                        TriangleMesh& tm_T,
                                        FacePatchMap_T face_patch_map_T,
                                        LockedHalfedgeMap locked_halfedges_T,
+                                       const bool is_self_snapping,
                                        const bool is_source_mesh_fixed,
                                        Visitor& visitor,
                                        const SourceNamedParameters& snp,
@@ -829,7 +983,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
   typedef typename boost::property_traits<VPMT>::value_type                       Point;
 
   typedef CGAL::AABB_halfedge_graph_segment_primitive<TriangleMesh, VPMT>         Primitive;
-  typedef CGAL::AABB_traits<GT, Primitive>                                        AABB_Traits;
+  typedef CGAL::AABB_traits_3<GT, Primitive>                                      AABB_Traits;
   typedef CGAL::AABB_tree<AABB_Traits>                                            AABB_tree;
 
   typedef std::pair<halfedge_descriptor, Point>                                   Vertex_with_new_position;
@@ -843,7 +997,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
   const GT gt = choose_parameter<GT>(get_parameter(snp, internal_np::geom_traits));
 
 #ifdef CGAL_PMP_SNAP_DEBUG
-  std::cout << "Gather unique points in source range..." << std::endl;
+  std::cout << "Gather unique points in 'S' range..." << std::endl;
 #endif
 
   typedef std::pair<halfedge_descriptor, FT>                                      Vertex_with_tolerance;
@@ -852,15 +1006,18 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
   Vertices_with_tolerance vertices_to_snap;
   vertices_to_snap.reserve(halfedge_range_S.size()); // ensures that iterators stay valid
 
-  // Take the min tolerance for all points that have the same coordinates
   std::map<Point, FT> point_tolerance_map;
 
   for(halfedge_descriptor h : halfedge_range_S)
   {
-    if(get(locked_vertices_S, target(h, tm_S)))
+    if(get(locked_vertices_S, target(h, tm_S))) {
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+      std::cout << get(vpm_S, target(h, tm_S)) << " is locked" << std::endl;
+#endif
       continue;
+    }
 
-    // Skip the source vertex if its two incident halfedges are geometrically identical (it means that
+    // Skip the 'S' vertex if its two incident halfedges are geometrically identical (it means that
     // the two halfedges are already stitchable and we don't want this common vertex to be used
     // to split a halfedge somewhere else)
     if(get(vpm_S, source(h, tm_S)) == get(vpm_S, target(next(h, tm_S), tm_S)))
@@ -871,32 +1028,35 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
 
     vertices_to_snap.emplace_back(h, tolerance);
 
+    // take the min tolerance for all vertices which are at the same position
     std::pair<Point, FT> entry(get(vpm_S, v), tolerance);
     std::pair<typename std::map<Point, FT>::iterator, bool> is_insert_successful =
       point_tolerance_map.insert(entry);
     if(!is_insert_successful.second)
       is_insert_successful.first->second = (std::min)(is_insert_successful.first->second, tolerance);
+  }
 
-    #ifdef CGAL_PMP_SNAP_DEBUG_PP
-    std::cout << "Non-conformal query: " << v << " (" << get(vpm_S, v) << "), tolerance: " << tolerance << std::endl;
+  for(auto& p : vertices_to_snap) {
+    p.second = point_tolerance_map[get(vpm_S, target(p.first, tm_S))];
+#ifdef CGAL_PMP_SNAP_DEBUG_PP
+    vertex_descriptor v = target(p.first, tm_S);
+    std::cout << "Non-conformal query: " << v << " (" << get(vpm_S, v) << "), tolerance: " << p.second << std::endl;
 #endif
   }
 
-  for(auto& p : vertices_to_snap)
-    p.second = point_tolerance_map[get(vpm_S, target(p.first, tm_S))];
-
-  // Since primitives are inserted one by one, the shared data cannot be in the constructor of the tree
+  // Since primitives are inserted one by one, the shared data cannot be
+  // in the constructor of the tree
   AABB_Traits aabb_traits;
   aabb_traits.set_shared_data(tm_T, vpm_T);
   AABB_tree aabb_tree(aabb_traits);
 
   for(halfedge_descriptor h : halfedge_range_T)
   {
-    CGAL_precondition(is_border(edge(h, tm_T), tm_T));
+    CGAL_precondition(is_border_edge(h, tm_T));
     if(get(locked_halfedges_T, h))
     {
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
-      std::cout << edge(h, tm_T) << " is locked and not a valid target" << std::endl;
+      std::cout << edge(h, tm_T) << " [" << source(h, tm_T) << " - " << target(h, tm_T) << "] is locked and not a valid 'T' edge" << std::endl;
 #endif
       continue;
     }
@@ -904,7 +1064,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
     aabb_tree.insert(Primitive(edge(h, tm_T), tm_T, vpm_T));
   }
 
-  // Now, check which edges of the target range ought to be split by source vertices
+  // Now, check which edges of the 'T' range ought to be split by 'S' vertices
 #ifdef CGAL_PMP_SNAP_DEBUG_PP
   std::cout << "Collect edges to split with " << vertices_to_snap.size() << " vertices" << std::endl;
 #endif
@@ -915,7 +1075,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
 #endif
 
 #ifndef CGAL_LINKED_WITH_TBB
-  CGAL_static_assertion_msg (!(std::is_convertible<ConcurrencyTag, Parallel_tag>::value),
+  static_assert (!(std::is_convertible<ConcurrencyTag, Parallel_tag>::value),
                              "Parallel_tag is enabled but TBB is unavailable.");
 #else // CGAL_LINKED_WITH_TBB
   if(std::is_convertible<ConcurrencyTag, Parallel_tag>::value)
@@ -964,7 +1124,7 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
     std::cout << "time for find split edges (parallel): " << timer.time() << std::endl;
 #endif
 
-    return split_edges(edges_to_split, tm_S, vpm_S, tm_T, vpm_T, gt, visitor, is_source_mesh_fixed);
+    return split_edges(edges_to_split, tm_S, vpm_S, tm_T, vpm_T, gt, visitor, is_self_snapping, is_source_mesh_fixed);
   }
   else
 #endif // CGAL_LINKED_WITH_TBB
@@ -995,11 +1155,11 @@ std::size_t snap_non_conformal_one_way(const HalfedgeRange& halfedge_range_S,
     std::cout << "time for find split edges (sequential): " << timer.time() << std::endl;
 #endif
 
-    return split_edges(edges_to_split, tm_S, vpm_S, tm_T, vpm_T, gt, visitor, is_source_mesh_fixed);
+    return split_edges(edges_to_split, tm_S, vpm_S, tm_T, vpm_T, gt, visitor, is_self_snapping, is_source_mesh_fixed);
   }
 }
 
-// \ingroup PMP_repairing_grp
+// \ingroup PMP_geometric_repair_grp
 //
 // Attempts to snap the vertices in `halfedge_range_A` onto edges of `halfedge_range_B`, and reciprocally.
 // A vertex from the first range is only snapped to an edge of the second range if the distance to
@@ -1094,7 +1254,6 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
   >::reference                                                                    Visitor;
 
   using CGAL::parameters::choose_parameter;
-  using CGAL::parameters::is_default_parameter;
   using CGAL::parameters::get_parameter;
   using CGAL::parameters::get_parameter_reference;
 
@@ -1103,8 +1262,10 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
   const bool simplify_second_mesh = choose_parameter(get_parameter(np_B, internal_np::do_simplify_border), false);
   const bool is_second_mesh_fixed = choose_parameter(get_parameter(np_B, internal_np::do_lock_mesh), false);
 
+  CGAL_precondition(!is_same_mesh || !is_second_mesh_fixed);
+
   internal::Snapping_default_visitor<TriangleMesh> default_visitor;
-  Visitor& visitor = choose_parameter(get_parameter_reference(np_A, internal_np::visitor), default_visitor);
+  Visitor visitor = choose_parameter(get_parameter_reference(np_A, internal_np::visitor), default_visitor);
 
   if(visitor.stop())
     return 0;
@@ -1168,6 +1329,8 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
 #ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
     std::ofstream("results/simplified_A.off") << std::setprecision(17) << tm_A;
 #endif
+
+    internal::assign_tolerance_with_local_edge_length_bound(halfedge_range_A, tolerance_map_A, tolerance_map_A, tm_A, np_A);
   }
 
   if(!is_self_snapping && !is_second_mesh_fixed && simplify_second_mesh)
@@ -1177,6 +1340,8 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
 #ifdef CGAL_PMP_SNAP_DEBUG_OUTPUT
     std::ofstream("results/simplified_B.off") << std::setprecision(17) << tm_B;
 #endif
+
+    internal::assign_tolerance_with_local_edge_length_bound(halfedge_range_B, tolerance_map_B, tolerance_map_B, tm_B, np_B);
   }
 
   //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1188,10 +1353,10 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
   // We keep in memory pairs of source/target edges that are stitchable after vertex-vertex snapping
   // --> these halfedges should not be considered as targets in non-conformal snapping
   // Similarly, matching vertices whose incident edges have matching directions are also locked
-  Locked_vertices locked_vertices_A = get(Vertex_bool_tag(), tm_A);
-  Locked_vertices locked_vertices_B = get(Vertex_bool_tag(), tm_B);
-  Locked_halfedges locked_halfedges_A = get(Halfedge_bool_tag(), tm_A);
-  Locked_halfedges locked_halfedges_B = get(Halfedge_bool_tag(), tm_B);
+  Locked_vertices locked_vertices_A = get(Vertex_bool_tag(), tm_A, false);
+  Locked_vertices locked_vertices_B = get(Vertex_bool_tag(), tm_B, false);
+  Locked_halfedges locked_halfedges_A = get(Halfedge_bool_tag(), tm_A, false);
+  Locked_halfedges locked_halfedges_B = get(Halfedge_bool_tag(), tm_B, false);
 
   std::vector<std::pair<vertex_descriptor, vertex_descriptor> > locked_vertices;
   std::vector<halfedge_descriptor> locked_halfedges_A_vector, locked_halfedges_B_vector;
@@ -1244,12 +1409,17 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
   std::cout << " ///////////// Two one-way vertex-edge snapping (A --> B) " << std::endl;
 #endif
 
+  // Adjust property maps after vertex-vertex snapping
+  internal::assign_tolerance_with_local_edge_length_bound(halfedge_range_A, tolerance_map_A, tolerance_map_A, tm_A, np_A);
+  if (!is_self_snapping && !is_second_mesh_fixed)
+    internal::assign_tolerance_with_local_edge_length_bound(halfedge_range_B, tolerance_map_B, tolerance_map_B, tm_B, np_B);
+
   visitor.start_first_vertex_edge_phase();
 
   snapped_n += internal::snap_non_conformal_one_way<ConcurrencyTag>(
                  halfedge_range_A, tm_A, tolerance_map_A, vertex_patch_map_A, locked_vertices_A,
                  halfedge_range_B, tm_B, face_patch_map_B, locked_halfedges_B,
-                 false /*source is never fixed*/, visitor, np_A, np_B);
+                 is_self_snapping, false /*source is never fixed*/, visitor, np_A, np_B);
 
   visitor.end_first_vertex_edge_phase();
 
@@ -1272,7 +1442,7 @@ std::size_t snap_non_conformal(HalfedgeRange& halfedge_range_A,
     snapped_n += internal::snap_non_conformal_one_way<ConcurrencyTag>(
                    halfedge_range_B, tm_B, tolerance_map_B, vertex_patch_map_B, locked_vertices_B,
                    halfedge_range_A, tm_A, face_patch_map_A, locked_halfedges_A,
-                   is_second_mesh_fixed, visitor, np_B, np_A);
+                   is_self_snapping, is_second_mesh_fixed, visitor, np_B, np_A);
 
     visitor.end_second_vertex_edge_phase();
   }
@@ -1291,13 +1461,16 @@ namespace experimental {
 template <typename ConcurrencyTag = CGAL::Sequential_tag,
           typename TriangleMesh,
           typename ToleranceMap_A, typename ToleranceMap_B,
-          typename NamedParameters_A, typename NamedParameters_B>
+          typename NamedParameters_A = parameters::Default_named_parameters,
+          typename NamedParameters_B = parameters::Default_named_parameters>
 std::size_t snap_borders(TriangleMesh& tm_A,
                          ToleranceMap_A tolerance_map_A,
                          TriangleMesh& tm_B,
                          ToleranceMap_B tolerance_map_B,
-                         const NamedParameters_A& np_A,
-                         const NamedParameters_B& np_B)
+                         const NamedParameters_A& np_A = parameters::default_values(),
+                         const NamedParameters_B& np_B = parameters::default_values(),
+                         const typename std::enable_if_t<!std::is_same<TriangleMesh, ToleranceMap_A>::value>* = 0 // Added to please MSVC 2015
+  )
 {
   typedef typename boost::graph_traits<TriangleMesh>::halfedge_descriptor        halfedge_descriptor;
 
@@ -1313,12 +1486,14 @@ std::size_t snap_borders(TriangleMesh& tm_A,
 
 template <typename ConcurrencyTag = CGAL::Sequential_tag,
           typename TriangleMesh,
-          typename NamedParameters_A, typename NamedParameters_B>
+          typename NamedParameters_A = parameters::Default_named_parameters,
+          typename NamedParameters_B = parameters::Default_named_parameters>
 std::size_t snap_borders(TriangleMesh& tm_A,
                          TriangleMesh& tm_B,
-                         const NamedParameters_A& np_A,
-                         const NamedParameters_B& np_B)
+                         const NamedParameters_A& np_A = parameters::default_values(),
+                         const NamedParameters_B& np_B = parameters::default_values())
 {
+  typedef typename boost::graph_traits<TriangleMesh>::vertex_descriptor          vertex_descriptor;
   typedef typename boost::graph_traits<TriangleMesh>::halfedge_descriptor        halfedge_descriptor;
 
   typedef typename GetGeomTraits<TriangleMesh>::type                             GT;
@@ -1332,37 +1507,17 @@ std::size_t snap_borders(TriangleMesh& tm_A,
   border_halfedges(tm_A, std::back_inserter(border_vertices_A));
   border_halfedges(tm_B, std::back_inserter(border_vertices_B));
 
-  const FT tol_mx((std::numeric_limits<double>::max)());
+  Constant_property_map<vertex_descriptor, FT> max_tol((std::numeric_limits<double>::max)());
+
   Tolerance_map tolerance_map_A = get(Vertex_property_tag(), tm_A);
-  internal::assign_tolerance_with_local_edge_length_bound(border_vertices_A, tolerance_map_A, tol_mx, tm_A, np_A);
+  internal::assign_tolerance_with_local_edge_length_bound(border_vertices_A, tolerance_map_A, max_tol, tm_A, np_A);
   Tolerance_map tolerance_map_B = get(Vertex_property_tag(), tm_B);
-  internal::assign_tolerance_with_local_edge_length_bound(border_vertices_B, tolerance_map_B, tol_mx, tm_B, np_B);
+  internal::assign_tolerance_with_local_edge_length_bound(border_vertices_B, tolerance_map_B, max_tol, tm_B, np_B);
 
   return internal::snap_non_conformal<ConcurrencyTag>(border_vertices_A, tm_A, tolerance_map_A,
                                                       border_vertices_B, tm_B, tolerance_map_B,
                                                       false /*no self snapping*/, np_A, np_B);
 }
-
-template <typename ConcurrencyTag = CGAL::Sequential_tag,
-          typename TriangleMesh,
-          typename ToleranceMap_A, typename ToleranceMap_B>
-std::size_t snap_borders(TriangleMesh& tm_A,
-                         ToleranceMap_A tolerance_map_A,
-                         TriangleMesh& tm_B,
-                         ToleranceMap_B tolerance_map_B)
-{
-  return snap_borders<ConcurrencyTag>(tm_A, tolerance_map_A, tm_B, tolerance_map_B,
-                                      CGAL::parameters::all_default(), CGAL::parameters::all_default());
-}
-
-template <typename ConcurrencyTag = CGAL::Sequential_tag,
-          typename TriangleMesh>
-std::size_t snap_borders(TriangleMesh& tm_A,
-                         TriangleMesh& tm_B)
-{
-  return snap_borders<ConcurrencyTag>(tm_A, tm_B, CGAL::parameters::all_default(), CGAL::parameters::all_default());
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1371,10 +1526,12 @@ std::size_t snap_borders(TriangleMesh& tm_A,
 template <typename ConcurrencyTag = CGAL::Sequential_tag,
           typename TriangleMesh,
           typename ToleranceMap,
-          typename CGAL_PMP_NP_TEMPLATE_PARAMETERS>
+          typename CGAL_NP_TEMPLATE_PARAMETERS>
 std::size_t snap_borders(TriangleMesh& tm,
                          ToleranceMap tolerance_map,
-                         const CGAL_PMP_NP_CLASS& np)
+                         const CGAL_NP_CLASS& np = parameters::default_values(),
+                         const typename std::enable_if_t<!std::is_same<TriangleMesh, ToleranceMap>::value>* = 0 // Added to please MSVC 2015
+)
 {
   typedef typename boost::graph_traits<TriangleMesh>::halfedge_descriptor        halfedge_descriptor;
 
@@ -1388,19 +1545,11 @@ std::size_t snap_borders(TriangleMesh& tm,
 
 template <typename ConcurrencyTag = CGAL::Sequential_tag,
           typename TriangleMesh,
-          typename ToleranceMap>
+          typename CGAL_NP_TEMPLATE_PARAMETERS>
 std::size_t snap_borders(TriangleMesh& tm,
-                         ToleranceMap tolerance_map)
+                         const CGAL_NP_CLASS& np = parameters::default_values())
 {
-  return snap_borders<ConcurrencyTag>(tm, tolerance_map, CGAL::parameters::all_default());
-}
-
-template <typename ConcurrencyTag = CGAL::Sequential_tag,
-          typename TriangleMesh,
-          typename CGAL_PMP_NP_TEMPLATE_PARAMETERS>
-std::size_t snap_borders(TriangleMesh& tm,
-                         const CGAL_PMP_NP_CLASS& np)
-{
+  typedef typename boost::graph_traits<TriangleMesh>::vertex_descriptor          vertex_descriptor;
   typedef typename boost::graph_traits<TriangleMesh>::halfedge_descriptor        halfedge_descriptor;
 
   typedef typename GetGeomTraits<TriangleMesh>::type                             GT;
@@ -1412,21 +1561,17 @@ std::size_t snap_borders(TriangleMesh& tm,
   std::vector<halfedge_descriptor> border_vertices;
   border_halfedges(tm, std::back_inserter(border_vertices));
 
-  const FT tol_mx((std::numeric_limits<double>::max)());
+  Constant_property_map<vertex_descriptor, FT> max_tol((std::numeric_limits<double>::max)());
+
   Tolerance_map tolerance_map = get(Vertex_property_tag(), tm);
-  internal::assign_tolerance_with_local_edge_length_bound(border_vertices, tolerance_map, tol_mx, tm, np);
+  internal::assign_tolerance_with_local_edge_length_bound(border_vertices, tolerance_map, max_tol, tm, np);
 
   return internal::snap_non_conformal<ConcurrencyTag>(border_vertices, tm, tolerance_map,
                                                       border_vertices, tm, tolerance_map,
                                                       true /*self snapping*/, np, np);
 }
 
-template <typename ConcurrencyTag = CGAL::Sequential_tag,
-          typename TriangleMesh>
-std::size_t snap_borders(TriangleMesh& tm)
-{
-  return snap_borders<ConcurrencyTag>(tm, CGAL::parameters::all_default());
-}
+//TODO:add an option to preserve orientation?
 
 } // end namespace experimental
 } // end namespace Polygon_mesh_processing

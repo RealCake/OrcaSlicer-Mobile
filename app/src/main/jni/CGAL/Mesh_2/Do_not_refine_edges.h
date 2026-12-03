@@ -4,8 +4,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_2/include/CGAL/Mesh_2/Do_not_refine_edges.h $
+// $Id: include/CGAL/Mesh_2/Do_not_refine_edges.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -48,13 +48,13 @@ class Do_not_refine_edges :
 
   typedef typename Triangulation_mesher_level_traits_2<Tr>::Zone Zone;
 
+public:
   using Super::triangulation_ref_impl;
 
-public:
   Do_not_refine_edges(Tr& tr_)
     : Super(tr_) {}
 
-  /** \name FUNCTIONS NEEDED BY Mesher_level OVERIDDEN BY THIS CLASS. */
+  /** \name FUNCTIONS NEEDED BY Mesher_level OVERRIDDEN BY THIS CLASS. */
 
   void scan_triangulation_impl()
   {

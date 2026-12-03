@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_3/include/CGAL/Triangulation_geom_traits_3.h $
+// $Id: include/CGAL/Triangulation_geom_traits_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Andreas Fabri <Andreas.Fabri@sophia.inria.fr>
@@ -21,8 +21,6 @@
 
 
 #include <CGAL/basic.h>
-
-#include <CGAL/triangulation_assertions.h>
 
 namespace CGAL {
 

@@ -3,9 +3,9 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Skin_surface_3/include/CGAL/predicates/predicates_for_mixed_complex_3.h $
 
-// $Id$
+// $Id: include/CGAL/predicates/predicates_for_mixed_complex_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
