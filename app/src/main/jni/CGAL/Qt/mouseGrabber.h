@@ -6,8 +6,8 @@
  This file is part of a fork of the QGLViewer library version 2.7.0.
 
 *****************************************************************************/
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/GraphicsView/include/CGAL/Qt/mouseGrabber.h $
+// $Id: include/CGAL/Qt/mouseGrabber.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-only
 
 #ifndef QGLVIEWER_MOUSE_GRABBER_H
@@ -269,7 +269,7 @@ protected:
   //@}
 
 private:
-  // Copy constructor and opertor= are declared private and undefined
+  // Copy constructor and operator= are declared private and undefined
   // Prevents everyone from trying to use them
   MouseGrabber(const MouseGrabber &);
   MouseGrabber &operator=(const MouseGrabber &);

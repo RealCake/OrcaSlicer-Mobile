@@ -2978,13 +2978,18 @@ void Fill::connect_base_support(Polylines &&infill_ordered, const Polygons &boun
     connect_base_support(std::move(infill_ordered), polygons_src, bbox, polylines_out, spacing, params);
 }
 
-// Fill Multiline. The desktop Orca source uses Clipper2 here, but this Android
-// port does not ship Clipper2. Keep the original single-line fill instead of
-// failing the native build.
+// Fill Multiline -Clipper2 version
 void multiline_fill(Polylines& polylines, const FillParams& params, float spacing)
 {
-    (void)params;
-    (void)spacing;
+    if (params.multiline <= 1)
+        return;
+
+    const int n_lines     = params.multiline;
+    const int n_polylines = static_cast<int>(polylines.size());
+    Polylines all_polylines;
+    all_polylines.reserve(n_lines * n_polylines);
+
+    // Remove invalid polylines
     polylines.erase(std::remove_if(polylines.begin(), polylines.end(),
                               [](const Polyline& p) { return p.size() < 2; }),
                polylines.end());

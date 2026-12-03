@@ -50,7 +50,6 @@
 #include <CGAL/Polygon_mesh_processing/remesh.h>
 #include <CGAL/Polygon_mesh_processing/orientation.h>
 // BBS: for segment
-#if 0
 #include <CGAL/mesh_segmentation.h>
 #include <CGAL/property_map.h>
 #include <CGAL/boost/graph/copy_face_graph.h>
@@ -482,7 +481,6 @@ void plus(CGALMesh &A, CGALMesh &B) { _cgal_do(_cgal_union, A, B); }
 void intersect(CGALMesh &A, CGALMesh &B) { _cgal_do(_cgal_intersection, A, B); }
 bool does_self_intersect(const CGALMesh &mesh) { return CGALProc::does_self_intersect(mesh.m); }
 // BBS
-#if 0
 void segment(CGALMesh& src, std::vector<CGALMesh>& dst, double smoothing_alpha = 0.5, int segment_number=5)
 {
     typedef boost::graph_traits<_EpicMesh>::face_descriptor face_descriptor;
@@ -562,7 +560,6 @@ std::vector<TriangleMesh> segment(const TriangleMesh& src, double smoothing_alph
 
     return out_meshes;
 }
-#endif
 
 void merge(std::vector<_EpicMesh>& srcs, _EpicMesh& dst)
 {

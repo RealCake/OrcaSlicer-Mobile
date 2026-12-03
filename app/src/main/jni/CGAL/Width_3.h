@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Polytope_distance_d/include/CGAL/Width_3.h $
+// $Id: include/CGAL/Width_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -264,7 +264,7 @@ class Width_3 {
 
   // *** NEIGHBORS_OF ***
   //----------------------
-  //To compute the neighbors of a vertex. The vertex is implicitely given
+  //To compute the neighbors of a vertex. The vertex is implicitly given
   //as the vertex the halfedge points to.
   template <class Halfedge_handle_, class Vertex_handle_>
     void neighbors_of(const Halfedge_handle_& h,
@@ -294,7 +294,7 @@ class Width_3 {
   }
 
   //During the algorithm we have to build union and minus set
-  //of two sets and check wheater two sets are cutting each othe ror not
+  //of two sets and check whether two sets are cutting each other or not
 
   // *** SETMINUS ***
   //------------------
@@ -704,7 +704,7 @@ class Width_3 {
     RT maxdist=0;
     RT hompart=1;
     //Try every point to be an/the antipodal vertex of the facet f. Take the
-    //one with the bigest distance from E1
+    //one with the biggest distance from E1
     DEBUGENDL(INITIAL_VF_PAIR,"Plane E1:",f->plane());
     while (vtxit != P.vertices_end() ) {
       RT pix, piy, piz, pih;
@@ -871,7 +871,7 @@ class Width_3 {
                  <<"ASSERTION OK.");
         if ( a*nx+b*ny+c*nz+d*nh >= 0 ) {
           //Could be a violation. Now check if v and n lie on the
-          //same plane. If so no violation, othervise we can break
+          //same plane. If so no violation, otherwise we can break
           if (a*nx+b*ny+c*nz+d*nh == 0 ) {
             DEBUGMSG(CHECK_ABOUT_VF_PAIRS,"Additional Antipodal Vertex "
                      <<"found. Expanding "<<"set of witnesses.");

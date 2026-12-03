@@ -6,12 +6,14 @@
  This file is part of a fork of the QGLViewer library version 2.7.0.
 
 *****************************************************************************/
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/GraphicsView/include/CGAL/Qt/vec.h $
+// $Id: include/CGAL/Qt/vec.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-only
 
 #ifndef QGLVIEWER_VEC_H
 #define QGLVIEWER_VEC_H
+
+#include <QtGlobal>
 
 #include <iostream>
 #include <math.h>

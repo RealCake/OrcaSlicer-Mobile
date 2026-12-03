@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Number_types/include/CGAL/leda_integer.h $
+// $Id: include/CGAL/leda_integer.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -60,7 +60,7 @@ template <> class Algebraic_structure_traits< leda_integer >
         CGAL_IMPLICIT_INTEROPERABLE_BINARY_OPERATOR( Type )
     };
 
-    // Unfortunately the behaviour of leda has changed here several times
+    // Unfortunately the behavior of leda has changed here several times
     // The following Div_mod is invariant under these changes
     // However, the Div and Mod defined below might be more efficient
     // TODO: recover Div Mod implementation for all leda versions
@@ -93,7 +93,7 @@ template <> class Algebraic_structure_traits< leda_integer >
     // Div defined via base using Div_mod
     // Mod defined via base using Div_mod
 
-    // This code results in an inconsisten div/mod for some leda versions
+    // This code results in an inconsistent div/mod for some leda versions
     // TODO: reactivate this code
 
 //     typedef INTERN_AST::Div_per_operator< Type > Div;

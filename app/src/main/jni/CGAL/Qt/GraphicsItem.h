@@ -1,10 +1,10 @@
-// Copyright (c) 2008  GeometryFactory Sarl (France).
+// Copyright (c) 2008,2026  GeometryFactory Sarl (France).
 // All rights reserved.
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/GraphicsView/include/CGAL/Qt/GraphicsItem.h $
+// $Id: include/CGAL/Qt/GraphicsItem.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -39,6 +39,9 @@ class CGAL_QT_EXPORT GraphicsItem : public QObject, public QGraphicsItem {
 public Q_SLOTS:
 
   virtual void modelChanged() = 0;
+  void setVisible(bool visible) {
+    QGraphicsItem::setVisible(visible);
+  }
 };
 
 

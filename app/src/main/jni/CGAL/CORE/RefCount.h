@@ -35,11 +35,11 @@
  *       Zilin Du <zilin@cs.nyu.edu>
  *       Chee Yap <yap@cs.nyu.edu>
  *
- * WWW URL: http://cs.nyu.edu/exact/
+ * WWW URL: https://cs.nyu.edu/exact/
  * Email: exact@cs.nyu.edu
  *
- * $URL$
- * $Id$
+ * $URL: https://github.com/CGAL/cgal/blob/v6.2/CGAL_Core/include/CGAL/CORE/RefCount.h $
+ * $Id: include/CGAL/CORE/RefCount.h cac3e9d75e2 $
  * SPDX-License-Identifier: LGPL-3.0-or-later
  ***************************************************************************/
 

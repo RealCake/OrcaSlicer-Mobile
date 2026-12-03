@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Arr_geometry_traits/IO/Polycurve_2_iostream.h $
+// $Id: include/CGAL/Arr_geometry_traits/IO/Polycurve_2_iostream.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Efi Fogel <efifogel@gmail.com>
@@ -33,7 +33,7 @@ void write_polyline(OutputStream& os,
   typedef PointType_2                                   Point_type_2;
   typedef Polycurve_2<Subcurve_type_2, Point_type_2>    Curve_2;
 
-  os << xcv.number_of_subcurves();       // export the number of points.
+  os << xcv.number_of_subcurves();       // export the number of subcurves.
 
   // Write the points.
   typename Curve_2::Point_const_iterator it = xcv.points_begin();

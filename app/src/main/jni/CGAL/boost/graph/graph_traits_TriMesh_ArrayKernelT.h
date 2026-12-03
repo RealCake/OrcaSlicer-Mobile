@@ -2,8 +2,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/BGL/include/CGAL/boost/graph/graph_traits_TriMesh_ArrayKernelT.h $
+// $Id: include/CGAL/boost/graph/graph_traits_TriMesh_ArrayKernelT.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Andreas Fabri, Philipp Moeller
@@ -11,12 +11,12 @@
 #ifndef CGAL_BOOST_GRAPH_GRAPH_TRAITS_TRIMESH_ARRAYKERNELT_H
 #define CGAL_BOOST_GRAPH_GRAPH_TRAITS_TRIMESH_ARRAYKERNELT_H
 
-// http://openmesh.org/Documentation/OpenMesh-Doc-Latest/classOpenMesh_1_1Concepts_1_1KernelT.html
+// https://www.graphics.rwth-aachen.de/media/openmesh_static/Documentations/OpenMesh-Doc-Latest/a02182.html
 #include <OpenMesh/Core/IO/MeshIO.hh>
 #include <CGAL/boost/graph/properties_TriMesh_ArrayKernelT.h>
 #include <OpenMesh/Core/Mesh/TriMesh_ArrayKernelT.hh>
 
-#define OPEN_MESH_CLASS OpenMesh::TriMesh_ArrayKernelT<K>
+#define CGAL_OPEN_MESH_CLASS OpenMesh::TriMesh_ArrayKernelT<K>
 #include <CGAL/boost/graph/graph_traits_OpenMesh.h>
 
 #endif // CGAL_BOOST_GRAPH_TRAITS_TRIMESH_ARRAYKERNELT_H

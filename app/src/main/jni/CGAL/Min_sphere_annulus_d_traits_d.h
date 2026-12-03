@@ -7,15 +7,18 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Bounding_volumes/include/CGAL/Min_sphere_annulus_d_traits_d.h $
+// $Id: include/CGAL/Min_sphere_annulus_d_traits_d.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
 // Author(s)     : Sven Schoenherr <sven@inf.ethz.ch>
 
 #ifndef CGAL_MIN_SPHERE_ANULUS_D_TRAITS_D_H
 #define CGAL_MIN_SPHERE_ANULUS_D_TRAITS_D_H
+
+#include <CGAL/license/Bounding_volumes.h>
+
 
 // includes
 #  include <CGAL/Optimisation/Access_dimension_d.h>

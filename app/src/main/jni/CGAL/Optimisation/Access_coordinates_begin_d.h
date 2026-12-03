@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Optimisation_basic/include/CGAL/Optimisation/Access_coordinates_begin_d.h $
+// $Id: include/CGAL/Optimisation/Access_coordinates_begin_d.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -23,13 +23,6 @@ namespace CGAL {
 class Cartesian_tag;
 class Homogeneous_tag;
 
-// Class declaration
-// =================
-template < class R_ >
-class Access_coordinates_begin_d;
-
-// Class interface
-// ===============
 template < class R_ >
 class Access_coordinates_begin_d {
   public:

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_3/include/CGAL/Nef_nary_intersection_3.h $
+// $Id: include/CGAL/Nef_nary_intersection_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -56,7 +56,7 @@ class Nef_nary_intersection_3 {
       return empty;
     while(queue.size() > 1)
       intersect();
-    inserted = 0;
+    inserted = 1;
     return queue.front();
   }
 };

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Convex_hull_3/include/CGAL/Convex_hull_vertex_base_2.h $
+// $Id: include/CGAL/Convex_hull_vertex_base_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,33 +18,37 @@
 #include <CGAL/license/Convex_hull_3.h>
 
 #include <CGAL/Triangulation_ds_vertex_base_2.h>
+#include <CGAL/IO/io.h>
+#include <CGAL/Has_timestamp.h>
+#include <CGAL/Time_stamper.h>
 
+#include <cstddef>
 #include <iostream>
 
 namespace CGAL {
 
-template < typename Info_, typename GT,
+template < typename GT,
            typename Vb = Triangulation_ds_vertex_base_2< > >
 class Convex_hull_vertex_base_2
   : public Vb
 {
 public:
-  typedef Info_                                                      Info;
   typedef typename GT::Point_2                                       Point;
 
-  typedef typename Vb::Face_handle                                   Face_handle;
+  typedef typename Vb::Face_handle                                  Face_handle;
   typedef typename Vb::Vertex_handle                                 Vertex_handle;
 
 private:
-  Info _info;
+  int _info = 0;
   Point _p;
+  std::size_t time_stamp_ = Time_stamper<void>::invalid_time_stamp;
 
 public:
   template < typename TDS2 >
   struct Rebind_TDS
   {
     typedef typename Vb::template Rebind_TDS<TDS2>::Other            Vb2;
-    typedef Convex_hull_vertex_base_2<Info, GT, Vb2>                 Other;
+    typedef Convex_hull_vertex_base_2<GT, Vb2>                       Other;
   };
 
   Convex_hull_vertex_base_2()
@@ -63,8 +67,20 @@ public:
   const Point&  point() const { return _p; }
   Point& point() { return _p; }
 
-  const Info& info() const { return _info; }
-  Info&       info()       { return _info; }
+  const int& info() const { return _info; }
+  int&       info()       { return _info; }
+
+  /// For the determinism of Compact_container iterators
+  ///@{
+  typedef Tag_true Has_timestamp;
+
+  std::size_t time_stamp() const {
+    return time_stamp_;
+  }
+  void set_time_stamp(const std::size_t& ts) {
+    time_stamp_ = ts;
+  }
+  ///@}
 };
 
 template <typename GT, typename Vb>
@@ -78,7 +94,7 @@ template <typename GT, typename Vb>
 std::ostream&
 operator<<(std::ostream &os, const Convex_hull_vertex_base_2<GT, Vb>& v)
 {
-  return os << static_cast<const Vb&>(v) << v.point();
+  return os << static_cast<const Vb&>(v) << IO::serialize(v.point());
 }
 
 } //namespace CGAL

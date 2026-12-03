@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/BGL/include/CGAL/boost/graph/METIS/partition_dual_graph.h $
+// $Id: include/CGAL/boost/graph/METIS/partition_dual_graph.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Mael Rouxel-Labbé
@@ -17,7 +17,7 @@
 #include <CGAL/boost/graph/copy_face_graph.h>
 #include <CGAL/boost/graph/Face_filtered_graph.h>
 #include <CGAL/boost/graph/helpers.h>
-#include <CGAL/boost/graph/Named_function_parameters.h>
+#include <CGAL/Named_function_parameters.h>
 #include <CGAL/boost/graph/named_params_helper.h>
 
 #include <CGAL/assertions.h>
@@ -32,6 +32,8 @@
 namespace CGAL {
 
 namespace METIS {
+
+#ifndef DOXYGEN_RUNNING
 
 template<typename TriangleMesh, typename METIS_options, typename NamedParameters>
 void partition_dual_graph(const TriangleMesh& tm,
@@ -59,7 +61,7 @@ void partition_dual_graph(const TriangleMesh& tm,
 
   // fill the adjacency info
   face_iterator fit, fe;
-  boost::tie(fit, fe) = faces(tm);
+  std::tie(fit, fe) = faces(tm);
   for(int i=0, j=0; fit!=fe; ++fit, ++i)
   {
     eptr[i] = j;
@@ -114,8 +116,8 @@ void partition_dual_graph(const TriangleMesh& tm,
   delete[] eptr;
   delete[] eind;
 
-  std::free(npart);
-  std::free(epart);
+  (std::free)(npart);
+  (std::free)(epart);
 }
 
 template<typename TriangleMesh, typename NamedParameters>
@@ -127,6 +129,8 @@ void partition_dual_graph(const TriangleMesh& tm, int nparts,
   METIS_SetDefaultOptions(options);
   return partition_dual_graph(tm, nparts, &options, np);
 }
+
+#endif
 
 /// \ingroup PkgBGLPartition
 ///
@@ -159,7 +163,7 @@ void partition_dual_graph(const TriangleMesh& tm, int nparts,
 ///     \cgalParamDefault{an array of size `METIS_NOPTIONS` with value type `idx_t`,
 ///                       initialized using the function `METIS_SetDefaultOptions()`}
 ///     \cgalParamExtra{The many options of METIS are not described here. Instead, users should refer
-///                     to the <a href="http://glaros.dtc.umn.edu/gkhome/fetch/sw/metis/manual.pdf">documentation</a>
+///                     to the <a href="https://github.com/KarypisLab/METIS/blob/master/manual/manual.pdf">documentation</a>
 ///                     of METIS directly.}
 ///   \cgalParamNEnd
 ///
@@ -184,18 +188,12 @@ void partition_dual_graph(const TriangleMesh& tm, int nparts,
 ///
 /// \pre `tm` is a pure triangular surface mesh: there are no edges
 ///       without at least one incident face
-template<typename TriangleMesh, typename NamedParameters>
-void partition_dual_graph(const TriangleMesh& tm, int nparts, const NamedParameters& np)
+template<typename TriangleMesh, typename NamedParameters = parameters::Default_named_parameters>
+void partition_dual_graph(const TriangleMesh& tm, int nparts, const NamedParameters& np = parameters::default_values())
 {
   using parameters::get_parameter;
 
   return partition_dual_graph(tm, nparts, get_parameter(np, internal_np::METIS_options), np);
-}
-
-template<typename TriangleMesh>
-void partition_dual_graph(const TriangleMesh& tm, const int nparts)
-{
-  return partition_dual_graph(tm, nparts, CGAL::parameters::all_default());
 }
 
 } // end namespace METIS

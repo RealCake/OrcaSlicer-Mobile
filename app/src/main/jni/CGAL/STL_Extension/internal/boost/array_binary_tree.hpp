@@ -8,8 +8,8 @@
 // https://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/STL_Extension/internal/boost/array_binary_tree.hpp $
+// $Id: include/CGAL/STL_Extension/internal/boost/array_binary_tree.hpp cac3e9d75e2 $
 // SPDX-License-Identifier: BSL-1.0
 //
 // NOTE: this file have been taken from boost 1.46.1 for using
@@ -30,7 +30,7 @@ namespace CGAL { namespace internal {
 namespace boost_ {
 
 /*
- * Note: array_binary_tree is a completey balanced binary tree.
+ * Note: array_binary_tree is a completely balanced binary tree.
  */
 #if !defined BOOST_NO_STD_ITERATOR_TRAITS
   template <class RandomAccessIterator, class ID>

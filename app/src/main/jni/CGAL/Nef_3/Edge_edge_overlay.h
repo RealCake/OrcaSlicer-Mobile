@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_3/include/CGAL/Nef_3/Edge_edge_overlay.h $
+// $Id: include/CGAL/Nef_3/Edge_edge_overlay.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -487,7 +487,7 @@ public:
           sce[1-i] = svc;
           --svc;
           if(svc->circle().oriented_side(sv[0]->point()) == os1) {
-            // sedges are only on one side "
+            // sedges are only on one side
             sce[i] = scb[1-i] = sce[1-i];
             empty_c[1-i] = true;
             done = true;

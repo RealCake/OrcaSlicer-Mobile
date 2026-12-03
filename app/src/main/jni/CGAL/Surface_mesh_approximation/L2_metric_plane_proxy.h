@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Surface_mesh_approximation/include/CGAL/Surface_mesh_approximation/L2_metric_plane_proxy.h $
+// $Id: include/CGAL/Surface_mesh_approximation/L2_metric_plane_proxy.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,7 +22,7 @@
 #include <CGAL/Dynamic_property_map.h>
 
 #include <boost/graph/graph_traits.hpp>
-#include <boost/unordered_map.hpp>
+#include <unordered_map>
 
 #include <list>
 
@@ -32,7 +32,7 @@ namespace Surface_mesh_approximation {
 /// \ingroup PkgTSMARef
 /// @brief Approximation L2 metric of plane proxy.
 ///
-/// \cgalModels `ErrorMetricProxy`
+/// \cgalModels{ErrorMetricProxy}
 ///
 /// @tparam TriangleMesh a triangle `FaceGraph`
 /// @tparam VertexPointMap a class model of `ReadablePropertyMap` with `boost::graph_traits<TriangleMesh>::%vertex_descriptor`

@@ -2,15 +2,18 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_2/include/CGAL/boost/graph/graph_traits_Constrained_triangulation_2.h $
+// $Id: include/CGAL/boost/graph/graph_traits_Constrained_triangulation_2.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
 // Author(s)     : Andreas Fabri, Fernando Cacciola
 
 #ifndef CGAL_GRAPH_TRAITS_CONSTRAINED_TRIANGULATION_2_H
 #define CGAL_GRAPH_TRAITS_CONSTRAINED_TRIANGULATION_2_H
+
+#include <CGAL/license/Triangulation_2.h>
+
 
 #include <CGAL/Constrained_triangulation_2.h>
 #include <CGAL/boost/graph/properties_Constrained_triangulation_2.h>

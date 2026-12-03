@@ -2,8 +2,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/BGL/include/CGAL/boost/graph/properties_PolyMesh_ArrayKernelT.h $
+// $Id: include/CGAL/boost/graph/properties_PolyMesh_ArrayKernelT.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Philipp Möller
@@ -12,7 +12,7 @@
 #define CGAL_PROPERTIES_POLYMESH_ARRAYKERNELT_H
 
 #include <OpenMesh/Core/Mesh/PolyMesh_ArrayKernelT.hh>
-#define OPEN_MESH_CLASS OpenMesh::PolyMesh_ArrayKernelT<K>
+#define CGAL_OPEN_MESH_CLASS OpenMesh::PolyMesh_ArrayKernelT<K>
 #include <CGAL/boost/graph/properties_OpenMesh.h>
 
 #endif /* CGAL_PROPERTIES_POLYMESH_ARRAYKERNELT_H */

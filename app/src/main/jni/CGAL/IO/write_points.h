@@ -1,42 +1,34 @@
 // Copyright (c) 2020  Geometry Factory
-// All rights reserved.
 //
-// This file is part of CGAL (www.cgal.org).
+// This file is part of CGAL (www.cgal.org);
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/write_points.h $
+// $Id: include/CGAL/IO/write_points.h cac3e9d75e2 $
+// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s) : Maxime Gimeno
 
-#ifndef CGAL_POINT_SET_PROCESSING_WRITE_POINTS_H
-#define CGAL_POINT_SET_PROCESSING_WRITE_POINTS_H
-
-#include <CGAL/license/Point_set_processing_3.h>
+#ifndef CGAL_STREAM_SUPPORT_IO_WRITE_POINTS_H
+#define CGAL_STREAM_SUPPORT_IO_WRITE_POINTS_H
 
 #include <CGAL/IO/helpers.h>
 
-#include <CGAL/IO/write_off_points.h>
-#include <CGAL/IO/write_ply_points.h>
-#include <CGAL/IO/write_xyz_points.h>
+#include <CGAL/IO/OFF/write_off_points.h>
+#include <CGAL/IO/PLY/write_ply_points.h>
+#include <CGAL/IO/XYZ/write_xyz_points.h>
 #ifdef CGAL_LINKED_WITH_LASLIB
-#include <CGAL/IO/write_las_points.h>
+#include <CGAL/IO/LAS/write_las_points.h>
 #endif
 
 #include <iostream>
 #include <fstream>
-
-#ifdef DOXYGEN_RUNNING
-#define CGAL_BGL_NP_TEMPLATE_PARAMETERS NamedParameters
-#define CGAL_BGL_NP_CLASS NamedParameters
-#endif
 
 namespace CGAL {
 
 namespace IO {
 
 /**
-  \ingroup PkgPointSetProcessing3IO
+  \ingroup IOstreamFunctions
 
   \brief writes the range of `points` with properties to a file.
 
@@ -93,12 +85,12 @@ namespace IO {
 
   \returns `true` if writing was successful, `false` otherwise.
 */
-template <typename PointRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool write_points(const std::string& fname,
                   const PointRange& points,
-                  const CGAL_BGL_NP_CLASS& np,
+                  const CGAL_NP_CLASS& np = parameters::default_values(),
 #ifndef DOXYGEN_RUNNING
-                  typename boost::enable_if<internal::is_Range<PointRange> >::type* = nullptr
+                  std::enable_if_t<internal::is_Range<PointRange>::value>* = nullptr
 #endif
                   )
 {
@@ -118,17 +110,6 @@ bool write_points(const std::string& fname,
   return false;
 }
 
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange>
-bool write_points(const std::string& fname,const PointRange& points,
-                  typename boost::enable_if<internal::is_Range<PointRange> >::type* = nullptr)
-{
-  return write_points(fname, points, parameters::all_default());
-}
-
-/// \endcond
-
 } } // namespace CGAL::IO
 
-#endif // CGAL_POINT_SET_PROCESSING_WRITE_POINTS_H
+#endif // CGAL_STREAM_SUPPORT_IO_WRITE_POINTS_H

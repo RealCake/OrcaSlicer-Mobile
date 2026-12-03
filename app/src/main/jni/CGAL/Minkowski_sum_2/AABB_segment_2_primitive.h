@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Minkowski_sum_2/include/CGAL/Minkowski_sum_2/AABB_segment_2_primitive.h $
+// $Id: include/CGAL/Minkowski_sum_2/AABB_segment_2_primitive.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s): Sebastian Morr    <sebastian@morr.cc>
@@ -35,10 +35,8 @@ public:
   {
   }
 
-  AABB_segment_2_primitive(const AABB_segment_2_primitive &primitive)
-  {
-    m_it = primitive.id();
-  }
+  AABB_segment_2_primitive(const AABB_segment_2_primitive& primitive) = default;
+  AABB_segment_2_primitive& operator=(const AABB_segment_2_primitive& primitive) = default;
 
   const Id &id() const
   {

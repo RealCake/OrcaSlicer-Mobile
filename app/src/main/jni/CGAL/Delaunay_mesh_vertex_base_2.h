@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_2/include/CGAL/Delaunay_mesh_vertex_base_2.h $
+// $Id: include/CGAL/Delaunay_mesh_vertex_base_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -13,10 +13,11 @@
 #ifndef CGAL_DELAUNAY_VERTEX_BASE_2_H
 #define CGAL_DELAUNAY_VERTEX_BASE_2_H
 
-#include <CGAL/license/Mesh_2.h>
+#include <CGAL/license/Triangulation_2.h>
 
 
 #include <CGAL/Triangulation_vertex_base_2.h>
+#include <CGAL/Time_stamper.h>
 
 namespace CGAL {
 
@@ -67,7 +68,7 @@ public:
 
   void set_time_stamp(const std::size_t& ts) { time_stamp_ = ts; }
 
-  std::size_t time_stamp_;
+  std::size_t time_stamp_ = Time_stamper<void>::invalid_time_stamp;
 #endif // CGAL_MESH_2_DEBUG_REFINEMENT_POINTS
 };
 

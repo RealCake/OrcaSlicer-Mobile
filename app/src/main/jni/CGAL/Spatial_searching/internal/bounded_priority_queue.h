@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Spatial_searching/include/CGAL/Spatial_searching/internal/bounded_priority_queue.h $
+// $Id: include/CGAL/Spatial_searching/internal/bounded_priority_queue.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -22,7 +22,6 @@
 #include <vector>
 #include <functional>
 #include <algorithm>
-#include <boost/next_prior.hpp>
 
 namespace CGAL {
 namespace internal{
@@ -124,7 +123,7 @@ public:
 
   void sort()
   {
-std::sort(m_data.begin(), boost::next(m_data.begin(),m_count), m_comp);
+std::sort(m_data.begin(), std::next(m_data.begin(),m_count), m_comp);
   }
 
 protected:

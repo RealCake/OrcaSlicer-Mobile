@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Skin_surface_3/include/CGAL/Skin_surface_marching_tetrahedra_observer_3.h $
+// $Id: include/CGAL/Skin_surface_marching_tetrahedra_observer_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

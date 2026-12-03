@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arithmetic_kernel/include/CGAL/CORE_arithmetic_kernel.h $
+// $Id: include/CGAL/CORE_arithmetic_kernel.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Michael Hemmer <mhemmer@uni-mainz.de>
@@ -42,7 +42,7 @@ class CORE_arithmetic_kernel : public internal::Arithmetic_kernel_base {
 public:
     //! exact integers
     typedef CORE::BigInt Integer;
-    //! exact float nummber
+    //! exact float number
     typedef CORE::BigRat Exact_float_number;
     //! exact rationals, constructible from integers
     typedef CORE::BigRat Rational;
@@ -56,14 +56,6 @@ public:
 
 
 template <>
-struct Get_arithmetic_kernel<CORE::BigInt>{
-  typedef CORE_arithmetic_kernel Arithmetic_kernel;
-};
-template <>
-struct Get_arithmetic_kernel<CORE::BigRat>{
-  typedef CORE_arithmetic_kernel Arithmetic_kernel;
-};
-template <>
 struct Get_arithmetic_kernel<CORE::Expr>{
   typedef CORE_arithmetic_kernel Arithmetic_kernel;
 };
@@ -73,6 +65,8 @@ struct Get_arithmetic_kernel<CORE::BigFloat>{
 };
 
 } //namespace CGAL
+
+#include <CGAL/BOOST_MP_arithmetic_kernel.h>
 
 #endif // CGAL_USE_CORE
 

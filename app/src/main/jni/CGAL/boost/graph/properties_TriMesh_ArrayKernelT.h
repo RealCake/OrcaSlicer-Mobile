@@ -2,8 +2,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/BGL/include/CGAL/boost/graph/properties_TriMesh_ArrayKernelT.h $
+// $Id: include/CGAL/boost/graph/properties_TriMesh_ArrayKernelT.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Philipp Möller
@@ -14,7 +14,7 @@
 
 #include <OpenMesh/Core/Mesh/TriMesh_ArrayKernelT.hh>
 #include <OpenMesh/Core/Mesh/PolyMesh_ArrayKernelT.hh>
-#define OPEN_MESH_CLASS OpenMesh::TriMesh_ArrayKernelT<K>
+#define CGAL_OPEN_MESH_CLASS OpenMesh::TriMesh_ArrayKernelT<K>
 #include <CGAL/boost/graph/properties_OpenMesh.h>
 
 #endif /* CGAL_PROPERTIES_TRIMESH_ARRAYKERNELT_H */

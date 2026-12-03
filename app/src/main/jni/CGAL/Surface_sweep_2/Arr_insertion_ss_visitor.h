@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Arrangement_on_surface_2/include/CGAL/Surface_sweep_2/Arr_insertion_ss_visitor.h $
+// $Id: include/CGAL/Surface_sweep_2/Arr_insertion_ss_visitor.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s): Baruch Zukerman <baruchzu@post.tau.ac.il>
@@ -99,7 +99,7 @@ public:
    */
   virtual bool is_split_event(Subcurve* sc, Event* event);
 
-  /*! Split the given edge edge.
+  /*! Split the given edge.
    * \param he The edge to split.
    * \param sc The associated subcurve.
    * \param pt The split point.
@@ -108,7 +108,7 @@ public:
   virtual Halfedge_handle split_edge(Halfedge_handle he, Subcurve* sc,
                                      const Point_2& pt);
 
-  /*! Split the given edge edge.
+  /*! Split the given edge.
    * \param he The edge to split.
    * \param sc The associated subcurve.
    * \param v The vertex of the split point.

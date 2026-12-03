@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/TDS_2/include/CGAL/Triangulation_ds_vertex_2.h $
+// $Id: include/CGAL/Triangulation_ds_vertex_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -17,7 +17,7 @@
 
 
 #include <CGAL/basic.h>
-#include <CGAL/triangulation_assertions.h>
+#include <CGAL/assertions.h>
 
 namespace CGAL {
 
@@ -42,7 +42,7 @@ public:
   //ACCESS
   size_type degree(); //should be const
 
-  //Deprecated access to circulators - for bacward compatibility
+  //Deprecated access to circulators - for backward compatibility
   // the following should be const
   // when Face_circulator, Vertex_circulator and Edge_circulator
   // are created from
@@ -68,7 +68,7 @@ public:
   bool is_valid(bool verbose = false, int level = 0);
 
 private:
-  // used to implement deprected access to circulators
+  // used to implement deprecated access to circulators
   Vertex_handle handle();
 };
 
@@ -105,13 +105,13 @@ Triangulation_ds_vertex_2<Vb> ::
 is_valid(bool verbose, int level)
 {
   bool result = Vb::is_valid(verbose, level);
-  CGAL_triangulation_assertion(result);
+  CGAL_assertion(result);
   if (this->face() != Face_handle()) { // face==nullptr if dim <0
     result = result && ( &*this->face()->vertex(0) == this ||
                          &*this->face()->vertex(1) == this ||
                          &*this->face()->vertex(2) == this );
   }
-  CGAL_triangulation_assertion(result);
+  CGAL_assertion(result);
   return result;
 }
 

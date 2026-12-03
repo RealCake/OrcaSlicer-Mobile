@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Periodic_3_triangulation_3/include/CGAL/periodic_3_triangulation_3_io.h $
+// $Id: include/CGAL/periodic_3_triangulation_3_io.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

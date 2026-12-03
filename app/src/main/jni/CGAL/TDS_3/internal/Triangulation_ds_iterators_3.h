@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/TDS_3/include/CGAL/TDS_3/internal/Triangulation_ds_iterators_3.h $
+// $Id: include/CGAL/TDS_3/internal/Triangulation_ds_iterators_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Monique Teillaud <Monique.Teillaud@sophia.inria.fr>
@@ -17,7 +17,6 @@
 
 #include <utility>
 
-#include <CGAL/triangulation_assertions.h>
 #include <CGAL/TDS_3/internal/Triangulation_ds_circulators_3.h>
 
 namespace CGAL { namespace internal {

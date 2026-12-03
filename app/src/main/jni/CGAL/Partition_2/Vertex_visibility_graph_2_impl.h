@@ -3,12 +3,17 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Partition_2/include/CGAL/Partition_2/Vertex_visibility_graph_2_impl.h $
+// $Id: include/CGAL/Partition_2/Vertex_visibility_graph_2_impl.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
 // Author(s)     : Susan Hert <hert@mpi-sb.mpg.de>
+
+#ifndef CGAL_PARTITION_2_VERTEX_VISIBILITY_GRAPH_2_IMPL_H
+#define CGAL_PARTITION_2_VERTEX_VISIBILITY_GRAPH_2_IMPL_H
+
+#include <CGAL/license/Partition_2.h>
 
 namespace CGAL {
 
@@ -699,3 +704,5 @@ void Vertex_visibility_graph_2<Traits>::handle(Tree_iterator p,
 }
 
 }
+
+#endif // CGAL_PARTITION_2_VERTEX_VISIBILITY_GRAPH_2_IMPL_H

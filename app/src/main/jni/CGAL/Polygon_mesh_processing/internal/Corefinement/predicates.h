@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/PMP_Boolean_operations/include/CGAL/Polygon_mesh_processing/internal/Corefinement/predicates.h $
+// $Id: include/CGAL/Polygon_mesh_processing/internal/Corefinement/predicates.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -13,16 +13,18 @@
 #ifndef CGAL_POLYGON_MESH_PROCESSING_INTERNAL_COREFINEMENT_PREDICATES_H
 #define CGAL_POLYGON_MESH_PROCESSING_INTERNAL_COREFINEMENT_PREDICATES_H
 
-#include <CGAL/license/Polygon_mesh_processing/corefinement.h>
+#include <CGAL/license/Polygon_mesh_processing/core.h>
 
+#include <CGAL/use.h>
+#include <CGAL/Kernel/global_functions.h>
 
 #include <boost/graph/graph_traits.hpp>
-#include <CGAL/use.h>
+
+#include <limits>
 
 namespace CGAL {
 namespace Polygon_mesh_processing {
 namespace Corefinement {
-
 
 template<class TriangleMesh, class VertexPointMap, class Node_vector>
 struct Less_along_a_halfedge{

@@ -8,8 +8,8 @@
 // https://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/STL_Extension/internal/boost/mutable_heap.hpp $
+// $Id: include/CGAL/STL_Extension/internal/boost/mutable_heap.hpp cac3e9d75e2 $
 // SPDX-License-Identifier: BSL-1.0
 //
 // NOTE: this file have been taken from boost 1.46.1 for using

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Periodic_3_triangulation_3/include/CGAL/Periodic_3_triangulation_3/internal/Static_filters/Periodic_3_side_of_oriented_sphere_3.h $
+// $Id: include/CGAL/Periodic_3_triangulation_3/internal/Static_filters/Periodic_3_side_of_oriented_sphere_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -41,9 +41,6 @@ public:
   typedef typename K::Point_3                           Point_3;
   typedef typename K::Iso_cuboid_3                      Iso_cuboid_3;
   typedef typename K::Periodic_3_offset_3               Offset;
-
-public:
-  typedef typename Base::result_type  result_type;
 
 private:
   const Iso_cuboid_3 * _dom;

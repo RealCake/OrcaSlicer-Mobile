@@ -3,15 +3,18 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
-// SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_3/include/CGAL/IO/Triangulation_off_ostream_3.h $
+// $Id: include/CGAL/IO/Triangulation_off_ostream_3.h cac3e9d75e2 $
+// SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Clement Jamin
 
 
 #ifndef CGAL_TRIANGULATION_OFF_OSTREAM_3_H
 #define CGAL_TRIANGULATION_OFF_OSTREAM_3_H
+
+#include <CGAL/license/Triangulation_3.h>
+
 
 #include <CGAL/Triangulation_3.h>
 #include <sstream>

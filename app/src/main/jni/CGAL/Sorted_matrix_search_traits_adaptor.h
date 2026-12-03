@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Matrix_search/include/CGAL/Sorted_matrix_search_traits_adaptor.h $
+// $Id: include/CGAL/Sorted_matrix_search_traits_adaptor.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

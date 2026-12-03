@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/enum.h $
+// $Id: include/CGAL/enum.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -20,8 +20,6 @@
 #include <CGAL/config.h>
 #include <CGAL/Kernel/Same_uncertainty.h>
 #include <CGAL/Origin.h>
-
-// If you add/change one type here, please update Is_a_predicate.h as well.
 
 namespace CGAL {
 
@@ -98,6 +96,12 @@ enum Box_parameter_space_2
         INTERIOR,
         EXTERIOR
      };
+
+enum class API_version {
+  any = 0,
+  v1 = 1,
+  v2 = 2,
+};
 
 template < typename T, typename U >
 inline

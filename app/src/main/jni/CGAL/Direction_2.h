@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Direction_2.h $
+// $Id: include/CGAL/Direction_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,7 +18,6 @@
 #define CGAL_DIRECTION_2_H
 
 #include <CGAL/assertions.h>
-#include <boost/type_traits/is_same.hpp>
 #include <CGAL/kernel_assertions.h>
 #include <CGAL/Kernel/Return_base_tag.h>
 #include <CGAL/representation_tags.h>
@@ -39,7 +38,7 @@ class Direction_2 : public R_::Kernel_base::Direction_2
   typedef typename R_::Kernel_base::Direction_2      RDirection_2;
 
   typedef Direction_2                        Self;
-  CGAL_static_assertion((boost::is_same<Self, typename R_::Direction_2>::value));
+  static_assert(std::is_same<Self, typename R_::Direction_2>::value);
 
 public:
 
@@ -155,18 +154,6 @@ public:
   Vector_2 to_vector() const
   {
     return this->vector();
-  }
-
-  typename R::Boolean
-  operator==(const Direction_2& d) const
-  {
-    return R().equal_2_object()(*this, d);
-  }
-
-  typename R::Boolean
-  operator!=(const Direction_2& d) const
-  {
-    return !(*this == d);
   }
 
   Direction_2 transform(const Aff_transformation_2 &t) const

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Ridges_3/include/CGAL/PolyhedralSurf_neighbors.h $
+// $Id: include/CGAL/PolyhedralSurf_neighbors.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Marc Pouget and Frédéric Cazals
@@ -100,7 +100,7 @@ public:
   // vertex_neigh stores the vertex v and its 1Ring neighbors contour
   // stores halfedges, oriented CW, following the 1Ring disk border
   // OneRingSize is the max distance from v to its OneRing
-  // neighbors. (the tag is_visited is not mofified)
+  // neighbors. (the tag is_visited is not modified)
   void compute_one_ring(const vertex_descriptor v,
                         std::vector<vertex_descriptor> &vertex_neigh,
                         std::list<halfedge_descriptor> &contour,
@@ -158,7 +158,7 @@ T_PolyhedralSurf_neighbors(const TriangleMesh& P)
 {
   //init the is_visited_map
   Vertex_const_iterator itb, ite;
-  boost::tie(itb,ite) = vertices(P);
+  std::tie(itb,ite) = vertices(P);
   for(;itb!=ite;itb++) is_visited_map[*itb] = false;
 }
 

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Classification/include/CGAL/Classification/Feature/Vertical_dispersion.h $
+// $Id: include/CGAL/Classification/Feature/Vertical_dispersion.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Simon Giraudot
@@ -127,7 +127,7 @@ public:
           continue;
 
         std::vector<float>::iterator min_it, max_it;
-        boost::tie(min_it, max_it)
+        std::tie(min_it, max_it)
           = boost::minmax_element (hori.begin(), hori.end());
 
         std::vector<bool> occupy (1 + (std::size_t)((*max_it - *min_it) / grid.resolution()), false);

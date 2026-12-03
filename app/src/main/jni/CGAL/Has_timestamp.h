@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/Has_timestamp.h $
+// $Id: include/CGAL/Has_timestamp.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Jane Tournois
@@ -35,6 +35,9 @@ namespace internal {
   struct Has_timestamp<T, false> : public Tag_false
     // when T does not have a Has_timestamp tag
   {};
+
+  template <typename T>
+  constexpr bool has_timestamp_v = Has_timestamp<T>::value;
 
 } // end namespace internal
 } // end namespace CGAL

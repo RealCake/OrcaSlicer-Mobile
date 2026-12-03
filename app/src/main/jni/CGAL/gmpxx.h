@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Number_types/include/CGAL/gmpxx.h $
+// $Id: include/CGAL/gmpxx.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -31,7 +31,7 @@
 #define CGAL_GMPXX_H
 
 #include <cstring> // needed by GMP 4.1.4 since <gmpxx.h> misses it.
-#include "gmpxx.h"
+#include <gmpxx.h>
 #include <utility>
 
 #include <CGAL/mpz_class.h>

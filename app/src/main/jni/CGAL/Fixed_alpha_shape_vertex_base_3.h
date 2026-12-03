@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Alpha_shapes_3/include/CGAL/Fixed_alpha_shape_vertex_base_3.h $
+// $Id: include/CGAL/Fixed_alpha_shape_vertex_base_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

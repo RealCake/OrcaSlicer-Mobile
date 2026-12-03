@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Segment_Delaunay_graph_Linf_2/include/CGAL/Segment_Delaunay_graph_Linf_2/Voronoi_vertex_sqrt_field_new_C2.h $
+// $Id: include/CGAL/Segment_Delaunay_graph_Linf_2/Voronoi_vertex_sqrt_field_new_C2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -4295,7 +4295,7 @@ private:
                    NEGATIVE : POSITIVE;
           } else {
             CGAL_SDG_DEBUG(std::cout << "debug vsqrt "
-                << "q has has negative slope" << std::endl; );
+                << "q has negative slope" << std::endl; );
             return cmpx(qother, p.point()) == cmpx(tother, p.point()) ?
                    NEGATIVE : POSITIVE;
           }

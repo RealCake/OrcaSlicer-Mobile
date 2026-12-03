@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Box_intersection_d/include/CGAL/Box_intersection_d/Box_with_info_d.h $
+// $Id: include/CGAL/Box_intersection_d/Box_with_info_d.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

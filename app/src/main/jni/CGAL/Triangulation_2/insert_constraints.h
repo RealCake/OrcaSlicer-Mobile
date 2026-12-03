@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Triangulation_2/include/CGAL/Triangulation_2/insert_constraints.h $
+// $Id: include/CGAL/Triangulation_2/insert_constraints.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -19,22 +19,25 @@
 #include <CGAL/Spatial_sort_traits_adapter_2.h>
 #include <CGAL/property_map.h>
 #include <CGAL/boost/iterator/counting_iterator.hpp>
-#include <vector>
+#include <boost/functional/hash.hpp>
+
 #include <iterator>
+#include <unordered_set>
+#include <vector>
 
 namespace CGAL {
   namespace internal {
 
 
 
-    template <class T, class IndicesIterator>
+    template <class T, class IndicesIterator, bool check_duplicates = false>
     std::size_t insert_constraints( T& t,
                                     const std::vector<typename T::Point>& points,
                                     IndicesIterator indices_first,
-                                    IndicesIterator indices_beyond )
+                                    IndicesIterator indices_beyond)
   {
     if(indices_first == indices_beyond){
-      return 0;
+      return t.insert(points.begin(), points.end());
     }
     typedef typename T::Vertex_handle Vertex_handle;
     typedef typename T::Face_handle Face_handle;
@@ -66,26 +69,36 @@ namespace CGAL {
       hint=vertices[*it_pti]->face();
     }
 
+    typedef std::unordered_set< std::pair<Vertex_handle,Vertex_handle>, boost::hash<std::pair<Vertex_handle,Vertex_handle> > >  Inserted;
+    Inserted inserted;
     for(IndicesIterator it_cst=indices_first, end=indices_beyond;
         it_cst!=end; ++it_cst)
     {
       Vertex_handle v1 = vertices[it_cst->first];
       Vertex_handle v2 = vertices[it_cst->second];
-      if(v1 != v2) t.insert_constraint(v1, v2);
+      if(v1 != v2){
+        if constexpr(check_duplicates){
+          std::pair<Vertex_handle,Vertex_handle> p = (v1 < v2)? std::make_pair(v1,v2): std::make_pair(v2,v1);
+          if(inserted.insert(p).second){
+            t.insert_constraint(v1, v2);
+          }
+        }else{
+          t.insert_constraint(v1, v2);
+        }
+      }
     }
-
     return t.number_of_vertices() - n;
   }
 
 
-
-    template <class T,class ConstraintIterator>
+    template <class T, class ConstraintIterator, bool check_duplicates = false>
     std::size_t insert_constraints(T& t,
                                    ConstraintIterator first,
                                    ConstraintIterator beyond)
   {
     typedef typename T::Point Point;
-    typedef typename T::Point Point;
+    typedef std::vector< std::pair<std::size_t, std::size_t> >::iterator IndicesIterator;
+
     std::vector<Point> points;
     for (ConstraintIterator s_it=first; s_it!=beyond; ++s_it)
     {
@@ -99,10 +112,10 @@ namespace CGAL {
     for (std::size_t k=0; k < nb_segments; ++k)
       segment_indices.push_back( std::make_pair(2*k,2*k+1) );
 
-    return insert_constraints( t,
-                               points,
-                               segment_indices.begin(),
-                               segment_indices.end() );
+    return insert_constraints<T, IndicesIterator,check_duplicates>(t,
+                                                                   points,
+                                                                   segment_indices.begin(),
+                                                                   segment_indices.end());
   }
 
 

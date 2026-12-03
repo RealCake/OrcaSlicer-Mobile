@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Optimisation_basic/include/CGAL/Optimisation/Construct_point_d.h $
+// $Id: include/CGAL/Optimisation/Construct_point_d.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -16,10 +16,6 @@
 
 #ifndef CGAL_OPTIMISATION_CONSTRUCT_POINT_D_H
 #define CGAL_OPTIMISATION_CONSTRUCT_POINT_D_H
-
-// includes
-#  include <CGAL/Kernel_d/Interface_classes.h>
-#  include <CGAL/Kernel_d/Point_d.h>
 
 namespace CGAL {
 

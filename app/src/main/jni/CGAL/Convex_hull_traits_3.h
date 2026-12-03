@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Convex_hull_3/include/CGAL/Convex_hull_traits_3.h $
+// $Id: include/CGAL/Convex_hull_traits_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -151,7 +151,7 @@ struct GT3_for_CH3 {
   template <class R_, class Polyhedron = Default,
             class Has_filtered_predicates_tag = Boolean_tag
             <
-              boost::is_floating_point<typename R_::FT>::type::value &&
+              std::is_floating_point<typename R_::FT>::type::value &&
               R_::Has_filtered_predicates_tag::value
             > >
 class Convex_hull_traits_3

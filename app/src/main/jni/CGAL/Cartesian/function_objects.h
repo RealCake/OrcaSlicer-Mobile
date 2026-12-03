@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Cartesian_kernel/include/CGAL/Cartesian/function_objects.h $
+// $Id: include/CGAL/Cartesian/function_objects.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -17,6 +17,7 @@
 #ifndef CGAL_CARTESIAN_FUNCTION_OBJECTS_H
 #define CGAL_CARTESIAN_FUNCTION_OBJECTS_H
 
+#include <CGAL/tags.h>
 #include <CGAL/Kernel/function_objects.h>
 #include <CGAL/predicates/kernel_ftC2.h>
 #include <CGAL/predicates/kernel_ftC3.h>
@@ -35,20 +36,20 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Angle_2
   {
+    typedef typename K::Angle    Angle;
     typedef typename K::Point_2  Point_2;
     typedef typename K::Vector_2 Vector_2;
-  public:
-    typedef typename K::Angle   result_type;
 
-    result_type
+  public:
+    Angle
     operator()(const Vector_2& u, const Vector_2& v) const
     { return angleC2(u.x(), u.y(), v.x(), v.y()); }
 
-    result_type
+    Angle
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     { return angleC2(p.x(), p.y(), q.x(), q.y(), r.x(), r.y()); }
 
-    result_type
+    Angle
     operator()(const Point_2& p, const Point_2& q,
                const Point_2& r, const Point_2& s) const
     {
@@ -62,18 +63,19 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Angle_3
   {
+    typedef typename K::Angle    Angle;
     typedef typename K::Point_3  Point_3;
     typedef typename K::Vector_3 Vector_3;
-  public:
-    typedef typename K::Angle    result_type;
 
-    result_type
+  public:
+    Angle
     operator()(const Vector_3& u, const Vector_3& v) const
     {
       return angleC3(u.x(), u.y(), u.z(),
                      v.x(), v.y(), v.z());
     }
-    result_type
+
+    Angle
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       return angleC3(p.x(), p.y(), p.z(),
@@ -81,7 +83,7 @@ namespace CartesianKernelFunctors {
                      r.x(), r.y(), r.z());
     }
 
-    result_type
+    Angle
     operator()(const Point_3& p, const Point_3& q,
                const Point_3& r, const Point_3& s) const
     {
@@ -91,7 +93,7 @@ namespace CartesianKernelFunctors {
                      s.x(), s.y(), s.z());
     }
 
-    result_type
+    Angle
     operator()(const Point_3& p, const Point_3& q,
                const Point_3& r, const Vector_3& n) const
     {
@@ -102,18 +104,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Are_parallel_2
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Line_2          Line_2;
     typedef typename K::Segment_2       Segment_2;
     typedef typename K::Ray_2           Ray_2;
 
   public:
-    typedef typename K::Boolean         result_type;
-
-    result_type
+    Boolean
     operator()(const Line_2& l1, const Line_2& l2) const
     { return parallelC2(l1.a(), l1.b(), l2.a(), l2.b()); }
 
-    result_type
+    Boolean
     operator()(const Segment_2& s1, const Segment_2& s2) const
     { return parallelC2(s1.source().x(), s1.source().y(),
                         s1.target().x(), s1.target().y(),
@@ -121,7 +122,7 @@ namespace CartesianKernelFunctors {
                         s2.target().x(), s2.target().y());
     }
 
-    result_type
+    Boolean
     operator()(const Ray_2& r1, const Ray_2& r2) const
     { return parallelC2(r1.source().x(), r1.source().y(),
                         r1.second_point().x(), r1.second_point().y(),
@@ -133,28 +134,27 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Are_parallel_3
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Line_3          Line_3;
     typedef typename K::Segment_3       Segment_3;
     typedef typename K::Ray_3           Ray_3;
     typedef typename K::Plane_3         Plane_3;
 
   public:
-    typedef typename K::Boolean         result_type;
-
-    result_type
+    Boolean
     operator()(const Line_3& l1, const Line_3& l2) const
     { return parallelC3(
                 l1.to_vector().x(), l1.to_vector().y(), l1.to_vector().z(),
                 l2.to_vector().x(), l2.to_vector().y(), l2.to_vector().z());
     }
 
-    result_type
+    Boolean
     operator()(const Plane_3& h1, const Plane_3& h2) const
     { return parallelC3(h1.a(), h1.b(), h1.c(),
                         h2.a(), h2.b(), h2.c());
     }
 
-    result_type
+    Boolean
     operator()(const Segment_3& s1, const Segment_3& s2) const
     { return parallelC3(s1.source().x(), s1.source().y(), s1.source().z(),
                         s1.target().x(), s1.target().y(), s1.target().z(),
@@ -162,7 +162,7 @@ namespace CartesianKernelFunctors {
                         s2.target().x(), s2.target().y(), s2.target().z());
     }
 
-    result_type
+    Boolean
     operator()(const Ray_3& r1, const Ray_3& r2) const
     { return parallelC3(r1.source().x(), r1.source().y(), r1.source().z(),
         r1.second_point().x(), r1.second_point().y(), r1.second_point().z(),
@@ -174,14 +174,14 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Bounded_side_2
   {
+    typedef typename K::Bounded_side    Bounded_side;
     typedef typename K::Point_2         Point_2;
     typedef typename K::Circle_2        Circle_2;
     typedef typename K::Triangle_2      Triangle_2;
     typedef typename K::Iso_rectangle_2 Iso_rectangle_2;
-  public:
-    typedef typename K::Bounded_side    result_type;
 
-    result_type
+  public:
+    Bounded_side
     operator()( const Circle_2& c, const Point_2& p) const
     {
       typename K::Compute_squared_distance_2 squared_distance;
@@ -189,7 +189,7 @@ namespace CartesianKernelFunctors {
                                                    squared_distance(c.center(),p)));
     }
 
-    result_type
+    Bounded_side
     operator()( const Triangle_2& t, const Point_2& p) const
     {
       typename K::Collinear_are_ordered_along_line_2
@@ -212,7 +212,7 @@ namespace CartesianKernelFunctors {
         : ON_UNBOUNDED_SIDE;
     }
 
-    result_type
+    Bounded_side
     operator()( const Iso_rectangle_2& r, const Point_2& p) const
     {
       bool x_incr = (r.xmin() < p.x()) && (p.x() < r.xmax()),
@@ -235,24 +235,24 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Bounded_side_3
   {
+    typedef typename K::Bounded_side    Bounded_side;
     typedef typename K::FT              FT;
     typedef typename K::Point_3         Point_3;
     typedef typename K::Sphere_3        Sphere_3;
     typedef typename K::Circle_3        Circle_3;
     typedef typename K::Tetrahedron_3   Tetrahedron_3;
     typedef typename K::Iso_cuboid_3    Iso_cuboid_3;
-  public:
-    typedef typename K::Bounded_side    result_type;
 
-    result_type
+  public:
+    Bounded_side
     operator()( const Sphere_3& s, const Point_3& p) const
     { return s.rep().bounded_side(p); }
 
-    result_type
+    Bounded_side
     operator()( const Circle_3& s, const Point_3& p) const
     { return s.rep().bounded_side(p); }
 
-    result_type
+    Bounded_side
     operator()( const Tetrahedron_3& t, const Point_3& p) const
     {
       FT alpha, beta, gamma, denom;
@@ -272,7 +272,7 @@ namespace CartesianKernelFunctors {
       return ON_BOUNDED_SIDE;
     }
 
-    result_type
+    Bounded_side
     operator()( const Iso_cuboid_3& c, const Point_3& p) const
     {
       return c.rep().bounded_side(p);
@@ -283,11 +283,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_are_ordered_along_line_2
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Point_2         Point_2;
-  public:
-    typedef typename K::Boolean         result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       CGAL_kernel_exactness_precondition( collinear(p, q, r) );
@@ -299,11 +299,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_are_ordered_along_line_3
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Point_3         Point_3;
-  public:
-    typedef typename K::Boolean         result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       CGAL_kernel_exactness_precondition( collinear(p, q, r) );
@@ -316,11 +316,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_are_strictly_ordered_along_line_2
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Point_2         Point_2;
-  public:
-    typedef typename K::Boolean         result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       CGAL_kernel_exactness_precondition( collinear(p, q, r) );
@@ -332,11 +332,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_are_strictly_ordered_along_line_3
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Point_3         Point_3;
-  public:
-    typedef typename K::Boolean         result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       CGAL_kernel_exactness_precondition( collinear(p, q, r) );
@@ -349,13 +349,13 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_has_on_2
   {
+    typedef typename K::Boolean               Boolean;
     typedef typename K::Point_2               Point_2;
     typedef typename K::Ray_2                 Ray_2;
     typedef typename K::Segment_2             Segment_2;
-  public:
-    typedef typename K::Boolean               result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Ray_2& r, const Point_2& p) const
     {
       const Point_2 & source = r.source();
@@ -377,7 +377,7 @@ namespace CartesianKernelFunctors {
       } // switch
     }
 
-    result_type
+    Boolean
     operator()( const Segment_2& s, const Point_2& p) const
     {
       return collinear_are_ordered_along_line(s.source(), p, s.target());
@@ -387,16 +387,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_2
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Orientation_2  Orientation_2;
-    Orientation_2 o;
-  public:
-    typedef typename K::Boolean        result_type;
 
+    Orientation_2 o;
+
+  public:
     Collinear_2() {}
     Collinear_2(const Orientation_2 o_) : o(o_) {}
 
-    result_type
+    Boolean
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     { return o(p, q, r) == COLLINEAR; }
   };
@@ -404,11 +405,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Collinear_3
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_3    Point_3;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       return collinearC3(p.x(), p.y(), p.z(),
@@ -420,11 +421,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_angle_with_x_axis_2
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Direction_2        Direction_2;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()(const Direction_2& d1, const Direction_2& d2) const
     {
       return compare_angle_with_x_axisC2(d1.dx(), d1.dy(), d2.dx(), d2.dy());
@@ -434,25 +435,25 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_distance_2
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_2            Point_2;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       return cmp_dist_to_pointC2(p.x(), p.y(), q.x(), q.y(), r.x(), r.y());
     }
 
     template <class T1, class T2, class T3>
-    result_type
+    Needs_FT<Comparison_result>
     operator()(const T1& p, const T2& q, const T3& r) const
     {
       return CGAL::compare(squared_distance(p, q), squared_distance(p, r));
     }
 
     template <class T1, class T2, class T3, class T4>
-    result_type
+    Needs_FT<Comparison_result>
     operator()(const T1& p, const T2& q, const T3& r, const T4& s) const
     {
       return CGAL::compare(squared_distance(p, q), squared_distance(r, s));
@@ -559,12 +560,12 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_distance_3
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_3            Point_3;
     typedef typename K::Segment_3          Segment_3;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       return cmp_dist_to_pointC3(p.x(), p.y(), p.z(),
@@ -572,33 +573,33 @@ namespace CartesianKernelFunctors {
                                  r.x(), r.y(), r.z());
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3& p1, const Segment_3& s1, const Segment_3& s2) const
     {
       return internal::compare_distance_pssC3(p1,s1,s2, K());
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3& p1, const Point_3& p2, const Segment_3& s2) const
     {
       return internal::compare_distance_ppsC3(p1,p2,s2, K());
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3& p1, const Segment_3& s2, const Point_3& p2) const
     {
       return opposite(internal::compare_distance_ppsC3(p1,p2,s2, K()));
     }
 
     template <class T1, class T2, class T3>
-    result_type
+    Needs_FT<Comparison_result>
     operator()(const T1& p, const T2& q, const T3& r) const
     {
       return CGAL::compare(squared_distance(p, q), squared_distance(p, r));
     }
 
     template <class T1, class T2, class T3, class T4>
-    result_type
+    Needs_FT<Comparison_result>
     operator()(const T1& p, const T2& q, const T3& r, const T4& s) const
     {
       return CGAL::compare(squared_distance(p, q), squared_distance(r, s));
@@ -613,8 +614,7 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_2                  Point_2;
     typedef typename K::Comparison_result        Comparison_result;
 
-    typedef Comparison_result                    result_type;
-
+public:
     Comparison_result operator()(const Point_2& r,
                                  const Weighted_point_2& p,
                                  const Weighted_point_2& q) const
@@ -628,72 +628,112 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_signed_distance_to_line_2
   {
-    typedef typename K::Point_2   Point_2;
-    typedef typename K::Line_2    Line_2;
-    typedef typename K::Equal_2   Equal_2;
-    typedef typename K::Less_signed_distance_to_line_2 Less_signed_distance_to_line_2;
+    typedef typename K::Comparison_result     Comparison_result;
+    typedef typename K::Point_2               Point_2;
+    typedef typename K::Line_2                Line_2;
+    typedef typename K::Equal_2               Equal_2;
 
   public:
-    typedef typename K::Comparison_result     result_type;
-
-    result_type
+    Comparison_result
     operator()(const Point_2& a, const Point_2& b,
                const Point_2& c, const Point_2& d) const
     {
       CGAL_kernel_precondition_code(Equal_2 equal;)
-          CGAL_kernel_precondition(! equal(a,b));
+      CGAL_kernel_precondition(! equal(a,b));
+
       return cmp_signed_dist_to_lineC2( a.x(), a.y(),
                                         b.x(), b.y(),
                                         c.x(), c.y(),
                                         d.x(), d.y());
     }
 
-    result_type
+    Comparison_result
     operator()(const Line_2& l, const Point_2& p, const Point_2& q) const
     {
-      Less_signed_distance_to_line_2 less = K().less_signed_distance_to_line_2_object();
-      if (less(l, p, q)) return SMALLER;
-      if (less(l, q, p)) return LARGER;
-      return EQUAL;
+      return cmp_signed_dist_to_directionC2(l.a(), l.b(),
+                                            p.x(), p.y(),
+                                            q.x(), q.y());
+    }
+  };
+
+  template <typename K>
+  class Compare_squared_radius_2
+  {
+    typedef typename K::Comparison_result  Comparison_result;
+    typedef typename K::Point_2            Point_2;
+    typedef typename K::FT                 FT;
+
+  public:
+    Comparison_result
+    operator()(const Point_2& p, const Point_2& q, const Point_2& r, const FT& ft) const
+    {
+      FT num, den;
+      squared_radiusC2(p.x(), p.y(),
+                       q.x(), q.y(),
+                       r.x(), r.y(),
+                       num, den);
+      return CGAL::compare(num, den * ft);
+    }
+
+    Comparison_result
+    operator()(const Point_2& p, const Point_2& q, const FT& ft) const
+    {
+      FT num, den;
+      squared_radiusC2(p.x(), p.y(),
+                       q.x(), q.y(),
+                       num, den);
+      return CGAL::compare(num, den * ft);
+    }
+
+    Comparison_result
+    operator()(const Point_2&, const FT& ft) const
+    {
+      return - CGAL_NTS sign(ft);
     }
   };
 
   template <typename K>
   class Compare_squared_radius_3
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_3            Point_3;
     typedef typename K::FT                 FT;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()(const Point_3& p, const Point_3& q, const Point_3& r, const Point_3& s, const FT& ft) const
     {
-      return CGAL::compare(squared_radiusC3(p.x(), p.y(), p.z(),
-                                            q.x(), q.y(), q.z(),
-                                            r.x(), r.y(), r.z(),
-                                            s.x(), s.y(), s.z() ),
-                           ft);
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       r.x(), r.y(), r.z(),
+                       s.x(), s.y(), s.z(),
+                       num, den);
+      return CGAL::compare(num, den * ft);
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3& p, const Point_3& q, const Point_3& r, const FT& ft) const
     {
-      return CGAL::compare(squared_radiusC3(p.x(), p.y(), p.z(),
-                                            q.x(), q.y(), q.z(),
-                                            r.x(), r.y(), r.z()),
-                           ft);
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       r.x(), r.y(), r.z(),
+                       num, den);
+      return CGAL::compare(num, den * ft);
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3& p, const Point_3& q, const FT& ft) const
     {
-      return CGAL::compare(squared_radiusC3(p.x(), p.y(), p.z(),
-                                            q.x(), q.y(), q.z() ),
-                           ft);
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       num, den);
+      return CGAL::compare(num, den * ft);
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_3&, const FT& ft) const
     {
       return - CGAL_NTS sign(ft);
@@ -701,23 +741,22 @@ namespace CartesianKernelFunctors {
   };
 
 
-
   template <typename K>
   class Compare_slope_2
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_2            Point_2;
     typedef typename K::Line_2             Line_2;
     typedef typename K::Segment_2          Segment_2;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()(const Line_2& l1, const Line_2& l2) const
     {
       return compare_slopesC2(l1.a(), l1.b(), l2.a(), l2.b());
     }
 
-    result_type
+    Comparison_result
     operator()(const Segment_2& s1, const Segment_2& s2) const
     {
       return compare_slopesC2(s1.source().x(), s1.source().y(),
@@ -726,7 +765,7 @@ namespace CartesianKernelFunctors {
                               s2.target().x(), s2.target().y());
     }
 
-    result_type
+    Comparison_result
     operator()(const Point_2& s1s, const Point_2& s1t, const Point_2& s2s, const Point_2& s2t) const
     {
       return compare_slopesC2(s1s.x(), s1s.y(),
@@ -739,30 +778,30 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_x_at_y_2
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_2             Point_2;
     typedef typename K::Line_2              Line_2;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Line_2& h) const
     { return compare_y_at_xC2(p.y(), p.x(), h.b(), h.a(), h.c()); }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p, const Line_2& h1, const Line_2& h2) const
     {
       return compare_y_at_xC2(p.y(), h1.b(), h1.a(), h1.c(),
                               h2.b(), h2.a(), h2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2, const Line_2& h) const
     {
       return compare_y_at_xC2(l1.b(), l1.a(), l1.c(), l2.b(), l2.a(), l2.c(),
                               h.b(), h.a(), h.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2,
                 const Line_2& h1, const Line_2& h2) const
     {
@@ -774,11 +813,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_xyz_3
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_3             Point_3;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_3& p, const Point_3& q) const
     {
       return compare_lexicographically_xyzC3(p.x(), p.y(), p.z(),
@@ -789,11 +828,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_xy_2
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_2            Point_2;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Point_2& q) const
     { return compare_lexicographically_xyC2(p.x(), p.y(), q.x(), q.y()); }
   };
@@ -801,11 +840,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_xy_3
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_3            Point_3;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_3& p, const Point_3& q) const
     { return compare_lexicographically_xyC2(p.x(), p.y(), q.x(), q.y()); }
   };
@@ -813,27 +852,27 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_x_2
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_2             Point_2;
     typedef typename K::Line_2              Line_2;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Point_2& q) const
     { return CGAL::compare(p.x(), q.x()); }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p, const Line_2& l, const Line_2& h) const
     { return compare_xC2(p.x(), l.a(), l.b(), l.c(), h.a(), h.b(), h.c()); }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l, const Line_2& h1, const Line_2& h2) const
     {
       return compare_xC2(l.a(), l.b(), l.c(), h1.a(), h1.b(), h1.c(),
                          h2.a(), h2.b(), h2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2,
                 const Line_2& h1, const Line_2& h2) const
     {
@@ -845,11 +884,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_x_3
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_3             Point_3;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_3& p, const Point_3& q) const
     { return CGAL::compare(p.x(), q.x()); }
   };
@@ -857,11 +896,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_yx_2
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_2            Point_2;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Point_2& q) const
     { return compare_lexicographically_xyC2(p.y(), p.x(), q.y(), q.x()); }
   };
@@ -869,31 +908,31 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_y_at_x_2
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_2             Point_2;
     typedef typename K::Line_2              Line_2;
     typedef typename K::Segment_2           Segment_2;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Line_2& h) const
     { return compare_y_at_xC2(p.x(), p.y(), h.a(), h.b(), h.c()); }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p, const Line_2& h1, const Line_2& h2) const
     {
       return compare_y_at_xC2(p.x(), h1.a(), h1.b(), h1.c(),
                               h2.a(), h2.b(), h2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2, const Line_2& h) const
     {
       return compare_y_at_xC2(l1.a(), l1.b(), l1.c(), l2.a(), l2.b(), l2.c(),
                               h.a(), h.b(), h.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2,
                 const Line_2& h1, const Line_2& h2) const
     {
@@ -901,7 +940,7 @@ namespace CartesianKernelFunctors {
                               h1.a(), h1.b(), h1.c(), h2.a(), h2.b(), h2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p, const Segment_2& s) const
     {
       return compare_y_at_xC2(p.x(), p.y(),
@@ -909,7 +948,7 @@ namespace CartesianKernelFunctors {
                               s.target().x(), s.target().y());
     }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p,
                 const Segment_2& s1, const Segment_2& s2) const
     {
@@ -924,16 +963,16 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_y_2
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_2             Point_2;
     typedef typename K::Line_2              Line_2;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_2& p, const Point_2& q) const
     { return CGAL::compare(p.y(), q.y()); }
 
-    result_type
+    Comparison_result
     operator()( const Point_2& p, const Line_2& l1, const Line_2& l2) const
     {
       return compare_xC2(p.y(),
@@ -941,14 +980,14 @@ namespace CartesianKernelFunctors {
                          l2.b(), l2.a(), l2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l, const Line_2& h1, const Line_2& h2) const
     {
       return compare_xC2(l.b(), l.a(), l.c(), h1.b(), h1.a(), h1.c(),
                          l.b(), l.a(), l.c(), h2.b(), h2.a(), h2.c());
     }
 
-    result_type
+    Comparison_result
     operator()( const Line_2& l1, const Line_2& l2,
                 const Line_2& h1, const Line_2& h2) const
     {
@@ -960,11 +999,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_y_3
   {
+    typedef typename K::Comparison_result   Comparison_result;
     typedef typename K::Point_3             Point_3;
-  public:
-    typedef typename K::Comparison_result   result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_3& p, const Point_3& q) const
     { return CGAL::compare(p.y(), q.y()); }
   };
@@ -972,11 +1011,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compare_z_3
   {
+    typedef typename K::Comparison_result  Comparison_result;
     typedef typename K::Point_3            Point_3;
-  public:
-    typedef typename K::Comparison_result  result_type;
 
-    result_type
+  public:
+    Comparison_result
     operator()( const Point_3& p, const Point_3& q) const
     { return CGAL::compare(p.z(), q.z()); }
   };
@@ -988,10 +1027,7 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT                        FT;
 
   public:
-
-    typedef double result_type;
-
-    result_type
+    double
     operator() (const Circle_3 & c) const
     // { return c.rep().approximate_area(); }
     { return CGAL_PI * to_double(c.squared_radius()); }
@@ -1004,10 +1040,7 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT                        FT;
 
   public:
-
-    typedef double result_type;
-
-    result_type
+    double
     operator() (const Circle_3 & c) const
     // { return c.rep().approximate_squared_length(); }
     { return CGAL_PI * CGAL_PI * 4.0 * to_double(c.squared_radius()); }
@@ -1021,10 +1054,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::Iso_rectangle_2   Iso_rectangle_2;
     typedef typename K::Triangle_2        Triangle_2;
     typedef typename K::Point_2           Point_2;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()( const Point_2& p, const Point_2& q, const Point_2& r ) const
     {
       FT v1x = q.x() - p.x();
@@ -1034,11 +1066,11 @@ namespace CartesianKernelFunctors {
       return determinant(v1x, v1y, v2x, v2y)/2;
     }
 
-    result_type
+    FT
     operator()( const Iso_rectangle_2& r ) const
     { return (r.xmax()-r.xmin()) * (r.ymax()-r.ymin()); }
 
-    result_type
+    FT
     operator()( const Triangle_2& t ) const
     { return t.area(); }
   };
@@ -1047,13 +1079,9 @@ namespace CartesianKernelFunctors {
   class Compute_area_divided_by_pi_3
   {
     typedef typename K::Circle_3                  Circle_3;
-    typedef typename K::FT                        FT;
 
   public:
-
-    typedef FT result_type;
-
-    result_type
+    decltype(auto) // FT or const FT&
     operator()(const Circle_3 & c) const
     { return c.rep().area_divided_by_pi(); }
 
@@ -1064,10 +1092,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT                FT;
     typedef typename K::Vector_2          Vector_2;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()(const Vector_2& v, const Vector_2& w) const
     {
         return determinant(v.x(), v.y(), w.x(), w.y());
@@ -1079,10 +1106,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT                FT;
     typedef typename K::Vector_3          Vector_3;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()(const Vector_3& v, const Vector_3& w, const Vector_3& t) const
     {
         return determinant(v.x(), v.y(), v.z(),
@@ -1096,10 +1122,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT                FT;
     typedef typename K::Vector_2          Vector_2;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()(const Vector_2& v, const Vector_2& w) const
     {
         return v.x() * w.x() + v.y() * w.y();
@@ -1111,10 +1136,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT                FT;
     typedef typename K::Vector_3          Vector_3;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()(const Vector_3& v, const Vector_3& w) const
     {
         return v.x() * w.x() + v.y() * w.y() + v.z() * w.z();
@@ -1127,16 +1151,15 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT                FT;
     typedef typename K::Point_3           Point_3;
     typedef typename K::Triangle_3        Triangle_3;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()( const Triangle_3& t ) const
     {
         return this->operator()(t.vertex(0), t.vertex(1), t.vertex(2));
     }
 
-    result_type
+    FT
     operator()( const Point_3& p, const Point_3& q, const Point_3& r ) const
     {
         return squared_areaC3(p.x(), p.y(), p.z(),
@@ -1151,10 +1174,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT       FT;
     typedef typename K::Point_2  Point_2;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()( const Point_2& p, const Point_2& q) const
     {
       return squared_distanceC2(p.x(), p.y(), q.x(), q.y());
@@ -1164,14 +1186,11 @@ namespace CartesianKernelFunctors {
   template <class K>
   class Compute_squared_length_divided_by_pi_square_3
   {
-    typedef typename K::Circle_3                  Circle_3;
     typedef typename K::FT                        FT;
+    typedef typename K::Circle_3                  Circle_3;
 
   public:
-
-    typedef FT result_type;
-
-    result_type
+    FT
     operator() (const Circle_3 & c) const
     { return c.rep().squared_length_divided_by_pi_square(); }
 
@@ -1183,30 +1202,39 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT          FT;
     typedef typename K::Point_2     Point_2;
     typedef typename K::Circle_2    Circle_2;
-  public:
-    typedef FT                      result_type;
 
-    result_type
+  public:
+    decltype(auto)
     operator()( const Circle_2& c) const
     { return c.rep().squared_radius(); }
 
-    result_type
+    FT
     operator()( const Point_2& /*p*/) const
     { return FT(0); }
 
-    result_type
+    FT
     operator()( const Point_2& p, const Point_2& q) const
-    { return squared_radiusC2(p.x(), p.y(), q.x(), q.y()); }
+    {
+      FT num, den;
+      squared_radiusC2(p.x(), p.y(),
+                       q.x(), q.y(),
+                       num, den);
+      return num / den;
+    }
 
-    result_type
+    FT
     operator()( const Point_2& p, const Point_2& q, const Point_2& r) const
-    { return squared_radiusC2(p.x(), p.y(), q.x(), q.y(), r.x(), r.y()); }
+    {
+      FT num, den;
+      squared_radiusC2(p.x(), p.y(),
+                       q.x(), q.y(),
+                       r.x(), r.y(),
+                       num, den);
+      return num / den;
+    }
   };
 
 } //namespace CartesianKernelFunctors
-
-// For the non specialized template will do the right thing,
-// namely return a copy of an FT
 
 namespace CartesianKernelFunctors {
 
@@ -1217,44 +1245,52 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_3     Point_3;
     typedef typename K::Sphere_3    Sphere_3;
     typedef typename K::Circle_3    Circle_3;
-  public:
-    typedef FT               result_type;
 
-    result_type
+public:
+    decltype(auto)
     operator()( const Sphere_3& s) const
     { return s.rep().squared_radius(); }
 
-    result_type
+    decltype(auto)
     operator()( const Circle_3& c) const
     { return c.rep().squared_radius(); }
 
-    result_type
+    FT
     operator()( const Point_3& /*p*/) const
     { return FT(0); }
 
-    result_type
+    FT
     operator()( const Point_3& p, const Point_3& q) const
     {
-      return squared_radiusC3(p.x(), p.y(), p.z(),
-                              q.x(), q.y(), q.z());
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       num, den);
+      return num / den;
     }
 
-    result_type
+    FT
     operator()( const Point_3& p, const Point_3& q, const Point_3& r) const
     {
-      return squared_radiusC3(p.x(), p.y(), p.z(),
-                              q.x(), q.y(), q.z(),
-                              r.x(), r.y(), r.z());
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       r.x(), r.y(), r.z(),
+                       num, den);
+      return num / den;
     }
 
-    result_type
+    FT
     operator()( const Point_3& p, const Point_3& q,
                 const Point_3& r, const Point_3& s) const
     {
-      return squared_radiusC3(p.x(), p.y(), p.z(),
-                              q.x(), q.y(), q.z(),
-                              r.x(), r.y(), r.z(),
-                              s.x(), s.y(), s.z());
+      FT num, den;
+      squared_radiusC3(p.x(), p.y(), p.z(),
+                       q.x(), q.y(), q.z(),
+                       r.x(), r.y(), r.z(),
+                       s.x(), s.y(), s.z(),
+                       num, den);
+      return num / den;
     }
   };
 
@@ -1265,10 +1301,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_3        Point_3;
     typedef typename K::Tetrahedron_3  Tetrahedron_3;
     typedef typename K::Iso_cuboid_3   Iso_cuboid_3;
-  public:
-    typedef FT               result_type;
 
-    result_type
+  public:
+    FT
     operator()(const Point_3& p0, const Point_3& p1,
                const Point_3& p2, const Point_3& p3) const
     {
@@ -1277,14 +1312,14 @@ namespace CartesianKernelFunctors {
                              p3.x()-p0.x(), p3.y()-p0.y(), p3.z()-p0.z())/6;
     }
 
-    result_type
+    FT
     operator()( const Tetrahedron_3& t ) const
     {
       return this->operator()(t.vertex(0), t.vertex(1),
                               t.vertex(2), t.vertex(3));
     }
 
-    result_type
+    FT
     operator()( const Iso_cuboid_3& c ) const
     { return c.rep().volume(); }
   };
@@ -1293,20 +1328,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_x_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Vector_2       Vector_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_2& p) const
     {
       return p.rep().x();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_2& v) const
     {
       return v.rep().x();
@@ -1316,20 +1348,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_x_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().x();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().x();
@@ -1340,20 +1369,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_y_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Vector_2       Vector_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_2& p) const
     {
       return p.rep().y();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_2& v) const
     {
       return v.rep().y();
@@ -1364,20 +1390,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_y_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().y();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().y();
@@ -1387,38 +1410,30 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_z_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().z();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().z();
     }
   };
 
-
-
   template <typename K>
   class Compute_dx_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Direction_2    Direction_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Direction_2& d) const
     {
       return d.rep().dx();
@@ -1428,13 +1443,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_dx_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Direction_3    Direction_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Direction_3& d) const
     {
       return d.rep().dx();
@@ -1444,13 +1456,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_dy_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Direction_2    Direction_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Direction_2& d) const
     {
       return d.rep().dy();
@@ -1460,13 +1469,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_dy_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Direction_3    Direction_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Direction_3& d) const
     {
       return d.rep().dy();
@@ -1476,13 +1482,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_dz_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Direction_3        Direction_3;
 
   public:
-    typedef const FT&               result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Direction_3& d) const
     {
       return d.rep().dz();
@@ -1492,20 +1495,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hx_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Vector_2       Vector_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_2& p) const
     {
       return p.rep().hx();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_2& v) const
     {
       return v.rep().hx();
@@ -1515,20 +1515,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hx_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().hx();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().hx();
@@ -1538,20 +1535,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hy_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Vector_2       Vector_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_2& p) const
     {
       return p.rep().hy();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_2& v) const
     {
       return v.rep().hy();
@@ -1561,20 +1555,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hy_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().hy();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().hy();
@@ -1584,20 +1575,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hz_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().hz();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().hz();
@@ -1607,20 +1595,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hw_2
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Vector_2       Vector_2;
 
   public:
-    typedef const FT&                  result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_2& p) const
     {
       return p.rep().hw();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_2& v) const
     {
       return v.rep().hw();
@@ -1630,20 +1615,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_hw_3
   {
-    typedef typename K::FT             FT;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
 
   public:
-    typedef const FT&                 result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Point_3& p) const
     {
       return p.rep().hw();
     }
 
-    result_type
+    decltype(auto)
     operator()(const Vector_3& v) const
     {
       return v.rep().hw();
@@ -1654,13 +1636,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_xmin_2
   {
-    typedef typename K::FT              FT;
     typedef typename K::Iso_rectangle_2 Iso_rectangle_2;
 
   public:
-    typedef const FT&                   result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Iso_rectangle_2& r) const
     {
       return (r.min)().x();
@@ -1670,13 +1649,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_xmax_2
   {
-    typedef typename K::FT              FT;
     typedef typename K::Iso_rectangle_2 Iso_rectangle_2;
 
   public:
-    typedef const FT&                   result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Iso_rectangle_2& r) const
     {
       return (r.max)().x();
@@ -1686,13 +1662,10 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_ymin_2
   {
-    typedef typename K::FT              FT;
     typedef typename K::Iso_rectangle_2 Iso_rectangle_2;
 
   public:
-    typedef const FT&                   result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Iso_rectangle_2& r) const
     {
       return (r.min)().y();
@@ -1702,29 +1675,24 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Compute_ymax_2
   {
-    typedef typename K::FT              FT;
     typedef typename K::Iso_rectangle_2 Iso_rectangle_2;
 
   public:
-    typedef const FT&                   result_type;
-
-    result_type
+    decltype(auto)
     operator()(const Iso_rectangle_2& r) const
     {
       return (r.max)().y();
     }
   };
 
-
   template <typename K>
   class Construct_barycenter_2
   {
     typedef typename K::FT          FT;
     typedef typename K::Point_2     Point_2;
-  public:
-    typedef Point_2                 result_type;
 
-    result_type
+  public:
+    Point_2
     operator()(const Point_2& p1, const FT&w1, const Point_2& p2) const
     {
       typename K::Construct_point_2 construct_point_2;
@@ -1733,7 +1701,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p1, const FT& w1, const Point_2& p2, const FT& w2) const
     {
       typename K::Construct_point_2 construct_point_2;
@@ -1742,7 +1710,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p1, const FT& w1, const Point_2& p2, const FT& w2,
                const Point_2& p3) const
     {
@@ -1752,7 +1720,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p1, const FT& w1, const Point_2& p2, const FT& w2,
                const Point_2& p3, const FT& w3) const
     {
@@ -1762,7 +1730,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p1, const FT& w1, const Point_2& p2, const FT& w2,
                const Point_2& p3, const FT& w3, const Point_2& p4) const
     {
@@ -1772,7 +1740,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p1, const FT& w1, const Point_2& p2, const FT& w2,
                const Point_2& p3, const FT& w3, const Point_2& p4, const FT& w4) const
     {
@@ -1789,10 +1757,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT          FT;
     typedef typename K::Point_3     Point_3;
-  public:
-    typedef Point_3                 result_type;
 
-    result_type
+  public:
+    Point_3
     operator()(const Point_3& p1, const FT&w1, const Point_3& p2) const
     {
       typename K::Construct_point_3 construct_point_3;
@@ -1801,7 +1768,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p1, const FT& w1, const Point_3& p2, const FT& w2) const
     {
       typename K::Construct_point_3 construct_point_3;
@@ -1810,7 +1777,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p1, const FT& w1, const Point_3& p2, const FT& w2,
                const Point_3& p3) const
     {
@@ -1820,7 +1787,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p1, const FT& w1, const Point_3& p2, const FT& w2,
                const Point_3& p3, const FT& w3) const
     {
@@ -1831,7 +1798,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p1, const FT& w1, const Point_3& p2, const FT& w2,
                const Point_3& p3, const FT& w3, const Point_3& p4) const
     {
@@ -1842,7 +1809,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p1, const FT& w1, const Point_3& p2, const FT& w2,
                const Point_3& p3, const FT& w3, const Point_3& p4, const FT& w4) const
     {
@@ -1867,16 +1834,15 @@ namespace CartesianKernelFunctors {
     Construct_orthogonal_vector_3;
     Construct_cross_product_vector_3 cp;
     Construct_orthogonal_vector_3 co;
-  public:
-    typedef Vector_3         result_type;
 
+  public:
     Construct_base_vector_3() {}
     Construct_base_vector_3(const Construct_cross_product_vector_3& cp_,
                             const Construct_orthogonal_vector_3& co_)
       : cp(cp_), co(co_)
     {}
 
-    result_type
+    Vector_3
     operator()( const Plane_3& h, int index ) const
     {
       if (index == 1) {
@@ -1918,10 +1884,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::Iso_rectangle_2  Iso_rectangle_2;
     typedef typename K::Triangle_2       Triangle_2;
     typedef typename K::Circle_2         Circle_2;
-  public:
-    typedef Bbox_2                       result_type;
 
-    result_type
+  public:
+    Bbox_2
     operator()(const Point_2& p) const
     {
       std::pair<double,double> xp = CGAL_NTS to_interval(p.x());
@@ -1929,11 +1894,11 @@ namespace CartesianKernelFunctors {
       return Bbox_2(xp.first, yp.first, xp.second, yp.second);
     }
 
-    result_type
+    Bbox_2
     operator()(const Segment_2& s) const
     { return s.source().bbox() + s.target().bbox(); }
 
-    result_type
+    Bbox_2
     operator()(const Triangle_2& t) const
     {
       Bbox_2 bb = this->operator()(t.vertex(0));
@@ -1953,14 +1918,14 @@ namespace CartesianKernelFunctors {
       */
     }
 
-    result_type
+    Bbox_2
     operator()(const Iso_rectangle_2& r) const
     {
       typename K::Construct_bbox_2 construct_bbox_2;
       return construct_bbox_2((r.min)()) + construct_bbox_2((r.max)());
     }
 
-    result_type
+    Bbox_2
     operator()(const Circle_2& c) const
     {
       typename K::Construct_bbox_2 construct_bbox_2;
@@ -1991,9 +1956,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Tetrahedron_3    Tetrahedron_3;
     typedef typename K::Sphere_3         Sphere_3;
     typedef typename K::Circle_3         Circle_3;
-  public:
-    typedef Bbox_3          result_type;
 
+  public:
     Bbox_3
     operator()(const Point_3& p) const
     {
@@ -2055,7 +2019,7 @@ namespace CartesianKernelFunctors {
                     maxx.sup(), maxy.sup(), maxz.sup());
     }
 
-    Bbox_3
+    decltype(auto)
     operator()(const Circle_3& c) const
     { return c.rep().bbox(); }
 
@@ -2068,10 +2032,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT      FT;
     typedef typename K::Point_2 Point_2;
     typedef typename K::Line_2  Line_2;
-  public:
-    typedef Line_2              result_type;
 
-    result_type
+  public:
+    Line_2
     operator()(const Point_2& p, const Point_2& q) const
     {
       FT a, b, c;
@@ -2079,7 +2042,7 @@ namespace CartesianKernelFunctors {
       return Line_2(a, b, c);
     }
 
-    result_type
+    Line_2
     operator()(const Line_2& p, const Line_2& q) const
     {
       FT a, b, c;
@@ -2096,10 +2059,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT        FT;
     typedef typename K::Point_3   Point_3;
     typedef typename K::Plane_3   Plane_3;
-  public:
-    typedef Plane_3               result_type;
 
-    result_type
+  public:
+    Plane_3
     operator()(const Point_3& p, const Point_3& q) const
     {
       FT a, b, c, d;
@@ -2109,7 +2071,7 @@ namespace CartesianKernelFunctors {
       return Plane_3(a, b, c, d);
     }
 
-    result_type
+    Plane_3
     operator()(const Plane_3& p, const Plane_3& q) const
     {
       FT a, b, c, d;
@@ -2126,10 +2088,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT          FT;
     typedef typename K::Point_2     Point_2;
     typedef typename K::Triangle_2  Triangle_2;
-  public:
-    typedef Point_2                 result_type;
 
-    result_type
+  public:
+    Point_2
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       typename K::Construct_point_2 construct_point_2;
@@ -2138,13 +2099,13 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Triangle_2& t) const
     {
       return this->operator()(t.vertex(0), t.vertex(1), t.vertex(2));
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p, const Point_2& q,
                const Point_2& r, const Point_2& s) const
     {
@@ -2162,10 +2123,9 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_3        Point_3;
     typedef typename K::Triangle_3     Triangle_3;
     typedef typename K::Tetrahedron_3  Tetrahedron_3;
-  public:
-    typedef Point_3                    result_type;
 
-    result_type
+  public:
+    Point_3
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       typename K::Construct_point_3 construct_point_3;
@@ -2177,7 +2137,7 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Point_3& p, const Point_3& q,
                const Point_3& r, const Point_3& s) const
     {
@@ -2191,13 +2151,13 @@ namespace CartesianKernelFunctors {
       return construct_point_3(x, y, z);
     }
 
-    result_type
+    Point_3
     operator()(const Triangle_3& t) const
     {
       return this->operator()(t.vertex(0), t.vertex(1), t.vertex(2));
     }
 
-    result_type
+    Point_3
     operator()(const Tetrahedron_3& t) const
     {
       return this->operator()(t.vertex(0), t.vertex(1),
@@ -2210,9 +2170,8 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::Point_2     Point_2;
     typedef typename K::Triangle_2  Triangle_2;
-  public:
-    typedef Point_2                 result_type;
 
+  public:
     Point_2
     operator()(const Point_2& p, const Point_2& q) const
     {
@@ -2220,7 +2179,7 @@ namespace CartesianKernelFunctors {
       return construct_midpoint_2(p, q);
     }
 
-    result_type
+    Point_2
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       typename K::Construct_point_2 construct_point_2;
@@ -2230,7 +2189,7 @@ namespace CartesianKernelFunctors {
       return construct_point_2(x, y);
     }
 
-    result_type
+    Point_2
     operator()(const Triangle_2& t) const
     {
       return this->operator()(t.vertex(0), t.vertex(1), t.vertex(2));
@@ -2244,9 +2203,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Tetrahedron_3  Tetrahedron_3;
     typedef typename K::Triangle_3     Triangle_3;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef Point_3                    result_type;
 
+  public:
     Point_3
     operator()(const Point_3& p, const Point_3& q) const
     {
@@ -2257,50 +2215,13 @@ namespace CartesianKernelFunctors {
     Point_3
     operator()(const Point_3& p, const Point_3& q, const Point_3& s) const
     {
-      typename K::Construct_point_3 construct_point_3;
-      // Translate s to origin to simplify the expression.
-      FT psx = p.x()-s.x();
-      FT psy = p.y()-s.y();
-      FT psz = p.z()-s.z();
-      FT ps2 = CGAL_NTS square(psx) + CGAL_NTS square(psy) + CGAL_NTS square(psz);
-      FT qsx = q.x()-s.x();
-      FT qsy = q.y()-s.y();
-      FT qsz = q.z()-s.z();
-      FT qs2 = CGAL_NTS square(qsx) + CGAL_NTS square(qsy) + CGAL_NTS square(qsz);
-      FT rsx = psy*qsz-psz*qsy;
-      FT rsy = psz*qsx-psx*qsz;
-      FT rsz = psx*qsy-psy*qsx;
+      FT x, y, z;
+      circumcenterC3(p.x(), p.y(), p.z(),
+                     q.x(), q.y(), q.z(),
+                     s.x(), s.y(), s.z(),
+                     x, y, z);
 
-      // The following determinants can be developped and simplified.
-      //
-      // FT num_x = determinant(psy,psz,ps2,
-      //                              qsy,qsz,qs2,
-      //                              rsy,rsz,0);
-      // FT num_y = determinant(psx,psz,ps2,
-      //                              qsx,qsz,qs2,
-      //                              rsx,rsz,0);
-      // FT num_z = determinant(psx,psy,ps2,
-      //                              qsx,qsy,qs2,
-      //                              rsx,rsy,0);
-
-      FT num_x = ps2 * determinant(qsy,qsz,rsy,rsz)
-               - qs2 * determinant(psy,psz,rsy,rsz);
-      FT num_y = ps2 * determinant(qsx,qsz,rsx,rsz)
-               - qs2 * determinant(psx,psz,rsx,rsz);
-      FT num_z = ps2 * determinant(qsx,qsy,rsx,rsy)
-               - qs2 * determinant(psx,psy,rsx,rsy);
-
-      FT den   = determinant(psx,psy,psz,
-                             qsx,qsy,qsz,
-                             rsx,rsy,rsz);
-
-      CGAL_kernel_assertion( den != 0 );
-      FT inv = 1 / (2 * den);
-
-      FT x = s.x() + num_x*inv;
-      FT y = s.y() - num_y*inv;
-      FT z = s.z() + num_z*inv;
-      return construct_point_3(x, y, z);
+      return Point_3(x, y, z);
     }
 
     Point_3
@@ -2313,40 +2234,14 @@ namespace CartesianKernelFunctors {
     operator()(const Point_3& p, const Point_3& q,
                const Point_3& r, const Point_3& s) const
     {
-      typename K::Construct_point_3 construct_point_3;
-      // Translate p to origin to simplify the expression.
-      FT qpx = q.x()-p.x();
-      FT qpy = q.y()-p.y();
-      FT qpz = q.z()-p.z();
-      FT qp2 = CGAL_NTS square(qpx) + CGAL_NTS square(qpy) + CGAL_NTS square(qpz);
-      FT rpx = r.x()-p.x();
-      FT rpy = r.y()-p.y();
-      FT rpz = r.z()-p.z();
-      FT rp2 = CGAL_NTS square(rpx) + CGAL_NTS square(rpy) + CGAL_NTS square(rpz);
-      FT spx = s.x()-p.x();
-      FT spy = s.y()-p.y();
-      FT spz = s.z()-p.z();
-      FT sp2 = CGAL_NTS square(spx) + CGAL_NTS square(spy) + CGAL_NTS square(spz);
+      FT x, y, z;
+      circumcenterC3(p.x(), p.y(), p.z(),
+                     q.x(), q.y(), q.z(),
+                     r.x(), r.y(), r.z(),
+                     s.x(), s.y(), s.z(),
+                     x, y, z);
 
-      FT num_x = determinant(qpy,qpz,qp2,
-                             rpy,rpz,rp2,
-                             spy,spz,sp2);
-      FT num_y = determinant(qpx,qpz,qp2,
-                             rpx,rpz,rp2,
-                             spx,spz,sp2);
-      FT num_z = determinant(qpx,qpy,qp2,
-                             rpx,rpy,rp2,
-                             spx,spy,sp2);
-      FT den   = determinant(qpx,qpy,qpz,
-                             rpx,rpy,rpz,
-                             spx,spy,spz);
-      CGAL_kernel_assertion( ! CGAL_NTS is_zero(den) );
-      FT inv = 1 / (2 * den);
-
-      FT x = p.x() + num_x*inv;
-      FT y = p.y() - num_y*inv;
-      FT z = p.z() + num_z*inv;
-      return construct_point_3(x, y, z);
+      return Point_3(x, y, z);
     }
 
     Point_3
@@ -2357,16 +2252,12 @@ namespace CartesianKernelFunctors {
     }
   };
 
-
-
-
   template <typename K>
   class Construct_cross_product_vector_3
   {
     typedef typename K::Vector_3  Vector_3;
-  public:
-    typedef Vector_3              result_type;
 
+  public:
     Vector_3
     operator()(const Vector_3& v, const Vector_3& w) const
     {
@@ -2385,15 +2276,14 @@ namespace CartesianKernelFunctors {
     typedef typename K::Construct_base_vector_3    Construct_base_vector_3;
     typedef typename K::Construct_point_on_3       Construct_point_on_3;
     typedef typename K::Construct_scaled_vector_3  Construct_scaled_vector_3;
-    typedef typename K::Construct_translated_point_3
-    Construct_translated_point_3;
+    typedef typename K::Construct_translated_point_3 Construct_translated_point_3;
+
     Construct_base_vector_3 cb;
     Construct_point_on_3 cp;
     Construct_scaled_vector_3 cs;
     Construct_translated_point_3 ct;
-  public:
-    typedef Point_3          result_type;
 
+  public:
     Construct_lifted_point_3() {}
     Construct_lifted_point_3(const Construct_base_vector_3& cb_,
                              const Construct_point_on_3& cp_,
@@ -2422,8 +2312,6 @@ namespace CartesianKernelFunctors {
     typedef typename K::RT              RT;
 
   public:
-    typedef Direction_2                 result_type;
-
     Rep // Direction_2
     operator()(Return_base_tag, const RT& x, const RT& y) const
     { return Rep(x, y); }
@@ -2498,9 +2386,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Segment_3       Segment_3;
     typedef typename K::RT              RT;
     typedef typename Direction_3::Rep   Rep;
-  public:
-    typedef Direction_3       result_type;
 
+  public:
     Rep // Direction_3
     operator()(Return_base_tag, const RT& x, const RT& y, const RT& z) const
     { return Rep(x, y, z); }
@@ -2551,9 +2438,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Vector_3    Vector_3;
     typedef typename K::Line_3      Line_3;
     typedef typename Line_3::Rep    Rep;
-  public:
-    typedef Line_3           result_type;
 
+  public:
     Line_3
     operator()( const Point_3& p, const Point_3& q, const Point_3& s) const
     {
@@ -2572,7 +2458,7 @@ namespace CartesianKernelFunctors {
       FT rsy = psz*qsx-psx*qsz;
       FT rsz = psx*qsy-psy*qsx;
 
-      // The following determinants can be developped and simplified.
+      // The following determinants can be developed and simplified.
       //
       // FT num_x = determinant(psy,psz,ps2,
       //                              qsy,qsz,qs2,
@@ -2603,7 +2489,6 @@ namespace CartesianKernelFunctors {
       FT z = s.z() + num_z*inv;
       return Rep(Point_3(x, y, z), Vector_3(rsx, rsy, rsz));
     }
-
   };
 
   template <typename K>
@@ -2616,8 +2501,6 @@ namespace CartesianKernelFunctors {
     typedef typename Iso_rectangle_2::Rep     Rep;
 
   public:
-    typedef Iso_rectangle_2              result_type;
-
     Rep // Iso_rectangle_2
     operator()(Return_base_tag, const Point_2& p, const Point_2& q, int) const
     {
@@ -2721,10 +2604,10 @@ namespace CartesianKernelFunctors {
     typedef typename K::Line_2                    Line_2;
     typedef typename Line_2::Rep                  Rep;
     typedef typename K::Construct_point_on_2      Construct_point_on_2;
-    Construct_point_on_2 c;
-  public:
-    typedef Line_2            result_type;
 
+    Construct_point_on_2 c;
+
+  public:
     Construct_line_2() {}
     Construct_line_2(const Construct_point_on_2& c_) : c(c_) {}
 
@@ -2800,9 +2683,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Line_3                    Line_3;
     typedef typename K::Vector_3                  Vector_3;
     typedef typename Line_3::Rep                  Rep;
-  public:
-    typedef Line_3            result_type;
 
+  public:
     Rep // Line_3
     operator()(Return_base_tag, const Point_3& p, const Point_3& q) const
     { return Rep(p, Vector_3(p, q)); }
@@ -2851,9 +2733,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT        FT;
     typedef typename K::Point_2   Point_2;
     typedef typename K::Segment_2 Segment_2;
-  public:
-    typedef Point_2          result_type;
 
+  public:
     Point_2
     operator()(const Point_2& p, const Point_2& q) const
     {
@@ -2881,9 +2762,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT        FT;
     typedef typename K::Point_3   Point_3;
     typedef typename K::Segment_3 Segment_3;
-  public:
-    typedef Point_3               result_type;
 
+  public:
     Point_3
     operator()(const Point_3& p, const Point_3& q) const
     {
@@ -2909,9 +2789,8 @@ namespace CartesianKernelFunctors {
   class Construct_opposite_vector_2
   {
     typedef typename K::Vector_2    Vector_2;
-  public:
-    typedef Vector_2                result_type;
 
+  public:
     Vector_2
     operator()( const Vector_2& v) const
     { return Vector_2(-v.x(), -v.y()); }
@@ -2921,9 +2800,8 @@ namespace CartesianKernelFunctors {
   class Construct_difference_of_vectors_2
   {
     typedef typename K::Vector_2    Vector_2;
-  public:
-    typedef Vector_2                result_type;
 
+  public:
     Vector_2
     operator()( const Vector_2& v, const Vector_2& w) const
     { return Vector_2(v.x()-w.x(), v.y()-w.y()); }
@@ -2933,9 +2811,8 @@ namespace CartesianKernelFunctors {
   class Construct_difference_of_vectors_3
   {
     typedef typename K::Vector_3    Vector_3;
-  public:
-    typedef Vector_3                result_type;
 
+  public:
     Vector_3
     operator()( const Vector_3& v, const Vector_3& w) const
     { return Vector_3(v.x()-w.x(), v.y()-w.y(), v.z()-w.z()); }
@@ -2948,8 +2825,6 @@ namespace CartesianKernelFunctors {
   public:
     typedef typename K::Weighted_point_2                Weighted_point_2;
     typedef typename K::Line_2                          Line_2;
-
-    typedef Line_2           result_type;
 
     Line_2
     operator() ( const Weighted_point_2 & p, const Weighted_point_2 & q) const
@@ -2968,9 +2843,8 @@ namespace CartesianKernelFunctors {
   class Construct_sum_of_vectors_2
   {
     typedef typename K::Vector_2    Vector_2;
-  public:
-    typedef Vector_2                result_type;
 
+  public:
     Vector_2
     operator()( const Vector_2& v, const Vector_2& w) const
     { return Vector_2(v.x()+w.x(), v.y()+w.y()); }
@@ -2980,9 +2854,8 @@ namespace CartesianKernelFunctors {
   class Construct_sum_of_vectors_3
   {
     typedef typename K::Vector_3    Vector_3;
-  public:
-    typedef Vector_3                result_type;
 
+  public:
     Vector_3
     operator()( const Vector_3& v, const Vector_3& w) const
     { return Vector_3(v.x()+w.x(), v.y()+w.y(), v.z()+w.z()); }
@@ -2992,9 +2865,8 @@ namespace CartesianKernelFunctors {
   class Construct_opposite_vector_3
   {
     typedef typename K::Vector_3    Vector_3;
-  public:
-    typedef Vector_3                result_type;
 
+  public:
     Vector_3
     operator()( const Vector_3& v) const
     { return Vector_3(-v.x(), -v.y(), -v.z()); }
@@ -3007,9 +2879,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_3     Point_3;
     typedef typename K::Vector_3    Vector_3;
     typedef typename K::Plane_3     Plane_3;
-  public:
-    typedef Vector_3                result_type;
 
+  public:
     Vector_3
     operator()( const Plane_3& p ) const
     { return Vector_3(p.a(), p.b(), p.c()); }
@@ -3031,15 +2902,26 @@ namespace CartesianKernelFunctors {
 
       return construct_vector(vx, vy, vz);
     }
+
+    Vector_3
+    operator()( Origin, const Point_3& q, const Point_3& r ) const
+    {
+      // Cross product oq * or
+      FT vx = q.y()*r.z() - r.y()*q.z();
+      FT vy = q.z()*r.x() - r.z()*q.x();
+      FT vz = q.x()*r.y() - r.x()*q.y();
+      typename K::Construct_vector_3 construct_vector;
+
+      return construct_vector(vx, vy, vz);
+    }
   };
 
   template <typename K>
   class Construct_perpendicular_vector_2
   {
     typedef typename K::Vector_2   Vector_2;
-  public:
-    typedef Vector_2               result_type;
 
+  public:
     Vector_2
     operator()( const Vector_2& v, Orientation o) const
     {
@@ -3055,9 +2937,8 @@ namespace CartesianKernelFunctors {
   class Construct_perpendicular_direction_2
   {
     typedef typename K::Direction_2   Direction_2;
-  public:
-    typedef Direction_2               result_type;
 
+  public:
     Direction_2
     operator()( const Direction_2& d, Orientation o) const
     {
@@ -3075,9 +2956,8 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::Line_2    Line_2;
     typedef typename K::Point_2   Point_2;
-  public:
-    typedef Line_2                result_type;
 
+  public:
     Line_2
     operator()( const Line_2& l, const Point_2& p) const
     {
@@ -3097,34 +2977,12 @@ namespace CartesianKernelFunctors {
     typedef typename K::Weighted_point_2 Weighted_point_2;
     typedef typename K::Line_2     Line_2;
     typedef typename Point_2::Rep  Rep;
+
   public:
-
-    template<typename>
-    struct result {
-      typedef Point_2 type;
-    };
-
-    template<typename F>
-    struct result<F(Weighted_point_2)> {
-      typedef const Point_2& type;
-    };
-
-    template<typename F>
-    struct result<F(Point_2)> {
-      typedef const Point_2& type;
-    };
-
+    template <class ...Args>
     Rep // Point_2
-    operator()(Return_base_tag, Origin o) const
-    { return Rep(o); }
-
-    Rep // Point_2
-    operator()(Return_base_tag, const RT& x, const RT& y) const
-    { return Rep(x, y); }
-
-    Rep // Point_2
-    operator()(Return_base_tag, const RT& x, const RT& y, const RT& w) const
-    { return Rep(x, y, w); }
+    operator()(Return_base_tag, Args&& ...args) const
+    { return Rep(std::forward<Args>(args)...); }
 
     Point_2
     operator()(const Line_2& l) const
@@ -3136,7 +2994,7 @@ namespace CartesianKernelFunctors {
     }
 
     Point_2
-    operator()(const Line_2& l, const FT i) const
+    operator()(const Line_2& l, const FT& i) const
     {
       typename K::Construct_point_2 construct_point_2;
       typename K::FT x, y;
@@ -3148,7 +3006,7 @@ namespace CartesianKernelFunctors {
     operator()(const Point_2 & p) const
     { return p; }
 
-    const Point_2&
+    decltype(auto)
     operator()(const Weighted_point_2 & p) const
     { return p.rep().point(); }
 
@@ -3159,6 +3017,10 @@ namespace CartesianKernelFunctors {
     Point_2
     operator()(const RT& x, const RT& y) const
     { return Point_2(x, y); }
+
+    Point_2
+    operator()(RT&& x, RT&& y) const
+    { return Point_2(std::move(x), std::move(y)); }
 
     Point_2
     operator()(const RT& x, const RT& y, const RT& w) const
@@ -3174,40 +3036,16 @@ namespace CartesianKernelFunctors {
     typedef typename Point_3::Rep        Rep;
 
   public:
-
-    template<typename>
-    struct result {
-      typedef Point_3 type;
-    };
-
-    template<typename F>
-    struct result<F(Weighted_point_3)> {
-      typedef const Point_3& type;
-    };
-
-    template<typename F>
-    struct result<F(Point_3)> {
-      typedef const Point_3& type;
-    };
-
-
+    template <class ...Args>
     Rep // Point_3
-    operator()(Return_base_tag, Origin o) const
-    { return Rep(o); }
-
-    Rep // Point_3
-    operator()(Return_base_tag, const RT& x, const RT& y, const RT& z) const
-    { return Rep(x, y, z); }
-
-    Rep // Point_3
-    operator()(Return_base_tag, const RT& x, const RT& y, const RT& z, const RT& w) const
-    { return Rep(x, y, z, w); }
+    operator()(Return_base_tag, Args&& ...args) const
+    { return Rep(std::forward<Args>(args)...); }
 
     const Point_3&
     operator()(const Point_3 & p) const
     { return p; }
 
-    const Point_3&
+    decltype(auto)
     operator()(const Weighted_point_3 & p) const
     { return p.rep().point(); }
 
@@ -3218,6 +3056,10 @@ namespace CartesianKernelFunctors {
     Point_3
     operator()(const RT& x, const RT& y, const RT& z) const
     { return Point_3(x, y, z); }
+
+    Point_3
+    operator()(RT&& x, RT&& y, RT&& z) const
+    { return Point_3(std::move(x), std::move(y), std::move(z)); }
 
     Point_3
     operator()(const RT& x, const RT& y, const RT& z, const RT& w) const
@@ -3232,9 +3074,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_2             Point_2;
     typedef typename K::Weighted_point_2    Weighted_point_2;
     typedef typename Weighted_point_2::Rep  Rep;
-  public:
-    typedef Weighted_point_2                result_type;
 
+  public:
     Rep
     operator()(Return_base_tag, Origin o) const
     { return Rep(o); }
@@ -3275,9 +3116,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_3             Point_3;
     typedef typename K::Weighted_point_3    Weighted_point_3;
     typedef typename Weighted_point_3::Rep  Rep;
-  public:
-    typedef Weighted_point_3                result_type;
 
+  public:
     Rep
     operator()(Return_base_tag, Origin o) const
     { return Rep(o); }
@@ -3317,9 +3157,10 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::Point_2    Point_2;
     typedef typename K::Line_2     Line_2;
-  public:
-    typedef Point_2                result_type;
+    typedef typename K::Segment_2  Segment_2;
+    typedef typename K::Triangle_2 Triangle_2;
 
+  public:
     Point_2
     operator()( const Line_2& l, const Point_2& p ) const
     {
@@ -3328,6 +3169,18 @@ namespace CartesianKernelFunctors {
       line_project_pointC2(l.a(), l.b(), l.c(), p.x(), p.y(), x, y);
       return construct_point_2(x, y);
     }
+
+    Point_2
+    operator()(const Segment_2& s, const Point_2& p) const
+    { return CommonKernelFunctors::Construct_projected_point_2<K>()(s, p, K()); }
+
+    Point_2
+    operator()(const Triangle_2& t, const Point_2& p) const
+    { return CommonKernelFunctors::Construct_projected_point_2<K>()(t, p, K()); }
+
+    const Point_2&
+    operator()(const Point_2& p, const Point_2& q) const
+    { return CommonKernelFunctors::Construct_projected_point_2<K>()(p, q, K()); }
   };
 
 
@@ -3343,16 +3196,6 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT         FT;
 
   public:
-    template<typename>
-    struct result {
-      typedef const Point_3 type;
-    };
-
-    template<typename F>
-    struct result<F(Point_3, Point_3)> {
-      typedef const Point_3& type;
-    };
-
     Point_3
     operator()( const Line_3& l, const Point_3& p ) const
     {
@@ -3401,10 +3244,7 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT                 FT;
 
   public:
-
-    typedef Line_2 result_type;
-
-    result_type
+    Line_2
     operator() (const Circle_2 & c1, const Circle_2 & c2) const
     {
       // Concentric Circles don't have radical line
@@ -3427,10 +3267,7 @@ namespace CartesianKernelFunctors {
     typedef typename K::FT                 FT;
 
   public:
-
-    typedef Plane_3 result_type;
-
-    result_type
+    Plane_3
     operator() (const Sphere_3 & s1, const Sphere_3 & s2) const
     {
       // Concentric Spheres don't have radical plane
@@ -3454,10 +3291,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT         FT;
     typedef typename K::Vector_2   Vector_2;
-  public:
-    typedef Vector_2               result_type;
 
-    Vector_2
+  public:
+    [[nodiscard]] Vector_2
     operator()( const Vector_2& v, const FT& c) const
     {
       return Vector_2(c * v.x(), c * v.y());
@@ -3469,10 +3305,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT         FT;
     typedef typename K::Vector_2   Vector_2;
-  public:
-    typedef Vector_2               result_type;
 
-    Vector_2
+  public:
+    [[nodiscard]] Vector_2
     operator()( const Vector_2& v, const FT& c) const
     {
       return Vector_2(v.x()/c, v.y()/c);
@@ -3484,10 +3319,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT         FT;
     typedef typename K::Vector_3   Vector_3;
-  public:
-    typedef Vector_3               result_type;
 
-    Vector_3
+  public:
+    [[nodiscard]] Vector_3
     operator()( const Vector_3& v, const FT& c) const
     {
       return Vector_3(v.x()/c, v.y()/c, v.z()/c);
@@ -3499,10 +3333,9 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::FT         FT;
     typedef typename K::Vector_3   Vector_3;
-  public:
-    typedef Vector_3               result_type;
 
-    Vector_3
+  public:
+    [[nodiscard]] Vector_3
     operator()( const Vector_3& w, const FT& c) const
     {
       return Vector_3(c * w.x(), c * w.y(), c * w.z());
@@ -3514,17 +3347,16 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::Point_2   Point_2;
     typedef typename K::Vector_2  Vector_2;
-  public:
-    typedef Point_2               result_type;
 
-    Point_2
+  public:
+    [[nodiscard]] Point_2
     operator()( const Point_2& p, const Vector_2& v) const
     {
       typename K::Construct_point_2 construct_point_2;
       return construct_point_2(p.x() + v.x(), p.y() + v.y());
     }
 
-    Point_2
+    [[nodiscard]] Point_2
     operator()( const Origin& , const Vector_2& v) const
     {
       typename K::Construct_point_2 construct_point_2;
@@ -3537,17 +3369,16 @@ namespace CartesianKernelFunctors {
   {
     typedef typename K::Point_3   Point_3;
     typedef typename K::Vector_3  Vector_3;
-  public:
-    typedef Point_3               result_type;
 
-    Point_3
+  public:
+    [[nodiscard]] Point_3
     operator()( const Point_3& p, const Vector_3& v) const
     {
       typename K::Construct_point_3 construct_point_3;
       return construct_point_3(p.x() + v.x(), p.y() + v.y(), p.z() + v.z());
     }
 
-    Point_3
+    [[nodiscard]] Point_3
     operator()( const Origin& , const Vector_3& v) const
     {
       typename K::Construct_point_3 construct_point_3;
@@ -3567,9 +3398,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Point_2      Point_2;
     typedef typename K::Direction_2  Direction_2;
     typedef typename Vector_2::Rep   Rep;
-  public:
-    typedef Vector_2                 result_type;
 
+  public:
     Rep // Vector_2
     operator()(Return_base_tag, const Point_2& p, const Point_2& q) const
     { return Rep(q.x() - p.x(), q.y() - p.y()); }
@@ -3606,11 +3436,17 @@ namespace CartesianKernelFunctors {
     operator()(Return_base_tag, const RT& x, const RT& y) const
     { return Rep(x, y); }
 
+    Rep
+    operator()(Return_base_tag, RT&& x, RT&& y) const
+    { return Rep(std::move(x), std::move(y)); }
+
     Rep // Vector_2
     operator()(Return_base_tag, const RT& x, const RT& y, const RT& w) const
     { return Rep(x, y, w); }
 
-
+    Rep
+    operator()(Return_base_tag, RT&& x, RT&& y, RT&& w) const
+    { return Rep(std::move(x), std::move(y), std::move(w)); }
 
     Vector_2
     operator()( const Point_2& p, const Point_2& q) const
@@ -3665,9 +3501,8 @@ namespace CartesianKernelFunctors {
     typedef typename K::Vector_3     Vector_3;
     typedef typename K::Point_3      Point_3;
     typedef typename Vector_3::Rep   Rep;
-  public:
-    typedef Vector_3                 result_type;
 
+  public:
     Rep // Vector_3
     operator()(Return_base_tag, const Point_3& p, const Point_3& q) const
     {
@@ -3709,6 +3544,10 @@ namespace CartesianKernelFunctors {
     Rep // Vector_3
     operator()(Return_base_tag, const RT& x, const RT& y, const RT& z) const
     { return Rep(x, y, z); }
+
+    Rep // Vector_3
+    operator()(Return_base_tag, RT&& x, RT&& y, RT&& z) const
+    { return Rep(std::move(x), std::move(y), std::move(z)); }
 
     Rep // Vector_3
     operator()(Return_base_tag, const RT& x, const RT& y, const RT& z, const RT& w) const
@@ -3767,22 +3606,13 @@ namespace CartesianKernelFunctors {
     typedef typename K::Segment_2        Segment_2;
     typedef typename K::Iso_rectangle_2  Iso_rectangle_2;
     typedef typename K::Triangle_2       Triangle_2;
+
   public:
-    template<class>
-    struct result {
-      typedef const Point_2& type;
-    };
-
-    template<typename F>
-    struct result<F(Iso_rectangle_2, int)> {
-      typedef Point_2 type;
-    };
-
-    const Point_2 &
+    decltype(auto)
     operator()( const Segment_2& s, int i) const
     { return s.vertex(i); }
 
-    const Point_2 &
+    decltype(auto)
     operator()( const Triangle_2& t, int i) const
     { return t.rep().vertex(i); }
 
@@ -3805,6 +3635,7 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Coplanar_orientation_3
   {
+    typedef typename K::Orientation  Orientation;
     typedef typename K::Point_3      Point_3;
 #ifdef CGAL_kernel_exactness_preconditions
     typedef typename K::Coplanar_3   Coplanar_3;
@@ -3812,9 +3643,8 @@ namespace CartesianKernelFunctors {
     Coplanar_3 cp;
     Collinear_3 cl;
 #endif // CGAL_kernel_exactness_preconditions
-  public:
-    typedef typename K::Orientation  result_type;
 
+  public:
 #ifdef CGAL_kernel_exactness_preconditions
     Coplanar_orientation_3() {}
     Coplanar_orientation_3(const Coplanar_3& cp_, const Collinear_3& cl_)
@@ -3822,7 +3652,7 @@ namespace CartesianKernelFunctors {
     {}
 #endif // CGAL_kernel_exactness_preconditions
 
-    result_type
+    Orientation
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       return coplanar_orientationC3(p.x(), p.y(), p.z(),
@@ -3830,7 +3660,7 @@ namespace CartesianKernelFunctors {
                                     r.x(), r.y(), r.z());
     }
 
-    result_type
+    Orientation
     operator()( const Point_3& p, const Point_3& q,
                 const Point_3& r, const Point_3& s) const
     {
@@ -3853,16 +3683,16 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Coplanar_side_of_bounded_circle_3
   {
-    typedef typename K::Point_3   Point_3;
+    typedef typename K::Bounded_side Bounded_side;
+    typedef typename K::Point_3      Point_3;
 #ifdef CGAL_kernel_exactness_preconditions
     typedef typename K::Coplanar_3   Coplanar_3;
     typedef typename K::Collinear_3  Collinear_3;
     Coplanar_3 cp;
     Collinear_3 cl;
 #endif // CGAL_kernel_exactness_preconditions
-  public:
-    typedef typename K::Bounded_side     result_type;
 
+  public:
 #ifdef CGAL_kernel_exactness_preconditions
     Coplanar_side_of_bounded_circle_3() {}
     Coplanar_side_of_bounded_circle_3(const Coplanar_3& cp_,
@@ -3871,7 +3701,7 @@ namespace CartesianKernelFunctors {
     {}
 #endif // CGAL_kernel_exactness_preconditions
 
-    result_type
+    Bounded_side
     operator()( const Point_3& p, const Point_3& q,
                 const Point_3& r, const Point_3& t) const
     {
@@ -3891,11 +3721,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_xy_3
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_3    Point_3;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     {
       return CGAL_AND( p.x() == q.x() , p.y() == q.y() );
@@ -3905,11 +3735,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_x_2
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_2    Point_2;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     { return p.x() == q.x(); }
   };
@@ -3917,11 +3747,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_x_3
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_3    Point_3;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.x() == q.x(); }
   };
@@ -3929,11 +3759,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_y_2
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_2    Point_2;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     { return p.y() == q.y(); }
   };
@@ -3941,11 +3771,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_y_3
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_3    Point_3;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.y() == q.y(); }
   };
@@ -3953,11 +3783,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Equal_z_3
   {
+    typedef typename K::Boolean    Boolean;
     typedef typename K::Point_3    Point_3;
-  public:
-    typedef typename K::Boolean    result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.z() == q.z(); }
   };
@@ -3965,6 +3795,7 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Has_on_3
   {
+    typedef typename K::Boolean          Boolean;
     typedef typename K::FT               FT;
     typedef typename K::Point_3          Point_3;
     typedef typename K::Vector_3         Vector_3;
@@ -3975,30 +3806,29 @@ namespace CartesianKernelFunctors {
     typedef typename K::Triangle_3       Triangle_3;
     typedef typename K::Circle_3         Circle_3;
     typedef typename K::Sphere_3         Sphere_3;
-  public:
-    typedef typename K::Boolean          result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Line_3& l, const Point_3& p) const
     { return l.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()( const Ray_3& r, const Point_3& p) const
     { return r.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()( const Segment_3& s, const Point_3& p) const
-    { return s.has_on(p); }
+    { return s.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()( const Plane_3& pl, const Point_3& p) const
     { return pl.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()( const Plane_3& pl, const Line_3& l) const
     { return pl.rep().has_on(l); }
 
-    result_type
+    Boolean
     operator()( const Triangle_3& t, const Point_3& p) const
     {
       Point_3  o  = t.vertex(0) + t.supporting_plane().orthogonal_vector();
@@ -4012,19 +3842,19 @@ namespace CartesianKernelFunctors {
           && ((alpha+beta+gamma == denum));
     }
 
-    result_type
+    Boolean
     operator()(const Circle_3 &a, const Point_3 &p) const
     { return a.rep().has_on(p); }
 
-    result_type
+    Needs_FT<Boolean>
     operator()(const Sphere_3 &a, const Circle_3 &p) const
     { return a.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()(const Sphere_3 &a, const Point_3 &p) const
     { return a.rep().has_on(p); }
 
-    result_type
+    Boolean
     operator()(const Plane_3 &a, const Circle_3 &p) const
     { return a.rep().has_on(p); }
 
@@ -4034,11 +3864,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_distance_to_point_2
   {
+    typedef typename K::Boolean   Boolean;
     typedef typename K::Point_2   Point_2;
-  public:
-    typedef typename K::Boolean   result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       return has_smaller_dist_to_pointC2(p.x(), p.y(),
@@ -4050,11 +3880,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_distance_to_point_3
   {
+    typedef typename K::Boolean   Boolean;
     typedef typename K::Point_3   Point_3;
-  public:
-    typedef typename K::Boolean   result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_3& p, const Point_3& q, const Point_3& r) const
     {
       return has_smaller_dist_to_pointC3(p.x(), p.y(), p.z(),
@@ -4067,13 +3897,13 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_signed_distance_to_line_2
   {
+    typedef typename K::Boolean   Boolean;
     typedef typename K::Point_2   Point_2;
     typedef typename K::Line_2    Line_2;
     typedef typename K::Equal_2   Equal_2;
-  public:
-    typedef typename K::Boolean   result_type;
 
-    result_type
+  public:
+    Boolean
     operator()(const Point_2& a, const Point_2& b,
                const Point_2& c, const Point_2& d) const
     {
@@ -4085,7 +3915,7 @@ namespace CartesianKernelFunctors {
                                         d.x(), d.y()) == SMALLER;
     }
 
-    result_type
+    Boolean
     operator()(const Line_2& l, const Point_2& p, const Point_2& q) const
     {
       return has_smaller_signed_dist_to_directionC2(l.a(), l.b(),
@@ -4097,13 +3927,13 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_signed_distance_to_plane_3
   {
+    typedef typename K::Boolean       Boolean;
     typedef typename K::Point_3       Point_3;
     typedef typename K::Plane_3       Plane_3;
     typedef typename K::Collinear_3   Collinear_3;
-  public:
-    typedef typename K::Boolean       result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Plane_3& h, const Point_3& p, const Point_3& q) const
     {
       return has_smaller_signed_dist_to_directionC3(h.a(), h.b(), h.c(),
@@ -4111,7 +3941,7 @@ namespace CartesianKernelFunctors {
                                                     q.x(), q.y(), q.z());
     }
 
-    result_type
+    Boolean
     operator()( const Point_3& hp, const Point_3& hq,  const Point_3& hr,
                 const Point_3& p, const Point_3& q) const
     {
@@ -4128,16 +3958,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_xyz_3
   {
+    typedef typename K::Boolean         Boolean;
     typedef typename K::Point_3         Point_3;
     typedef typename K::Compare_xyz_3   Compare_xyz_3;
-    Compare_xyz_3 c;
-  public:
-    typedef typename K::Boolean         result_type;
 
+    Compare_xyz_3 c;
+
+  public:
     Less_xyz_3() {}
     Less_xyz_3(const Compare_xyz_3& c_) : c(c_) {}
 
-    result_type
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return c(p, q) == SMALLER; }
   };
@@ -4145,16 +3976,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_xy_2
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Compare_xy_2   Compare_xy_2;
-    Compare_xy_2 c;
-  public:
-    typedef typename K::Boolean        result_type;
 
+    Compare_xy_2 c;
+
+  public:
     Less_xy_2() {}
     Less_xy_2(const Compare_xy_2& c_) : c(c_) {}
 
-    result_type
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     { return c(p, q) == SMALLER; }
   };
@@ -4162,16 +3994,17 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_xy_3
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Compare_xy_3   Compare_xy_3;
-    Compare_xy_3 c;
-  public:
-    typedef typename K::Boolean        result_type;
 
+    Compare_xy_3 c;
+
+  public:
     Less_xy_3() {}
     Less_xy_3(const Compare_xy_3& c_) : c(c_) {}
 
-    result_type
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return c(p, q) == SMALLER; }
   };
@@ -4179,11 +4012,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_x_2
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_2        Point_2;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     { return p.x() < q.x(); }
   };
@@ -4191,11 +4024,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_x_3
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.x() < q.x(); }
   };
@@ -4203,11 +4036,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_yx_2
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_2        Point_2;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     {
       return compare_lexicographically_xyC2(p.y(), p.x(),
@@ -4218,11 +4051,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_y_2
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_2        Point_2;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_2& p, const Point_2& q) const
     { return p.y() < q.y(); }
   };
@@ -4230,11 +4063,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_y_3
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.y() < q.y(); }
   };
@@ -4242,11 +4075,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Less_z_3
   {
+    typedef typename K::Boolean        Boolean;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef typename K::Boolean        result_type;
 
-    result_type
+  public:
+    Boolean
     operator()( const Point_3& p, const Point_3& q) const
     { return p.z() < q.z(); }
   };
@@ -4254,25 +4087,25 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Orientation_2
   {
+    typedef typename K::Orientation   Orientation;
     typedef typename K::Point_2       Point_2;
     typedef typename K::Vector_2      Vector_2;
     typedef typename K::Circle_2      Circle_2;
-  public:
-    typedef typename K::Orientation   result_type;
 
-    result_type
+  public:
+    Orientation
     operator()(const Point_2& p, const Point_2& q, const Point_2& r) const
     {
       return orientationC2(p.x(), p.y(), q.x(), q.y(), r.x(), r.y());
     }
 
-    result_type
+    Orientation
     operator()(const Vector_2& u, const Vector_2& v) const
     {
       return orientationC2(u.x(), u.y(), v.x(), v.y());
     }
 
-    result_type
+    Orientation
     operator()(const Circle_2& c) const
     {
       return c.rep().orientation();
@@ -4282,14 +4115,14 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Orientation_3
   {
+    typedef typename K::Orientation    Orientation;
     typedef typename K::Point_3        Point_3;
     typedef typename K::Vector_3       Vector_3;
     typedef typename K::Tetrahedron_3  Tetrahedron_3;
     typedef typename K::Sphere_3       Sphere_3;
-  public:
-    typedef typename K::Orientation    result_type;
 
-    result_type
+  public:
+    Orientation
     operator()( const Point_3& p, const Point_3& q,
                 const Point_3& r, const Point_3& s) const
     {
@@ -4299,7 +4132,7 @@ namespace CartesianKernelFunctors {
                            s.x(), s.y(), s.z());
     }
 
-    result_type
+    Orientation
     operator()( const Vector_3& u, const Vector_3& v, const Vector_3& w) const
     {
       return orientationC3(u.x(), u.y(), u.z(),
@@ -4307,13 +4140,22 @@ namespace CartesianKernelFunctors {
                            w.x(), w.y(), w.z());
     }
 
-    result_type
+    Orientation
+    operator()( Origin, const Point_3& u,
+                const Point_3& v, const Point_3& w) const
+    {
+      return orientationC3(u.x(), u.y(), u.z(),
+                           v.x(), v.y(), v.z(),
+                           w.x(), w.y(), w.z());
+    }
+
+    Orientation
     operator()( const Tetrahedron_3& t) const
     {
       return t.rep().orientation();
     }
 
-    result_type
+    Orientation
     operator()(const Sphere_3& s) const
     {
       return s.rep().orientation();
@@ -4324,10 +4166,8 @@ namespace CartesianKernelFunctors {
   class Power_side_of_oriented_power_circle_2
   {
   public:
-    typedef typename K::Weighted_point_2         Weighted_point_2;
     typedef typename K::Oriented_side            Oriented_side;
-
-    typedef Oriented_side                        result_type;
+    typedef typename K::Weighted_point_2         Weighted_point_2;
 
     Oriented_side operator()(const Weighted_point_2& p,
                              const Weighted_point_2& q,
@@ -4376,24 +4216,24 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Oriented_side_2
   {
+    typedef typename K::Oriented_side  Oriented_side;
     typedef typename K::Point_2        Point_2;
     typedef typename K::Circle_2       Circle_2;
     typedef typename K::Line_2         Line_2;
     typedef typename K::Triangle_2     Triangle_2;
     typedef typename K::Segment_2      Segment_2;
     typedef typename K::FT             FT;
-  public:
-    typedef typename K::Oriented_side  result_type;
 
-    result_type
+  public:
+    Oriented_side
     operator()( const Circle_2& c, const Point_2& p) const
     { return enum_cast<Oriented_side>(c.bounded_side(p)) * c.orientation(); }
 
-    result_type
+    Oriented_side
     operator()( const Line_2& l, const Point_2& p) const
     { return side_of_oriented_lineC2(l.a(), l.b(), l.c(), p.x(), p.y()); }
 
-    result_type
+    Oriented_side
     operator()( const Triangle_2& t, const Point_2& p) const
     {
       typename K::Collinear_are_ordered_along_line_2
@@ -4407,7 +4247,8 @@ namespace CartesianKernelFunctors {
                   ot = orientation(t.vertex(0), t.vertex(1), t.vertex(2));
 
       if (o1 == ot && o2 == ot && o3 == ot) // ot cannot be COLLINEAR
-        return ot;
+        return enum_cast<Oriented_side>(ot);
+
       return
         (o1 == COLLINEAR
          && collinear_are_ordered_along_line(t.vertex(0), p, t.vertex(1))) ||
@@ -4415,11 +4256,10 @@ namespace CartesianKernelFunctors {
          && collinear_are_ordered_along_line(t.vertex(1), p, t.vertex(2))) ||
         (o3 == COLLINEAR
          && collinear_are_ordered_along_line(t.vertex(2), p, t.vertex(3)))
-        ? result_type(ON_ORIENTED_BOUNDARY)
-        : opposite(ot);
+        ? Oriented_side(ON_ORIENTED_BOUNDARY) : opposite(ot);
     }
 
-    result_type
+    Oriented_side
     operator()(const Segment_2& s, const Triangle_2& t) const
     {
       typename K::Construct_source_2 source;
@@ -4447,11 +4287,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Side_of_bounded_circle_2
   {
+    typedef typename K::Bounded_side   Bounded_side;
     typedef typename K::Point_2        Point_2;
-  public:
-    typedef typename K::Bounded_side   result_type;
 
-    result_type
+  public:
+    Bounded_side
     operator()( const Point_2& p, const Point_2& q, const Point_2& t) const
     {
       return side_of_bounded_circleC2(p.x(), p.y(),
@@ -4459,7 +4299,7 @@ namespace CartesianKernelFunctors {
                                       t.x(), t.y());
     }
 
-    result_type
+    Bounded_side
     operator()( const Point_2& p, const Point_2& q,
                 const Point_2& r, const Point_2& t) const
     {
@@ -4471,11 +4311,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Side_of_bounded_sphere_3
   {
+    typedef typename K::Bounded_side   Bounded_side;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef typename K::Bounded_side   result_type;
 
-    result_type
+  public:
+    Bounded_side
     operator()( const Point_3& p, const Point_3& q, const Point_3& test) const
     {
       return side_of_bounded_sphereC3(p.x(), p.y(), p.z(),
@@ -4483,7 +4323,7 @@ namespace CartesianKernelFunctors {
                                       test.x(), test.y(), test.z());
     }
 
-    result_type
+    Bounded_side
     operator()( const Point_3& p, const Point_3& q,
                 const Point_3& r, const Point_3& test) const
     {
@@ -4493,7 +4333,7 @@ namespace CartesianKernelFunctors {
                                       test.x(), test.y(), test.z());
     }
 
-    result_type
+    Bounded_side
     operator()( const Point_3& p, const Point_3& q, const Point_3& r,
                 const Point_3& s, const Point_3& test) const
     {
@@ -4508,11 +4348,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Side_of_oriented_circle_2
   {
+    typedef typename K::Oriented_side  Oriented_side;
     typedef typename K::Point_2        Point_2;
-  public:
-    typedef typename K::Oriented_side  result_type;
 
-    result_type
+  public:
+    Oriented_side
     operator()( const Point_2& p, const Point_2& q,
                 const Point_2& r, const Point_2& t) const
     {
@@ -4526,11 +4366,11 @@ namespace CartesianKernelFunctors {
   template <typename K>
   class Side_of_oriented_sphere_3
   {
+    typedef typename K::Oriented_side  Oriented_side;
     typedef typename K::Point_3        Point_3;
-  public:
-    typedef typename K::Oriented_side  result_type;
 
-    result_type
+  public:
+    Oriented_side
     operator()( const Point_3& p, const Point_3& q, const Point_3& r,
                 const Point_3& s, const Point_3& test) const
     {

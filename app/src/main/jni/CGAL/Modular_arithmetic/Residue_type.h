@@ -4,8 +4,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Modular_arithmetic/include/CGAL/Modular_arithmetic/Residue_type.h $
+// $Id: include/CGAL/Modular_arithmetic/Residue_type.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Sylvain Pion, Michael Hemmer, Alexander Kobel
@@ -148,7 +148,7 @@ private:
     }
 
 
-    /* a^-1, using Bezout (extended Euclidian algorithm). */
+    /* a^-1, using Bezout (extended Euclidean algorithm). */
     static inline
     double RES_inv (double ri1){
         CGAL_precondition (ri1 != 0.0);

@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/result_of.h $
+// $Id: include/CGAL/result_of.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -20,6 +20,7 @@
 
 #define CGAL_DEPRECATED_HEADER "<CGAL/result_of.h>"
 #define CGAL_REPLACEMENT_HEADER "<CGAL/config.h>"
+#include <CGAL/Installation/internal/deprecation_warning.h>
 
 #include <CGAL/config.h>
 

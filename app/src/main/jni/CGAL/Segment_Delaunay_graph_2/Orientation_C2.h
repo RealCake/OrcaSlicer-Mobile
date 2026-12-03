@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Segment_Delaunay_graph_2/include/CGAL/Segment_Delaunay_graph_2/Orientation_C2.h $
+// $Id: include/CGAL/Segment_Delaunay_graph_2/Orientation_C2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -163,9 +163,6 @@ private:
   }
 
 public:
-  typedef Orientation                  result_type;
-  typedef Site_2                       argument_type;
-
   Orientation operator()(const Site_2& p, const Site_2& q,
                          const Site_2& r) const
   {

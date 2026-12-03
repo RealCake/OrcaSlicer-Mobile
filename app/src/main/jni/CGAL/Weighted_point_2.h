@@ -7,8 +7,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Kernel_23/include/CGAL/Weighted_point_2.h $
+// $Id: include/CGAL/Weighted_point_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -20,7 +20,6 @@
 #include <CGAL/Origin.h>
 #include <CGAL/representation_tags.h>
 #include <CGAL/assertions.h>
-#include <boost/type_traits/is_same.hpp>
 #include <CGAL/Kernel/Return_base_tag.h>
 #include <CGAL/Bbox_2.h>
 #include <CGAL/Dimension.h>
@@ -35,7 +34,7 @@ class Weighted_point_2 : public R_::Kernel_base::Weighted_point_2
   typedef typename R_::FT                             RT;
 
   typedef Weighted_point_2<R_>                        Self;
-  CGAL_static_assertion((boost::is_same<Self, typename R_::Weighted_point_2>::value));
+  static_assert(std::is_same<Self, typename R_::Weighted_point_2>::value);
 
 public:
   typedef Dimension_tag<2>                            Ambient_dimension;
@@ -177,63 +176,6 @@ public:
   }
 
 };
-
-template <class R>
-inline
-bool
-operator==(const Origin& o, const Weighted_point_2<R>& p)
-{ return p == o; }
-
-template <class R>
-inline
-bool
-operator!=(const Origin& o, const Weighted_point_2<R>& p)
-{ return p != o; }
-
-
-template <class R>
-inline
-bool
-operator==(const Point_2<R>& bp, const Weighted_point_2<R>& p)
-{ return bp == p.point(); }
-
-template <class R>
-inline
-bool
-operator!=(const Point_2<R>& bp, const Weighted_point_2<R>& p)
-{ return bp != p.point(); }
-
-template <class R>
-inline
-bool
-operator==(const Weighted_point_2<R>& p, const Point_2<R>& bp)
-{ return bp == p.point(); }
-
-template <class R>
-inline
-bool
-operator!=(const Weighted_point_2<R>& p, const Point_2<R>& bp)
-{ return bp != p.point(); }
-
-template <class R>
-inline
-bool
-operator==(const Weighted_point_2<R>& p, const Weighted_point_2<R>& p2)
-{ return p.point() == p2.point(); }
-
-template <class R>
-inline
-bool
-operator!=(const Weighted_point_2<R>& p, const Weighted_point_2<R>& p2)
-{ return p.point() != p2.point(); }
-
-
-template <class R>
-inline
-bool
-operator<(const Weighted_point_2<R>& p, const Weighted_point_2<R>& q)
-{ return p.point() < q.point(); }
-
 
 template <class R >
 std::ostream&

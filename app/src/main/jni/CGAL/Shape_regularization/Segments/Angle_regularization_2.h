@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Shape_regularization/include/CGAL/Shape_regularization/Segments/Angle_regularization_2.h $
+// $Id: include/CGAL/Shape_regularization/Segments/Angle_regularization_2.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -18,7 +18,7 @@
 
 // Boost includes.
 #include <CGAL/boost/graph/named_params_helper.h>
-#include <CGAL/boost/graph/Named_function_parameters.h>
+#include <CGAL/Named_function_parameters.h>
 
 // Internal includes.
 #include <CGAL/Shape_regularization/internal/Segment_wrapper_2.h>
@@ -46,7 +46,7 @@ namespace Segments {
     range and value type is `GeomTraits::Segment_2`. The default is
     `CGAL::Identity_property_map<typename GeomTraits::Segment_2>`.
 
-    \cgalModels `RegularizationType`
+    \cgalModels{RegularizationType}
   */
   template<
   typename GeomTraits,
@@ -115,10 +115,10 @@ namespace Segments {
       \pre input_range.size() >= 2
       \pre maximum_angle >= 0 && maximum_angle <= 90
     */
-    template<typename NamedParameters>
+    template<typename NamedParameters = parameters::Default_named_parameters>
     Angle_regularization_2(
       InputRange& input_range,
-      const NamedParameters& np) :
+      const NamedParameters& np = parameters::default_values()) :
     m_input_range(input_range),
     m_segment_map(parameters::choose_parameter(parameters::get_parameter(
       np, internal_np::segment_map), SegmentMap())),
@@ -137,14 +137,6 @@ namespace Segments {
       clear();
       create_unique_group();
     }
-
-    /// \cond SKIP_IN_MANUAL
-    Angle_regularization_2(
-      InputRange& input_range) :
-    Angle_regularization_2(
-      input_range, CGAL::parameters::all_default())
-    { }
-    /// \endcond
 
     /*!
       \brief inserts a group of segments from `input_range`.

@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/AABB_tree/include/CGAL/AABB_tree/internal/AABB_drawing_traits.h $
+// $Id: include/CGAL/AABB_tree/internal/AABB_drawing_traits.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -28,7 +28,7 @@ struct AABB_drawing_traits
   double offset[3];
 
   typedef CGAL::Bbox_3 Bbox;
-  bool go_further() { return true; }
+  constexpr bool go_further() const { return true; }
 
   bool intersection(const int&, const Primitive&)
   {

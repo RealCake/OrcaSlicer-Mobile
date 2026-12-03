@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Voronoi_diagram_2/include/CGAL/Voronoi_diagram_2/Default_site_inserters.h $
+// $Id: include/CGAL/Voronoi_diagram_2/Default_site_inserters.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -72,7 +72,7 @@ public:
   {
     // THERE IS POTENTIAL PROBLEM IN THIS METHOD; WE DO NOT ACCOUNT
     // FOR THE VERTICES THAT BECOME HIDDEN ONCE A NEW SITE IN
-    // INSERTED; THIS AFFECTS THE CORRECTNESS OF THE THE CACHED FACE
+    // INSERTED; THIS AFFECTS THE CORRECTNESS OF THE CACHED FACE
     // DEGENERACY TESTER, SINCE IN THIS CASE, I.E., WHEN HIDDEN SITES
     // ARE CREATED, WE NEED TO DELETE THEM FROM THE CACHED DEGENERACY
     // TESTER.

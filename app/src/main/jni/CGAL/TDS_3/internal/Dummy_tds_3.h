@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/TDS_3/include/CGAL/TDS_3/internal/Dummy_tds_3.h $
+// $Id: include/CGAL/TDS_3/internal/Dummy_tds_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //

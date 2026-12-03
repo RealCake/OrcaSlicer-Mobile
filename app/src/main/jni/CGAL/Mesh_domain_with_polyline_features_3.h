@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Mesh_3/include/CGAL/Mesh_domain_with_polyline_features_3.h $
+// $Id: include/CGAL/Mesh_domain_with_polyline_features_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -25,426 +25,42 @@
 #include <CGAL/enum.h>
 #include <CGAL/number_utils.h>
 #include <CGAL/AABB_tree.h>
-#include <CGAL/AABB_traits.h>
+#include <CGAL/AABB_traits_3.h>
 #include <CGAL/is_streamable.h>
 #include <CGAL/Real_timer.h>
+#include <CGAL/Profile_counter.h>
 #include <CGAL/property_map.h>
-#include <CGAL/Mesh_3/internal/indices_management.h>
+#include <CGAL/SMDS_3/internal/indices_management.h>
+#include <CGAL/Mesh_3/internal/Polyline.h>
+#include <CGAL/tags.h>
 
-#include <vector>
-#include <set>
-#include <map>
+#include <boost/container_hash/hash.hpp>
+#include <boost/functional/hash.hpp>
+#include <boost/property_map/property_map.hpp>
+
 #include <algorithm>
-
-#include <boost/next_prior.hpp> // for boost::prior and boost::next
-#include <boost/variant.hpp>
-#include <boost/type_traits/is_same.hpp>
-#include <boost/utility/enable_if.hpp>
+#include <cstddef>
+#include <fstream>
+#include <iterator>
+#include <map>
 #include <memory>
+#include <optional>
+#include <ostream>
+#include <set>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace CGAL {
 
-/// @cond DEVELOPERS
+/// @cond CGAL_DOCUMENT_INTERNALS
 namespace Mesh_3 {
 namespace internal {
 
-template <typename Kernel>
-class Polyline
-{
-  typedef typename Kernel::Point_3  Point_3;
-  typedef typename Kernel::Segment_3 Segment_3;
-  typedef typename Kernel::FT       FT;
-
-  typedef std::vector<Point_3>      Data;
-
-public:
-  typedef typename Data::const_iterator const_iterator;
-
-  Polyline() {}
-  ~Polyline() {}
-
-  /// Add a point at the end of the polyline
-  void add_point(const Point_3& p)
-  {
-    if( points_.empty() || p != end_point() ) {
-      points_.push_back(p);
-    }
-  }
-
-  /// Returns the starting point of the polyline
-  const Point_3& start_point() const
-  {
-    CGAL_assertion( ! points_.empty() );
-    return points_.front();
-  }
-
-  /// Returns the ending point of the polyline
-  const Point_3& end_point() const
-  {
-    CGAL_assertion( ! points_.empty() );
-    return points_.back();
-  }
-
-  /// Returns `true` if the polyline is not degenerated
-  bool is_valid() const
-  {
-    return points_.size() > 1;
-  }
-
-  /// Returns `true` if polyline is a loop
-  bool is_loop() const
-  {
-    return start_point() == end_point();
-  }
-
-  const_iterator next(const_iterator it, Orientation orientation) const {
-    if(orientation == POSITIVE) {
-      CGAL_assertion(it != (points_.end() - 1));
-      if(it == (points_.end() - 2)) {
-        CGAL_assertion(is_loop());
-        it = points_.begin();
-      } else {
-        ++it;
-      }
-    } else {
-      CGAL_assertion(orientation == NEGATIVE);
-      CGAL_assertion(it != points_.begin());
-      if(it == (points_.begin() + 1)) {
-        CGAL_assertion(is_loop());
-        it = points_.end() - 1;
-      } else {
-        --it;
-      }
-    }
-    return it;
-  }
-
-  bool is_curve_segment_covered(CGAL::Orientation orientation,
-                                const Point_3& c1, const Point_3& c2,
-                                const FT sq_r1, const FT sq_r2) const
-  {
-    CGAL_assertion(orientation != CGAL::ZERO);
-    typename Kernel::Has_on_bounded_side_3 cover_pred =
-      Kernel().has_on_bounded_side_3_object();
-
-    typedef typename Kernel::Sphere_3 Sphere_3;
-    const Sphere_3 s1(c1, sq_r1);
-    const Sphere_3 s2(c2, sq_r2);
-
-    const_iterator c1_it = locate(c1);
-    const_iterator c2_it = locate(c2);
-
-    if(orientation == CGAL::NEGATIVE) {
-      ++c1_it;
-      ++c2_it;
-      CGAL_assertion(c1_it != points_.end());
-      CGAL_assertion(c2_it != points_.end());
-    }
-
-    if(c1_it == c2_it) return cover_pred(s1, s2, c1, c2);
-    const_iterator next_it = this->next(c1_it, orientation);
-
-    if(!cover_pred(s1, s2, c1, *next_it)) return false;
-
-    for(const_iterator it = next_it; it != c2_it; /* in body */) {
-      next_it = this->next(it, orientation);
-      if(!cover_pred(s1, s2, *it, *next_it)) return false;
-      it = next_it;
-    } // end loop ]c1_it, c2_it[
-
-    return cover_pred(s1, s2, *c2_it, c2);
-  }
-
-  FT curve_segment_length(const Point_3& p, const Point_3 q,
-                          CGAL::Orientation orientation) const
-  {
-    CGAL_assertion(orientation != CGAL::ZERO);
-    const_iterator p_it = locate(p);
-    const_iterator q_it = locate(q);
-    return curve_segment_length(p, q, orientation, p_it, q_it);
-  }
-
-  FT curve_segment_length(const Point_3& p, const Point_3 q,
-                          CGAL::Orientation orientation,
-                          const_iterator p_it,
-                          const_iterator q_it) const
-  {
-    CGAL_assertion(orientation != CGAL::ZERO);
-
-    if(p_it == q_it) {
-      const CGAL::Comparison_result cmp = compare_distance(*p_it,p,q);
-      if( (cmp != LARGER  && orientation == POSITIVE) ||
-          (cmp != SMALLER && orientation == NEGATIVE) )
-      {
-        // If the orientation of `p` and `q` on the segment is compatible
-        // with `orientation`, then return the distance between the two
-        // points.
-        return distance(p, q);
-      }
-    }
-
-    if(orientation == CGAL::NEGATIVE) {
-      ++p_it;
-      ++q_it;
-      CGAL_assertion(p_it != points_.end());
-      CGAL_assertion(q_it != points_.end());
-    }
-
-    const_iterator next_it = this->next(p_it, orientation);
-    FT result = distance(p, *next_it);
-    for(const_iterator it = next_it; it != q_it; /* in body */) {
-      next_it = this->next(it, orientation);
-      result += distance(*it, *next_it);
-      it = next_it;
-    } // end loop ]p_it, q_it[
-    result += distance(*q_it, q);
-    return result;
-  }
-
-
-  /// Returns the angle at the first point.
-  /// \pre The polyline must be a loop.
-  Angle angle_at_first_point() const {
-    CGAL_precondition(is_loop());
-    const Point_3& first = points_.front();
-    const Point_3& next_p = points_[1];
-    const Point_3& prev = points_[points_.size() - 2];
-    return angle(prev, first, next_p);
-  }
-
-  /// Returns the length of the polyline
-  FT length() const
-  {
-    //TODO: cache result
-    FT result (0);
-    const_iterator it = points_.begin();
-    const_iterator previous = it++;
-
-    for ( const_iterator end = points_.end() ; it != end ; ++it, ++previous )
-    {
-      result += distance(*previous,*it);
-    }
-
-    return result;
-  }
-
-  /// Returns signed geodesic distance between \c p and \c q
-  FT signed_geodesic_distance(const Point_3& p, const Point_3& q) const
-  {
-    // Locate p & q on polyline
-    const_iterator pit = locate(p);
-    const_iterator qit = locate(q,false);
-
-    // If p and q are in the same segment of the polyline
-    if ( pit == qit )
-    {
-      FT result = distance(p,q);
-
-      // Find the closest point to *pit
-      if ( compare_distance(*pit,p,q) != CGAL::LARGER )
-      { return result; }
-      else
-      { return -result; }
-    }
-    if(is_loop()) {
-      const FT positive_distance = curve_segment_length(p, q, CGAL::POSITIVE, pit, qit);
-      const FT negative_distance = curve_segment_length(p, q, CGAL::NEGATIVE, pit, qit);
-      return (positive_distance < negative_distance)
-        ?    positive_distance
-        : (- negative_distance);
-    } else {
-      return (pit <= qit)
-        ?     curve_segment_length(p, q, CGAL::POSITIVE)
-        : ( - curve_segment_length(p, q, CGAL::NEGATIVE) );
-    }
-  }
-
-
-  /// Returns a point at geodesic distance \c distance from p along the
-  /// polyline. The polyline is oriented from starting point to end point.
-  /// The distance could be negative.
-  Point_3 point_at(const Point_3& p, FT distance) const
-  {
-    // use first point of the polyline instead of p
-    distance += curve_segment_length(start_point(),p,CGAL::POSITIVE);
-
-    // If polyline is a loop, ensure that distance is given from start_point()
-    if ( is_loop() )
-    {
-      if ( distance < FT(0) ) { distance += length(); }
-      else if ( distance > length() ) { distance -= length(); }
-    }
-
-    CGAL_assertion( distance >= FT(0) );
-    CGAL_assertion( distance <= length() );
-
-    // Initialize iterators
-    const_iterator pit = points_.begin();
-    const_iterator previous = pit++;
-
-    // Iterate to find which segment contains the point we want to construct
-    FT segment_length = this->distance(*previous,*pit);
-    while ( distance > segment_length )
-    {
-      distance -= segment_length;
-
-      // Increment iterators and update length
-      ++previous;
-      ++pit;
-
-      if (pit == points_.end())
-        return *previous;
-
-      segment_length = this->distance(*previous,*pit);
-    }
-
-    // return point at distance from current segment source
-    typedef typename Kernel::Vector_3 Vector_3;
-    Vector_3 v (*previous, *pit);
-
-    return (*previous) + (distance / CGAL::sqrt(v.squared_length())) * v;
-  }
-
-  bool are_ordered_along(const Point_3& p, const Point_3& q) const
-  {
-    CGAL_precondition(!is_loop());
-
-    // Locate p & q on polyline
-    const_iterator pit = locate(p);
-    const_iterator qit = locate(q,true);
-
-    // Points are not located on the same segment
-    if ( pit != qit ) { return (pit <= qit); }
-
-    // pit == qit, then we have to sort p&q along (pit,pit+1)
-    return ( compare_distance(*pit,p,q) != CGAL::LARGER );
-  }
-
-private:
-  const_iterator first_segment_source() const
-  {
-    CGAL_precondition(is_valid());
-    return points_.begin();
-  }
-
-  const_iterator last_segment_source() const
-  {
-    CGAL_precondition(is_valid());
-    return (points_.end() - 2);
-  }
-
-  /// Returns an iterator on the starting point of the segment of the
-  /// polyline which contains p
-  /// if end_point_first is true, then --end is returned instead of begin
-  /// if p is the starting point of a loop.
-  const_iterator locate(const Point_3& p, bool end_point_first=false) const
-  {
-    CGAL_precondition(is_valid());
-
-    // First look if p is one of the points of the polyline
-    const_iterator result = std::find(points_.begin(), points_.end(), p);
-    if ( result != points_.end() )
-    {
-      if ( result != points_.begin() )
-      { return --result; }
-      else
-      {
-        // Treat loops
-        if ( end_point_first && p == end_point() )
-        { return last_segment_source(); }
-        else
-        { return result; }
-      }
-    }
-
-    CGAL_assertion(result == points_.end());
-
-    // Get result by projecting p on the polyline
-    const_iterator it = points_.begin();
-    const_iterator previous = it;
-    Segment_3 nearest_segment;
-    const_iterator nearest_vertex = it;
-    result = nearest_vertex;
-    bool nearest_is_a_segment = false;
-
-    while ( ++it != points_.end() )
-    {
-      Segment_3 seg (*previous, *it);
-
-      if(nearest_is_a_segment)
-      {
-        if(compare_distance(p, seg, nearest_segment) == CGAL::SMALLER)
-        {
-          nearest_segment = seg;
-          result = previous;
-        }
-        if(compare_distance(p, *it, nearest_segment) == CGAL::SMALLER)
-        {
-          nearest_vertex = it;
-          nearest_is_a_segment = false;
-          result = it;
-        }
-      }
-      else {
-        if(compare_distance(p, *it, *nearest_vertex) == CGAL::SMALLER)
-        {
-          nearest_vertex = it;
-          result = it;
-        }
-        if(compare_distance(p, seg, *nearest_vertex) == CGAL::SMALLER)
-        {
-          nearest_segment = seg;
-          nearest_is_a_segment = true;
-          result = previous;
-        }
-      }
-      previous = it;
-    } // end the while loop on the vertices of the polyline
-
-
-    if(result == points_.begin()) {
-      return (end_point_first && !nearest_is_a_segment) ? last_segment_source() : points_.begin();
-    } else {
-      return result;
-    }
-  }
-
-  // FT squared_distance(const Point_3& p, const Point_3& q) const
-  // {
-  //   typename Kernel::Compute_squared_distance_3 sq_distance =
-  //     Kernel().compute_squared_distance_3_object();
-  //   return sq_distance(p,q);
-  // }
-
-  FT distance(const Point_3& p, const Point_3& q) const
-  {
-    return CGAL::sqrt(squared_distance(p, q));
-  }
-
-  Angle angle(const Point_3& p,
-              const Point_3& angle_vertex_point,
-              const Point_3& q) const
-  {
-    typename Kernel::Angle_3 compute_angle =  Kernel().angle_3_object();
-    return compute_angle(p,angle_vertex_point,q);
-  }
-
-  template <typename T1, typename T2>
-  CGAL::Sign compare_distance(const Point_3& p,
-                              const T1& obj1,
-                              const T2& obj2) const
-  {
-    typename Kernel::Compare_distance_3 compare_distance =
-      Kernel().compare_distance_3_object();
-    return compare_distance(p,obj1,obj2);
-  }
-
-public:
-  Data points_;
-}; // end class Polyline
-
-
-template <typename Gt, typename MapIterator>
+template <typename GT, typename MapIterator>
 struct Mesh_domain_segment_of_curve_primitive{
   typedef typename std::iterator_traits<MapIterator>::value_type Map_value_type;
   typedef typename Map_value_type::first_type Curve_id;
@@ -456,7 +72,7 @@ struct Mesh_domain_segment_of_curve_primitive{
   typedef typename std::iterator_traits<
     typename Polyline::const_iterator>::value_type Point;
 
-  typedef typename Gt::Segment_3 Datum;
+  typedef typename GT::Segment_3 Datum;
 
   Id id_;
 
@@ -509,93 +125,130 @@ struct Display_incidences_to_curves_aux<MDwPF, false> {
 /*!
 \ingroup PkgMesh3Domains
 
-The class `Mesh_domain_with_polyline_features_3` is designed to allow the user
+The class `Mesh_domain_with_polyline_features_3` enables the user
 to add some 0- and 1-dimensional
 features into any model of the `MeshDomain_3` concept.
 The 1-dimensional features are described as polylines
 whose endpoints are the added corners.
 
-\tparam MeshDomain_3 is the type
-of the domain which should be extended.
-It has to be a model of the `MeshDomain_3` concept.
+\tparam MD is the type of the domain which is extended. It has to be a model of the `MeshDomain_3` concept.
 
-\cgalModels `MeshDomainWithFeatures_3`
+\cgalModels{MeshDomainWithFeatures_3}
 
-\sa `MeshDomain_3`
 \sa `MeshPolyline_3`
-\sa `CGAL::Implicit_mesh_domain_3<Function,BGT>`
-\sa `CGAL::Polyhedral_mesh_domain_3<Polyhedron,IGT,TriangleAccessor>`
-\sa `CGAL::Labeled_image_mesh_domain_3<Image,BGT>`
-
+\sa `CGAL::Polyhedral_mesh_domain_3<Polyhedron,IGT>`
 */
-template < typename MeshDomain_3 >
+template < typename MD, API_version version = API_version::v2 >
 class Mesh_domain_with_polyline_features_3
-  : public MeshDomain_3
+  : public MD
 {
-  typedef Mesh_domain_with_polyline_features_3<MeshDomain_3> Self;
+  typedef Mesh_domain_with_polyline_features_3<MD, version>   Self;
+
 public:
-/// \name Types
-/// @{
-  typedef typename MeshDomain_3::Surface_patch_index Surface_patch_index;
-  typedef typename MeshDomain_3::Subdomain_index     Subdomain_index;
+  /// \name Types
+  /// @{
+
+  typedef typename MD::Surface_patch_index           Surface_patch_index;
+  typedef typename MD::Subdomain_index               Subdomain_index;
   typedef int                                        Curve_index;
   typedef int                                        Corner_index;
 
+#ifdef DOXYGEN_RUNNING
+  typedef unspecified_type                           Index;
+#else
   typedef typename Mesh_3::internal::Index_generator_with_features<
-    typename MeshDomain_3::Subdomain_index,
+    typename MD::Subdomain_index,
     Surface_patch_index,
     Curve_index,
     Corner_index>::type                              Index;
-
-  typedef CGAL::Tag_true                             Has_features;
-  typedef typename MeshDomain_3::R::FT               FT;
-/// @}
-
-#ifndef DOXYGEN_RUNNING
-
-#ifndef CGAL_NO_DEPRECATED_CODE
-  typedef Curve_index Curve_segment_index;
 #endif
 
-  typedef typename MeshDomain_3::R         Gt;
-  typedef Gt                       R;
-  typedef typename MeshDomain_3::Point_3   Point_3;
-#endif // DOXYGEN_RUNNING
+  typedef CGAL::Tag_true                             Has_features;
+  typedef typename MD::R::FT                         FT;
 
-/// \name Creation
-/// Constructors. Forwards the arguments to the constructor
-/// of the base class.
-/// @{
+  /// @}
 
-  template <typename ... T>
-  Mesh_domain_with_polyline_features_3(const T& ...o)
-    : MeshDomain_3(o...)
-    , current_corner_index_(1)
-    , current_curve_index_(1)
-    , curves_aabb_tree_is_built(false) {}
+#ifndef CGAL_NO_DEPRECATED_CODE
+  typedef Curve_index                                Curve_segment_index;
+#endif
+
+  typedef typename MD::R                             GT;
+  typedef GT                                         R;
+  typedef typename MD::Point_3                       Point_3;
+
+  using Polyline = Mesh_3::internal::Polyline<GT>;
+  using Polyline_const_iterator = typename Polyline::const_iterator;
+
+  using Point_and_position = typename Polyline::Point_and_position;
+  using Point_and_index = std::pair<Point_3, Index>;
+  using Point_dim_index_and_position = std::tuple<Point_3, int, Index, Polyline_const_iterator>;
+
+  using Get_curves_output_type_v1 = std::tuple<Curve_index,
+                                               Point_and_index,
+                                               Point_and_index>;
+  using Get_curves_output_type_v2 = std::tuple<Curve_index,
+                                               Point_dim_index_and_position,
+                                               Point_dim_index_and_position>;
+
+  using Get_curves_output_type =
+      std::conditional_t<version == API_version::v1, Get_curves_output_type_v1, Get_curves_output_type_v2>;
+
+protected:
+  // helper template to use with static_assert
+  template <typename>
+  static constexpr bool dependent_is_API_version_2 = (version == API_version::v2);
+
+  // A local tag type used as a *compilation barrier* for the API v2-only code path.
+  // It appears as the type of `Position_on_curve` when `version == API_version::v1`
+  // so that any attempt to use v2-specific functions with a v1-only mesh domain
+  // produces a clear compilation error. The constructor is intentionally deleted
+  // to prevent accidental instantiation; the type is used purely at compile time.
+  struct API_version_2_only
+  {
+    API_version_2_only() = delete;
+  };
+
+  using Position_on_curve =
+      std::conditional_t<version == API_version::v1,
+                         API_version_2_only,
+                         Polyline_const_iterator
+                         >;
+
+public:
+  /// \name Creation
+  /// @{
+
+  // forwards the arguments to the constructor of the base class.
+  using MD::MD;
+
+  Mesh_domain_with_polyline_features_3(const MD& base_domain) : MD(base_domain) {}
+
+  template <typename Other_MD, API_version other_version,
+            typename = std::enable_if_t<std::is_same_v<MD, Other_MD> && (other_version != version)>>
+  Mesh_domain_with_polyline_features_3(const Mesh_domain_with_polyline_features_3<Other_MD, other_version>&) = delete;
 
   Mesh_domain_with_polyline_features_3(const Mesh_domain_with_polyline_features_3&) = default;
 
-/// @}
+  /// @}
 
-/// \name Operations
-/// @{
-
-  /// @cond DEVELOPERS
+  /// \name Operations
   /// @{
 
-  /// Add a 0-dimensional feature in the domain.
+  /// @cond CGAL_DOCUMENT_INTERNALS
+
+  /// adds a 0-dimensional feature in the domain.
   Corner_index add_corner(const Point_3& p);
 
-  /// Overloads where the last parameter \c out is not `CGAL::Emptyset_iterator()`.
+  /// Overload where the last parameter `out` is not `CGAL::Emptyset_iterator()`.
   template <typename InputIterator, typename IndicesOutputIterator>
   IndicesOutputIterator
   add_corners(InputIterator first, InputIterator end,
               IndicesOutputIterator out  /*= CGAL::Emptyset_iterator()*/);
 
   /*!
-    Add 0-dimensional features in the domain. The value type of `InputIterator` must
-    be `Point_3`.
+    adds 0-dimensional features in the domain.
+
+    The value type of `InputIterator` must be `Point_3`.
   */
   template <typename InputIterator>
   void
@@ -605,7 +258,7 @@ public:
   Corner_index register_corner(const Point_3& p, const Curve_index& index);
   Corner_index add_corner_with_context(const Point_3& p, const Surface_patch_index& index);
 
-  /// Overloads where the last parameter \c out is not
+  /// Overload where the last parameter `out` is not
   /// `CGAL::Emptyset_iterator()`.
   template <typename InputIterator, typename IndicesOutputIterator>
   IndicesOutputIterator
@@ -620,7 +273,7 @@ public:
   add_features_and_incidences
   (InputIterator first, InputIterator end,
    PolylinePMap polyline_pmap,
-   IncidentPatchesIndicesPMap incident_paches_indices_pmap,
+   IncidentPatchesIndicesPMap incident_patches_indices_pmap,
    IndicesOutputIterator out /* = CGAL::Emptyset_iterator() */);
 
   template <typename InputIterator, typename IndicesOutputIterator>
@@ -628,28 +281,31 @@ public:
   add_features_with_context(InputIterator first, InputIterator end,
                             IndicesOutputIterator out /*=
                                                         CGAL::Emptyset_iterator()*/);
-  /// @}
-  /// \endcond
+
+  /// @endcond
+
   /*!
-    Add 1-dimensional features in the domain. `InputIterator` value type must
-    be a model of the concept `MeshPolyline_3`.
+    adds 1-dimensional features in the domain.
+
+    The value type of `InputIterator` must be a model of the concept `MeshPolyline_3`.
   */
   template <typename InputIterator>
   void
   add_features(InputIterator first, InputIterator end)
   { add_features(first, end, CGAL::Emptyset_iterator()); }
 
-  /// @cond DEVELOPERS
-  /// Undocumented function, kept for backward-compatibility with existing
-  /// code
+  /// @cond CGAL_DOCUMENT_INTERNALS
+
+  /// Undocumented function, kept for backward-compatibility with existing code
   template <typename InputIterator>
   void
   add_features_with_context(InputIterator first, InputIterator end)
   { add_features_with_context(first, end, CGAL::Emptyset_iterator()); }
+
   /// @endcond
 
   /*!
-    Add 1-dimensional features (curves) from the range `[first, end)` in the domain with their incidences
+    adds 1-dimensional features (curves) from the range `[first, end)` in the domain with their incidences
     with 2-dimensional features (patches) of the domain.
 
     \tparam InputIterator input iterator over curves
@@ -682,102 +338,146 @@ public:
                                 incident_patches_indices_pmap,
                                 CGAL::Emptyset_iterator());
   }
-/// @}
 
-/// \name Implementation of the concept MeshDomainWithFeatures_3
-/// The following methods implement the requirement of the concept
-/// `MeshDomainWithFeatures_3`.
-/// @{
+  /// @}
 
-  /// Implements `MeshDomainWithFeatures_3::get_corners()`.
-  /// OutputIterator value type is std::pair<Corner_index, Point_3>
+  /// \name Implementation of the concept MeshDomainWithFeatures_3
+  /// The following methods implement the requirements of the concept
+  /// `MeshDomainWithFeatures_3`.
+  /// @{
+
+  /// implements `MeshDomainWithFeatures_3::get_corners()`.
+  /// OutputIterator is `std::pair<Corner_index, Point_3>`
   template <typename OutputIterator>
   OutputIterator get_corners(OutputIterator out) const;
 
-  /// Implements `MeshDomainWithFeatures_3::get_curves()`.
+  /// implements `MeshDomainWithFeatures_3::get_curves()`.
   /// OutputIterator value type is std::tuple<Curve_index,
   /// std::pair<Point_3,Index>, std::pair<Point_3,Index> >
   template <typename OutputIterator>
   OutputIterator get_curves(OutputIterator out) const;
 
-  /// Implements `MeshDomainWithFeatures_3::curve_segment_length()`.
+  /// implements `MeshDomainWithFeatures_3::curve_segment_length()`.
   FT curve_segment_length(const Point_3& p, const Point_3 q,
                           const Curve_index& curve_index,
                           CGAL::Orientation orientation) const;
 
-  /// Implements `MeshDomainWithFeatures_3::curve_length()`.
+  FT curve_segment_length(const Point_3& p,
+                          const Point_3 q,
+                          const Position_on_curve p_it,
+                          const Position_on_curve q_it,
+                          const Curve_index& curve_index,
+                          CGAL::Orientation orientation) const;
+
+  /// implements `MeshDomainWithFeatures_3::curve_length()`.
   FT curve_length(const Curve_index& curve_index) const;
 
-  /// Implements `MeshDomainWithFeatures_3::construct_point_on_curve()`.
+  /// implements `MeshDomainWithFeatures_3::construct_point_on_curve()`.
   Point_3
   construct_point_on_curve(const Point_3& starting_point,
                            const Curve_index& curve_index,
                            FT distance) const;
-  /// Implements `MeshDomainWithFeatures_3::distance_sign_along_loop()`.
+
+  /// implements `MeshDomainWithFeatures_3::construct_point_on_curve()`.
+  Point_and_position
+  construct_point_on_curve(const Point_3& starting_point,
+                           const Curve_index& curve_index,
+                           FT distance,
+                           Position_on_curve starting_point_it) const;
+
+  /// implements `MeshDomainWithFeatures_3::distance_sign_along_loop()`.
   CGAL::Sign distance_sign_along_loop(const Point_3& p,
                                       const Point_3& q,
                                       const Point_3& r,
                                       const Curve_index& index) const;
 
-  /// Implements `MeshDomainWithFeatures_3::distance_sign()`.
-  CGAL::Sign distance_sign(const Point_3& p, const Point_3& q,
+  CGAL::Sign distance_sign_along_loop(const Point_3& p,
+                                      const Point_3& q,
+                                      const Point_3& r,
+                                      const Curve_index& index,
+                                      Position_on_curve pit,
+                                      Position_on_curve qit,
+                                      Position_on_curve rit) const;
+
+
+  /// implements `MeshDomainWithFeatures_3::distance_sign()`.
+  CGAL::Sign distance_sign(const Point_3& p,
+                           const Point_3& q,
                            const Curve_index& index) const;
 
-  /// Implements `MeshDomainWithFeatures_3::is_loop()`.
+  CGAL::Sign distance_sign(const Point_3& p,
+                           const Point_3& q,
+                           const Curve_index& index,
+                           Position_on_curve pit,
+                           Position_on_curve qit) const;
+
+  /// implements `MeshDomainWithFeatures_3::is_loop()`.
   bool is_loop(const Curve_index& index) const;
 
-  /// Implements `MeshDomainWithFeatures_3::is_curve_segment_covered()`.
+  /// implements `MeshDomainWithFeatures_3::is_curve_segment_covered()`.
   bool is_curve_segment_covered(const Curve_index& index,
                                 CGAL::Orientation orientation,
                                 const Point_3& c1, const Point_3& c2,
                                 const FT sq_r1, const FT sq_r2) const;
 
+  bool is_curve_segment_covered(const Curve_index& index,
+                                CGAL::Orientation orientation,
+                                const Point_3& c1, const Point_3& c2,
+                                const FT sq_r1, const FT sq_r2,
+                                const Position_on_curve c1_it,
+                                const Position_on_curve c2_it) const;
+
+  /// locates the corner point `p` on the curve identified by `curve_index`
+  Position_on_curve locate_corner(const Curve_index& curve_index,
+                                        const Point_3& p) const;
+
+  Position_on_curve locate_point(const Curve_index& curve_index, const Point_3& p) const;
 
   /**
    * Returns the index to be stored in a vertex lying on the surface identified
-   * by \c index.
+   * by `index`.
    */
   Index index_from_surface_patch_index(const Surface_patch_index& index) const
   { return Index(index); }
 
   /**
    * Returns the index to be stored in a vertex lying in the subdomain
-   * identified by \c index.
+   * identified by `index`.
    */
   Index index_from_subdomain_index(const Subdomain_index& index) const
   { return Index(index); }
 
-  /// Returns an `Index` from a `Curve_index`
+  /// returns an `Index` from a `Curve_index`
   Index index_from_curve_index(const Curve_index& index) const
   { return Index(index); }
 
-  /// Returns an `Index` from a `Corner_index`
+  /// returns an `Index` from a `Corner_index`
   Index index_from_corner_index(const Corner_index& index) const
   { return Index(index); }
 
   /**
-   * Returns the \c Surface_patch_index of the surface patch
-   * where lies a vertex with dimension 2 and index \c index.
+   * Returns the `Surface_patch_index` of the surface patch
+   * where lies a vertex with dimension 2 and index `index`.
    */
   Surface_patch_index surface_patch_index(const Index& index) const
-  { return boost::get<Surface_patch_index>(index); }
+  { return Mesh_3::internal::get_index<Surface_patch_index>(index); }
 
   /**
    * Returns the index of the subdomain containing a vertex
-   *  with dimension 3 and index \c index.
+   *  with dimension 3 and index `index`.
    */
   Subdomain_index subdomain_index(const Index& index) const
-  { return boost::get<Subdomain_index>(index); }
+  { return Mesh_3::internal::get_index<Subdomain_index>(index); }
 
-  /// Returns a `Curve_index` from an `Index`
+  /// returns a `Curve_index` from an `Index`
   Curve_index curve_index(const Index& index) const
-  { return boost::get<Curve_index>(index); }
+  { return Mesh_3::internal::get_index<Curve_index>(index); }
 
-  /// Returns a `Corner_index` from an `Index`
+  /// returns a `Corner_index` from an `Index`
   Corner_index corner_index(const Index& index) const
-  { return boost::get<Corner_index>(index); }
+  { return Mesh_3::internal::get_index<Corner_index>(index); }
 
-  /// @cond DEVELOPERS
+  /// @cond CGAL_DOCUMENT_INTERNALS
 #ifndef CGAL_NO_DEPRECATED_CODE
   CGAL_DEPRECATED_MSG("deprecated: use curve_index() instead")
   Curve_index curve_segment_index(const Index& index) const {
@@ -786,6 +486,11 @@ public:
 #endif // CGAL_NO_DEPRECATED_CODE
 
   FT signed_geodesic_distance(const Point_3& p, const Point_3& q,
+                              const Curve_index& curve_index) const;
+
+  FT signed_geodesic_distance(const Point_3& p, const Point_3& q,
+                              Position_on_curve pit,
+                              Position_on_curve qit,
                               const Curve_index& curve_index) const;
 
   template <typename Surf_p_index, typename IncidenceMap>
@@ -819,47 +524,66 @@ public:
   Curve_index insert_edge(InputIterator first, InputIterator end);
   /// @endcond
 
-/// @}
+  /// @}
 
 private:
   void compute_corners_incidences();
 
-  /// Returns Index associated to p (p must be the coordinates of a corner
+  /// returns Index associated to p (p must be the coordinates of a corner
   /// point)
-  Index point_corner_index(const Point_3& p) const;
+  std::optional<Corner_index> point_corner_index(const Point_3& p) const;
 
 private:
   typedef std::map<Point_3,Corner_index> Corners;
-
-  typedef Mesh_3::internal::Polyline<Gt> Polyline;
   typedef std::map<Curve_index, Polyline> Edges;
   typedef std::map<Curve_index, Surface_patch_index_set > Edges_incidences;
   typedef std::map<Corner_index, std::set<Curve_index> > Corners_tmp_incidences;
   typedef std::map<Corner_index, Surface_patch_index_set > Corners_incidences;
 
   typedef Mesh_3::internal::Mesh_domain_segment_of_curve_primitive<
-    Gt,
+    GT,
     typename Edges::const_iterator> Curves_primitives;
 
-  typedef CGAL::AABB_traits<Gt,
-                            Curves_primitives> AABB_curves_traits;
+  typedef CGAL::AABB_traits_3<GT,
+                              Curves_primitives> AABB_curves_traits;
 
   Corners corners_;
   Corners_tmp_incidences corners_tmp_incidences_;
-  Corner_index current_corner_index_;
+  Corner_index current_corner_index_ = 1;
   Corners_incidences corners_incidences_;
 
   Edges edges_;
-  Curve_index current_curve_index_;
+  Curve_index current_curve_index_ = 1;
   Edges_incidences edges_incidences_;
 
 public:
-  /// @cond DEVELOPERS
+  /// @cond CGAL_DOCUMENT_INTERNALS
   typedef CGAL::AABB_tree<AABB_curves_traits> Curves_AABB_tree;
 
 private:
   mutable std::shared_ptr<Curves_AABB_tree> curves_aabb_tree_ptr_;
-  mutable bool curves_aabb_tree_is_built;
+  mutable bool curves_aabb_tree_is_built = false;
+
+  struct Point_on_curve
+  {
+    Point_3 point;
+    Curve_index curve_index;
+
+    bool operator==(const Point_on_curve& pc) const
+    {
+      return (curve_index == pc.curve_index) && (point == pc.point);
+    }
+    friend std::size_t hash_value(const Point_on_curve& p)
+    {
+      std::size_t seed = 0;
+      boost::hash_combine(seed, p.point);
+      boost::hash_combine(seed, p.curve_index);
+      return seed;
+    }
+  };
+  mutable std::unordered_map<Point_on_curve,
+                             Position_on_curve,
+                             boost::hash<Point_on_curve>> vertex_to_polyline_iterator_;
 
 public:
   const Corners_incidences& corners_incidences_map() const
@@ -871,11 +595,11 @@ public:
   }
   Curve_index maximal_curve_index() const {
     if(edges_incidences_.empty()) return Curve_index();
-    return boost::prior(edges_incidences_.end())->first;
+    return std::prev(edges_incidences_.end())->first;
   }
 
   void build_curves_aabb_tree() const {
-#if CGAL_MESH_3_VERBOSE
+#ifdef CGAL_MESH_3_VERBOSE
     std::cerr << "Building curves AABB tree...";
     CGAL::Real_timer timer;
     timer.start();
@@ -901,20 +625,94 @@ public:
     }
     curves_aabb_tree_ptr_->build();
     curves_aabb_tree_is_built = true;
-#if CGAL_MESH_3_VERBOSE
+#ifdef CGAL_MESH_3_VERBOSE
     timer.stop();
     std::cerr << " done (" << timer.time() * 1000 << " ms)" << std::endl;
 #endif
-  } // end build_curves_aabb_tree()
+  } // build_curves_aabb_tree()
+
+  template <typename T = void>
+  void clear_point_to_polyline_iterator_cache(const T* = nullptr) const
+  {
+    static_assert(dependent_is_API_version_2<T>, "only available in API version 2");
+    vertex_to_polyline_iterator_.clear();
+  }
+
+  Position_on_curve locate_in_polyline(const Point_3& p,
+                                       const int dim,
+                                       const Curve_index& index) const
+  {
+    CGAL_assertion(dim == 0 || dim == 1);
+
+     Position_on_curve it;
+     if(dim == 0) // corner
+       it = locate_corner(index, p);
+     else
+     {
+       Point_on_curve pc{p, index};
+       const Position_on_curve pit = vertex_to_polyline_iterator_.at(pc);
+       it = pit;
+     }
+     return it;
+  }
+
+  void set_polyline_iterator(const Point_3& p,
+                             Position_on_curve it,
+                             const Curve_index& index) const
+  {
+    CGAL_assertion(it != edges_.at(index).points_.end());
+    if(p == *it)
+    {
+      typename Edges::const_iterator eit = edges_.find(index);
+      CGAL_assertion(eit != edges_.end());
+      const Polyline& polyline = eit->second;
+      if(it != polyline.first_segment_source())
+        it = polyline.previous_segment_source(it);
+    }
+
+    // do not re-insert p, it may change the iterator and index
+    Point_on_curve pc{p, index};
+    CGAL_assertion(vertex_to_polyline_iterator_.find(pc) == vertex_to_polyline_iterator_.end());
+    vertex_to_polyline_iterator_[pc] = it;
+  }
+
+  template <typename T = void>
+  auto remove_polyline_iterator(const Point_3& p,
+                                const Curve_index& index) const {
+    static_assert(dependent_is_API_version_2<T>, "only available in API version 2");
+    Point_on_curve pc{p, index};
+    return vertex_to_polyline_iterator_.erase(pc);
+  }
+
+  void dump_curve(const Curve_index& index, const std::string& prefix) const
+  {
+    std::string filename(prefix);
+    filename += std::to_string(index) + ".polylines.txt";
+
+    std::ofstream os(filename);
+    typename Edges::const_iterator eit = edges_.find(index);
+    if(eit == edges_.end()) {
+      os << "No curve with index " << index << std::endl;
+      return;
+    }
+    const Polyline& polyline = eit->second;
+    os << polyline.points_.size();
+    for(const auto& p : polyline.points_)
+      os << "  " << p;
+    os << std::endl;
+    os.close();
+  }
+
   /// @endcond
-};  // end class Mesh_domain_with_polyline_features_3
+
+}; // class Mesh_domain_with_polyline_features_3
 
 
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename OutputIterator>
 OutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_corners(OutputIterator out) const
 {
   for ( typename Corners::const_iterator
@@ -926,63 +724,71 @@ get_corners(OutputIterator out) const
   return out;
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename OutputIterator>
 OutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_curves(OutputIterator out) const
 {
-  for ( typename Edges::const_iterator
-       eit = edges_.begin(), end = edges_.end() ; eit != end ; ++eit )
+  for (const auto& [curve_index, polyline] : edges_)
   {
-    CGAL_assertion( eit->second.is_valid() );
+    CGAL_assertion( polyline.is_valid() );
 
-    const Point_3& p = eit->second.start_point();
-    const Point_3& q = eit->second.end_point();
+    const Point_3& p = polyline.start_point();
+    const Point_3& q = polyline.end_point();
 
-    Index p_index, q_index;
-    if ( ! eit->second.is_loop() )
-    {
-      p_index = point_corner_index(p);
-      q_index = point_corner_index(q);
+    const bool is_polyline_a_loop = polyline.is_loop();
+
+    auto p_corner_index_opt = point_corner_index(p);
+    auto q_corner_index_opt = point_corner_index(q);
+
+    Index p_index = p_corner_index_opt.has_value() ? index_from_corner_index(p_corner_index_opt.value())
+                                               : index_from_curve_index(curve_index);
+    Index q_index = q_corner_index_opt.has_value() ? index_from_corner_index(q_corner_index_opt.value())
+                                               : index_from_curve_index(curve_index);
+    int p_dim = p_corner_index_opt.has_value() ? 0 : 1;
+    int q_dim = q_corner_index_opt.has_value() ? 0 : 1;
+
+    if constexpr (version == API_version::v1) {
+      *out++ = std::make_tuple(curve_index,
+                               std::make_pair(p, p_index),
+                               std::make_pair(q, q_index));
+    } else {
+      const auto p_position_in_polyline = polyline.points_.cbegin();
+      const auto q_position_in_polyline =
+          is_polyline_a_loop ? p_position_in_polyline : polyline.points_.cend() - 2;
+
+      *out++ = std::make_tuple(curve_index,
+                               std::make_tuple(p, p_dim, p_index, p_position_in_polyline),
+                               std::make_tuple(q, q_dim, q_index, q_position_in_polyline));
     }
-    else
-    {
-      p_index = index_from_curve_index(eit->first);
-      q_index = p_index;
-    }
-
-    *out++ = std::make_tuple(eit->first,
-                                     std::make_pair(p,p_index),
-                                     std::make_pair(q,q_index));
   }
 
   return out;
 }
 
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::Index
-Mesh_domain_with_polyline_features_3<MD_>::
-point_corner_index(const Point_3& p) const
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+point_corner_index(const Point_3& p) const -> std::optional<Corner_index>
 {
   typename Corners::const_iterator p_index_it = corners_.find(p);
   if ( p_index_it == corners_.end() )
   {
-    CGAL_assertion(false);
-    return Index();
+    return std::nullopt;
   }
 
   return p_index_it->second;
 }
 
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::FT
-Mesh_domain_with_polyline_features_3<MD_>::
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
 curve_segment_length(const Point_3& p, const Point_3 q,
                      const Curve_index& curve_index,
-                     CGAL::Orientation orientation) const
+                     CGAL::Orientation orientation) const -> FT
 {
   // Get corresponding polyline
   typename Edges::const_iterator eit = edges_.find(curve_index);
@@ -991,11 +797,27 @@ curve_segment_length(const Point_3& p, const Point_3 q,
   return eit->second.curve_segment_length(p, q, orientation);
 }
 
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+curve_segment_length(const Point_3& p,
+                     const Point_3 q,
+                     const Position_on_curve p_it,
+                     const Position_on_curve q_it,
+                     const Curve_index& curve_index,
+                     CGAL::Orientation orientation) const -> FT
+{
+  // Get corresponding polyline
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::FT
-Mesh_domain_with_polyline_features_3<MD_>::
-curve_length(const Curve_index& curve_index) const
+  return eit->second.curve_segment_length(p, q, orientation, p_it, q_it);
+}
+
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+curve_length(const Curve_index& curve_index) const -> FT
 {
   // Get corresponding polyline
   typename Edges::const_iterator eit = edges_.find(curve_index);
@@ -1005,27 +827,43 @@ curve_length(const Curve_index& curve_index) const
 }
 
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::Point_3
-Mesh_domain_with_polyline_features_3<MD_>::
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
 construct_point_on_curve(const Point_3& starting_point,
                          const Curve_index& curve_index,
-                         FT distance) const
+                         FT distance,
+                         Position_on_curve starting_point_it) const -> Point_and_position
 {
   // Get corresponding polyline
   typename Edges::const_iterator eit = edges_.find(curve_index);
   CGAL_assertion(eit != edges_.end());
 
   // Return point at geodesic_distance distance from starting_point
-  return eit->second.point_at(starting_point,distance);
+  return eit->second.point_at(starting_point, distance, starting_point_it);
+}
+
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+construct_point_on_curve(const Point_3& starting_point,
+                         const Curve_index& curve_index,
+                         FT distance) const -> Point_3
+{
+  // Get corresponding polyline
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
+
+  // Return point at geodesic_distance distance from starting_point
+  return eit->second.point_at(starting_point, distance);
 }
 
 
-/// @cond DEVELOPERS
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::Corner_index
-Mesh_domain_with_polyline_features_3<MD_>::
-add_corner(const Point_3& p)
+/// @cond CGAL_DOCUMENT_INTERNALS
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+add_corner(const Point_3& p) -> Corner_index
 {
   typename Corners::iterator cit = corners_.lower_bound(p);
 
@@ -1034,17 +872,17 @@ add_corner(const Point_3& p)
     return cit->second;
 
   // ... otherwise, insert it!
-  const Corner_index index = current_corner_index_++;
-  corners_.insert(cit, std::make_pair(p, index));
+  const Corner_index corner_index = current_corner_index_++;
+  corners_.insert(cit, std::make_pair(p, corner_index));
 
-  return index;
+  return corner_index;
 }
 
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename InputIterator, typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 add_corners(InputIterator first, InputIterator end,
             IndicesOutputIterator indices_out)
 {
@@ -1054,10 +892,10 @@ add_corners(InputIterator first, InputIterator end,
   return indices_out;
 }
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::Corner_index
-Mesh_domain_with_polyline_features_3<MD_>::
-register_corner(const Point_3& p, const Curve_index& curve_index)
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+register_corner(const Point_3& p, const Curve_index& curve_index) -> Corner_index
 {
   // 'add_corner' will itself seek if 'p' is already a corner, and, in that case,
   // return the Corner_index that has been assigned to this position.
@@ -1068,10 +906,10 @@ register_corner(const Point_3& p, const Curve_index& curve_index)
 }
 
 
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::Corner_index
-Mesh_domain_with_polyline_features_3<MD_>::
-add_corner_with_context(const Point_3& p, const Surface_patch_index& surface_patch_index)
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+add_corner_with_context(const Point_3& p, const Surface_patch_index& surface_patch_index) -> Corner_index
 {
   Corner_index index = add_corner(p);
 
@@ -1083,10 +921,10 @@ add_corner_with_context(const Point_3& p, const Surface_patch_index& surface_pat
 /// @endcond
 
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename InputIterator, typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 add_features(InputIterator first, InputIterator end,
              IndicesOutputIterator indices_out)
 {
@@ -1100,7 +938,7 @@ add_features(InputIterator first, InputIterator end,
   return indices_out;
 }
 
-/// @cond DEVELOPERS
+/// @cond CGAL_DOCUMENT_INTERNALS
 namespace details {
 
 template <typename PolylineWithContext>
@@ -1134,13 +972,13 @@ struct Get_patches_id_from_polyline_with_context
 } // end namespace details
 /// @endcond
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename InputIterator,
           typename PolylinePMap,
           typename IncidentPatchesIndicesPMap,
           typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 add_features_and_incidences(InputIterator first, InputIterator end,
                             PolylinePMap polyline_pmap,
                             IncidentPatchesIndicesPMap inc_patches_ind_pmap,
@@ -1170,26 +1008,43 @@ add_features_and_incidences(InputIterator first, InputIterator end,
   return indices_out;
 }
 
-/// @cond DEVELOPERS
-template <class MD_>
-typename Mesh_domain_with_polyline_features_3<MD_>::FT
-Mesh_domain_with_polyline_features_3<MD_>::
-signed_geodesic_distance(const Point_3& p, const Point_3& q,
-                         const Curve_index& curve_index) const
+/// @cond CGAL_DOCUMENT_INTERNALS
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+signed_geodesic_distance(const Point_3& p,
+                         const Point_3& q,
+                         const Curve_index& curve_index) const -> FT
 {
   // Get corresponding polyline
   typename Edges::const_iterator eit = edges_.find(curve_index);
   CGAL_assertion(eit != edges_.end());
 
   // Compute geodesic_distance
-  return eit->second.signed_geodesic_distance(p,q);
+  return eit->second.signed_geodesic_distance(p, q);
+}
+
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+signed_geodesic_distance(const Point_3& p, const Point_3& q,
+                         Position_on_curve pit,
+                         Position_on_curve qit,
+                         const Curve_index& curve_index) const -> FT
+{
+  // Get corresponding polyline
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
+
+  // Compute geodesic_distance
+  return eit->second.signed_geodesic_distance(p, q, pit, qit);
 }
 
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename InputIterator, typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 add_features_with_context(InputIterator first, InputIterator end,
                           IndicesOutputIterator indices_out)
 {
@@ -1201,10 +1056,10 @@ add_features_with_context(InputIterator first, InputIterator end,
      indices_out);
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename Surf_p_index, typename IncidenceMap>
 void
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 reindex_patches(const std::vector<Surf_p_index>& map,
                 IncidenceMap& incidence_map)
 {
@@ -1224,20 +1079,20 @@ reindex_patches(const std::vector<Surf_p_index>& map,
   }
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename Surf_p_index>
 void
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 reindex_patches(const std::vector<Surf_p_index>& map)
 {
   reindex_patches(map, edges_incidences_);
   reindex_patches(map, corners_incidences_);
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_incidences(Curve_index id,
                IndicesOutputIterator indices_out) const
 {
@@ -1251,10 +1106,10 @@ get_incidences(Curve_index id,
   return std::copy(incidences.begin(), incidences.end(), indices_out);
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_corner_incidences(Corner_index id,
                       IndicesOutputIterator indices_out) const
 {
@@ -1266,10 +1121,10 @@ get_corner_incidences(Corner_index id,
   return std::copy(incidences.begin(), incidences.end(), indices_out);
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename IndicesOutputIterator>
 IndicesOutputIterator
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_corner_incident_curves(Corner_index id,
                            IndicesOutputIterator indices_out) const
 {
@@ -1282,7 +1137,7 @@ get_corner_incident_curves(Corner_index id,
 }
 /// @endcond
 
-/// @cond DEVELOPERS
+/// @cond CGAL_DOCUMENT_INTERNALS
 namespace Mesh_3 {
 namespace internal {
 
@@ -1353,13 +1208,13 @@ operator()(std::ostream& os, Point p, typename MDwPF_::Curve_index id,
 } // end namespace Mesh_3
 /// @endcond
 
-/// @cond DEVELOPERS
-template <class MD_>
+/// @cond CGAL_DOCUMENT_INTERNALS
+template <class MD_, API_version version>
 void
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 display_corner_incidences(std::ostream& os, Point_3 p, Corner_index id)
 {
-  typedef Mesh_domain_with_polyline_features_3<MD_> Mdwpf;
+  typedef Mesh_domain_with_polyline_features_3<MD_, version> Mdwpf;
   typedef is_streamable<Surface_patch_index> i_s_spi;
   typedef is_streamable<Curve_index> i_s_csi;
 
@@ -1369,9 +1224,9 @@ display_corner_incidences(std::ostream& os, Point_3 p, Corner_index id)
   D_i_t_p()(os, p, id, corners_incidences_[id]);
 }
 /// @endcond
-template <class MD_>
+template <class MD_, API_version version>
 void
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 compute_corners_incidences()
 {
   for(typename Corners::iterator
@@ -1417,10 +1272,10 @@ compute_corners_incidences()
   }
 }
 
-/// @cond DEVELOPERS
-template <class MD_>
-const typename Mesh_domain_with_polyline_features_3<MD_>::Surface_patch_index_set&
-Mesh_domain_with_polyline_features_3<MD_>::
+/// @cond CGAL_DOCUMENT_INTERNALS
+template <class MD_, API_version version>
+const typename Mesh_domain_with_polyline_features_3<MD_, version>::Surface_patch_index_set&
+Mesh_domain_with_polyline_features_3<MD_, version>::
 get_incidences(Curve_index id) const
 {
   typename Edges_incidences::const_iterator it = edges_incidences_.find(id);
@@ -1429,10 +1284,10 @@ get_incidences(Curve_index id) const
   return it->second;
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 template <typename InputIterator>
-typename Mesh_domain_with_polyline_features_3<MD_>::Curve_index
-Mesh_domain_with_polyline_features_3<MD_>::
+typename Mesh_domain_with_polyline_features_3<MD_, version>::Curve_index
+Mesh_domain_with_polyline_features_3<MD_, version>::
 insert_edge(InputIterator first, InputIterator end)
 {
   CGAL_assertion(std::distance(first,end) > 1);
@@ -1446,9 +1301,9 @@ insert_edge(InputIterator first, InputIterator end)
   // 'compute_corners_incidences()', that corner is incident only to a
   // loop, then it will be removed from the set of corners.
   register_corner(*first, curve_index);
-  if ( *first != *boost::prior(end) )
+  if ( *first != *std::prev(end) )
   {
-    register_corner(*boost::prior(end), curve_index);
+    register_corner(*std::prev(end), curve_index);
   }
 
   // Create a new polyline
@@ -1464,11 +1319,13 @@ insert_edge(InputIterator first, InputIterator end)
 }
 /// @endcond
 
-template <class MD_>
+template <class MD_, API_version version>
 CGAL::Sign
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 distance_sign(const Point_3& p, const Point_3& q,
-              const Curve_index& index) const
+              const Curve_index& index,
+              Position_on_curve pit,
+              Position_on_curve qit) const
 {
   typename Edges::const_iterator eit = edges_.find(index);
   CGAL_assertion(eit != edges_.end());
@@ -1476,16 +1333,34 @@ distance_sign(const Point_3& p, const Point_3& q,
 
   if ( p == q )
     return CGAL::ZERO;
-  else if ( eit->second.are_ordered_along(p,q) )
+  else if ( eit->second.are_ordered_along(p,q,pit,qit) )
     return CGAL::POSITIVE;
   else
     return CGAL::NEGATIVE;
 }
 
-
-template <class MD_>
+template <class MD_, API_version version>
 CGAL::Sign
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
+distance_sign(const Point_3& p,
+              const Point_3& q,
+              const Curve_index& curve_index) const
+{
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
+  CGAL_precondition(!eit->second.is_loop());
+
+  if(p == q)
+    return CGAL::ZERO;
+  else if(eit->second.are_ordered_along(p, q))
+    return CGAL::POSITIVE;
+  else
+    return CGAL::NEGATIVE;
+}
+
+template <class MD_, API_version version>
+CGAL::Sign
+Mesh_domain_with_polyline_features_3<MD_, version>::
 distance_sign_along_loop(const Point_3& p,
                          const Point_3& q,
                          const Point_3& r,
@@ -1508,9 +1383,38 @@ distance_sign_along_loop(const Point_3& p,
   else { return CGAL::NEGATIVE; }
 }
 
-template <class MD_>
+template <class MD_, API_version version>
+CGAL::Sign
+Mesh_domain_with_polyline_features_3<MD_, version>::
+distance_sign_along_loop(const Point_3& p,
+                         const Point_3& q,
+                         const Point_3& r,
+                         const Curve_index& index,
+                         Position_on_curve pit,
+                         Position_on_curve qit,
+                         Position_on_curve rit) const
+{
+  CGAL_assertion(p != q);
+  CGAL_assertion(p != r);
+  CGAL_assertion(r != q);
+
+  // Find edge
+  typename Edges::const_iterator eit = edges_.find(index);
+  CGAL_assertion(eit != edges_.end());
+  CGAL_assertion(eit->second.is_loop());
+
+  FT pq = eit->second.curve_segment_length(p,q,CGAL::POSITIVE,pit,qit);
+  FT pr = eit->second.curve_segment_length(p,r,CGAL::POSITIVE,pit,rit);
+
+  // Compare pq and pr
+  if ( pq <= pr ) { return CGAL::POSITIVE; } else {
+    return CGAL::NEGATIVE;
+  }
+}
+
+template <class MD_, API_version version>
 bool
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
 is_loop(const Curve_index& index) const
 {
   // Find edge
@@ -1520,9 +1424,28 @@ is_loop(const Curve_index& index) const
   return eit->second.is_loop();
 }
 
-template <class MD_>
+template <class MD_, API_version version>
 bool
-Mesh_domain_with_polyline_features_3<MD_>::
+Mesh_domain_with_polyline_features_3<MD_, version>::
+is_curve_segment_covered(const Curve_index& index,
+                         CGAL::Orientation orientation,
+                         const Point_3& c1, const Point_3& c2,
+                         const FT sq_r1, const FT sq_r2,
+                         const Position_on_curve c1_it,
+                         const Position_on_curve c2_it) const
+{
+  typename Edges::const_iterator eit = edges_.find(index);
+  CGAL_assertion(eit != edges_.end());
+
+  return eit->second.is_curve_segment_covered(orientation,
+                                              c1, c2,
+                                              sq_r1, sq_r2,
+                                              c1_it, c2_it);
+}
+
+template <class MD_, API_version version>
+bool
+Mesh_domain_with_polyline_features_3<MD_, version>::
 is_curve_segment_covered(const Curve_index& index,
                          CGAL::Orientation orientation,
                          const Point_3& c1, const Point_3& c2,
@@ -1531,13 +1454,31 @@ is_curve_segment_covered(const Curve_index& index,
   typename Edges::const_iterator eit = edges_.find(index);
   CGAL_assertion(eit != edges_.end());
 
-  return eit->second.is_curve_segment_covered(orientation,
-                                              c1, c2, sq_r1, sq_r2);
+  return eit->second.is_curve_segment_covered(orientation, c1, c2, sq_r1, sq_r2);
 }
 
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+locate_corner(const Curve_index& curve_index,
+              const Point_3& p) const -> Position_on_curve
+{
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
+  return eit->second.locate_corner(p);
+}
 
+template <class MD_, API_version version>
+auto
+Mesh_domain_with_polyline_features_3<MD_, version>::
+locate_point(const Curve_index& curve_index,
+             const Point_3& p) const -> Position_on_curve
+{
+  typename Edges::const_iterator eit = edges_.find(curve_index);
+  CGAL_assertion(eit != edges_.end());
+  return eit->second.locate_point(p);
+}
 
 } //namespace CGAL
-
 
 #endif // CGAL_MESH_DOMAIN_WITH_POLYLINE_FEATURES_3_H

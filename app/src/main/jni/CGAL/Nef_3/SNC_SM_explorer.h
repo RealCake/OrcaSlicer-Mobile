@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Nef_3/include/CGAL/Nef_3/SNC_SM_explorer.h $
+// $Id: include/CGAL/Nef_3/SNC_SM_explorer.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -30,10 +30,8 @@ class SNC_SM_explorer : public SMCDEC {
 
  public:
   SNC_SM_explorer(const Base& E) : Base(E) {}
-  Self& operator=(const Self& E) {
-    Base::operator=(E);
-    return *this;
-  }
+  SNC_SM_explorer(const Self& E) = default;
+  Self& operator=(const Self& E) = default;
 };
 
 } //namespace CGAL

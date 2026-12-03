@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/STL_Extension/include/CGAL/Uncertain.h $
+// $Id: include/CGAL/Uncertain.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Sylvain Pion
@@ -109,8 +109,7 @@ public:
   {
     if (is_certain())
       return _i;
-    CGAL_PROFILER(std::string("Uncertain_conversion_exception thrown for CGAL::Uncertain< ")
-                  + typeid(T).name() + " >");
+    CGAL_PROFILER(std::string("Uncertain_conversion_exception thrown for " + std::string(CGAL_PRETTY_FUNCTION)));
     throw Uncertain_conversion_exception(
                   "Undecidable conversion of CGAL::Uncertain<T>");
   }
@@ -289,6 +288,11 @@ Uncertain<bool> operator!(Uncertain<bool> a)
   return Uncertain<bool>(!a.sup(), !a.inf());
 }
 
+#ifdef __clang__
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wunknown-warning-option"
+#  pragma GCC diagnostic ignored "-Wbitwise-instead-of-logical"
+#endif
 inline
 Uncertain<bool> operator|(Uncertain<bool> a, Uncertain<bool> b)
 {
@@ -324,7 +328,9 @@ Uncertain<bool> operator&(Uncertain<bool> a, bool b)
 {
   return Uncertain<bool>(a.inf() & b, a.sup() & b);
 }
-
+#ifdef __clang__
+#  pragma GCC diagnostic pop
+#endif
 
 // Equality operators
 
@@ -617,13 +623,22 @@ Uncertain<T> operator*(Uncertain<T> a, T b)
         return a * Uncertain<T>(b);
 }
 
+// SFINAE helper to check if a type is Uncertain
+template <typename T>
+struct Is_Uncertain : std::false_type {};
+
+template <typename T>
+struct Is_Uncertain<Uncertain<T> > : std::true_type {};
+
 // enum_cast overload
 
 template < typename T, typename U >
 inline
-Uncertain<T> enum_cast(Uncertain<U> u)
+T enum_cast(Uncertain<U> u)
 {
-  return Uncertain<T>(static_cast<T>(u.inf()), static_cast<T>(u.sup()));
+  static_assert(CGAL::Is_Uncertain<T>::value, "T must be an Uncertain type");
+  typedef typename T::value_type Tv;
+  return { enum_cast<Tv>(u.inf()), enum_cast<Tv>(u.sup()) };
 }
 
 } //namespace CGAL

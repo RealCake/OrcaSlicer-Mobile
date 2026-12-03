@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Cone_spanners_2/include/CGAL/Cone_spanners_2/Plane_scan_tree_impl.h $
+// $Id: include/CGAL/Cone_spanners_2/Plane_scan_tree_impl.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -139,8 +139,8 @@ public:
 
     /* Destructor.
      * Frees memory used for storing key-value pair, thus invalidating any
-     * exisitng pointers to any keys and/or values in the tree. During and
-     * after destruction, neighbour nodes are not guarenteed to be consistent.
+     * existing pointers to any keys and/or values in the tree. During and
+     * after destruction, neighbor nodes are not guaranteed to be consistent.
      * Specifically, the linked list along the leaves of the B+ tree is
      * invalidated. */
     virtual ~_Leaf() {

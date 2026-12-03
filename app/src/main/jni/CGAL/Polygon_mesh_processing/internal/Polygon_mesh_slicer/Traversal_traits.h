@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/PMP_Boolean_operations/include/CGAL/Polygon_mesh_processing/internal/Polygon_mesh_slicer/Traversal_traits.h $
+// $Id: include/CGAL/Polygon_mesh_processing/internal/Polygon_mesh_slicer/Traversal_traits.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 //
@@ -16,14 +16,20 @@
 
 #include <CGAL/license/Polygon_mesh_processing/miscellaneous.h>
 
-
-#include <CGAL/Bbox_3.h>
-#include <CGAL/Intersections_3/Ray_3_Triangle_3.h>
 #include <CGAL/AABB_tree/internal/Primitive_helper.h>
+#include <CGAL/Bbox_3.h>
 #include <CGAL/enum.h>
+#include <CGAL/Intersections_3/Ray_3_Triangle_3.h>
 
-namespace CGAL{
-namespace Polygon_mesh_slicer_{
+#include <boost/graph/graph_traits.hpp>
+
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
+
+namespace CGAL {
+namespace Polygon_mesh_slicer_ {
 
 template <typename AL_graph,
           typename TriangleMesh,
@@ -73,7 +79,7 @@ public:
     , do_intersect_3( m_traits.do_intersect_3_object() )
   {}
 
-  bool go_further() const { return true; }
+  constexpr bool go_further() const { return true; }
 
   void intersection(const typename Traits::Plane_3& plane, const typename AABBTraits::Primitive& primitive)
   {

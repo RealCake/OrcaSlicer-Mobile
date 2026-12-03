@@ -6,8 +6,8 @@
 //
 // This file is part of CGAL (www.cgal.org)
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Stream_support/include/CGAL/IO/STL.h $
+// $Id: include/CGAL/IO/STL.h cac3e9d75e2 $
 // SPDX-License-Identifier: LGPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Maxime Gimeno
@@ -17,22 +17,20 @@
 
 #include <CGAL/IO/STL/STL_reader.h>
 #include <CGAL/IO/helpers.h>
+#include <CGAL/Cartesian_converter.h>
+#include <CGAL/Simple_cartesian.h>
 
-#include <CGAL/boost/graph/Named_function_parameters.h>
+
+#include <CGAL/Named_function_parameters.h>
 #include <CGAL/boost/graph/named_params_helper.h>
 #include <CGAL/Kernel/global_functions_3.h>
 
 #include <boost/range/value_type.hpp>
-#include <boost/utility/enable_if.hpp>
 
+#include <type_traits>
 #include <iostream>
 #include <fstream>
 #include <string>
-
-#ifdef DOXYGEN_RUNNING
-#define CGAL_BGL_NP_TEMPLATE_PARAMETERS NamedParameters
-#define CGAL_BGL_NP_CLASS NamedParameters
-#endif
 
 namespace CGAL {
 
@@ -73,18 +71,17 @@ namespace IO {
  *
  * \returns `true` if the reading was successful, `false` otherwise.
  */
-template <typename PointRange, typename TriangleRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename TriangleRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool read_STL(std::istream& is,
               PointRange& points,
               TriangleRange& facets,
-              const CGAL_BGL_NP_CLASS& np
+              const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-              , typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr
+              , std::enable_if_t<internal::is_Range<TriangleRange>::value>* = nullptr
 #endif
               )
 {
   const bool verbose = parameters::choose_parameter(parameters::get_parameter(np, internal_np::verbose), false);
-  const bool binary = CGAL::parameters::choose_parameter(CGAL::parameters::get_parameter(np, internal_np::use_binary_mode), true);
 
   if(!is.good())
   {
@@ -93,7 +90,6 @@ bool read_STL(std::istream& is,
     return false;
   }
 
-  int pos = 0;
   // Ignore all initial whitespace
   unsigned char c;
 
@@ -104,22 +100,10 @@ bool read_STL(std::istream& is,
       is.unget(); // move back to the first interesting char
       break;
     }
-    ++pos;
   }
 
   if(!is.good()) // reached the end
     return true;
-
-  // If we have gone beyond 80 characters and have not read anything yet,
-  // then this must be an ASCII file.
-  if(pos > 80)
-  {
-    if(binary)
-      return false;
-    return internal::parse_ASCII_STL(is, points, facets, verbose);
-  }
-
-  // We are within the first 80 characters, both ASCII and binary are possible
 
   // Read the 5 first characters to check if the first word is "solid"
   std::string s;
@@ -133,7 +117,6 @@ bool read_STL(std::istream& is,
      is.read(reinterpret_cast<char*>(&word[5]), sizeof(c)))
   {
     s = std::string(word, 5);
-    pos += 5;
   }
   else
   {
@@ -172,17 +155,6 @@ bool read_STL(std::istream& is,
   }
 }
 
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename TriangleRange>
-bool read_STL(std::istream& is, PointRange& points, TriangleRange& facets,
-              typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr)
-{
-  return read_STL(is, points, facets, parameters::all_default());
-}
-
-/// \endcond
-
 /*!
  * \ingroup PkgStreamSupportIoFuncsSTL
  *
@@ -218,13 +190,13 @@ bool read_STL(std::istream& is, PointRange& points, TriangleRange& facets,
  *
  * \returns `true` if the reading was successful, `false` otherwise.
  */
-template <typename PointRange, typename TriangleRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename TriangleRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool read_STL(const std::string& fname,
               PointRange& points,
               TriangleRange& facets,
-              const CGAL_BGL_NP_CLASS& np
+              const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-              , typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr
+              , std::enable_if_t<internal::is_Range<TriangleRange>::value>* = nullptr
 #endif
               )
 {
@@ -249,20 +221,30 @@ bool read_STL(const std::string& fname,
   return read_STL(is, points, facets, CGAL::parameters::verbose(v).use_binary_mode(false));
 }
 
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename TriangleRange>
-bool read_STL(const std::string& fname, PointRange& points, TriangleRange& facets,
-              typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr)
-{
-  return read_STL(fname, points, facets, parameters::all_default());
-}
-
-/// \endcond
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Write
+
+namespace internal {
+
+template <typename K>
+typename K::Vector_3 construct_normal_of_STL_face(const typename K::Point_3& p,
+                                                  const typename K::Point_3& q,
+                                                  const typename K::Point_3& r,
+                                                  const K& k)
+{
+  typedef typename K::FT FT;
+  typedef typename K::Vector_3 Vector;
+
+  Vector res = k.construct_orthogonal_vector_3_object()(p, q, r);
+  const FT len = CGAL::approximate_sqrt(k.compute_squared_length_3_object()(res));
+  if (is_zero(len))
+    return k.construct_vector_3_object()(1, 0, 0);
+
+  return k.construct_divided_vector_3_object()(res, len);
+}
+
+} // namespace internal
 
 /*!
  * \ingroup PkgStreamSupportIoFuncsSTL
@@ -295,13 +277,13 @@ bool read_STL(const std::string& fname, PointRange& points, TriangleRange& facet
  *
  * \return `true` if the writing was successful, `false` otherwise.
  */
-template <typename PointRange, typename TriangleRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename TriangleRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool write_STL(std::ostream& os,
                const PointRange& points,
                const TriangleRange& facets,
-               const CGAL_BGL_NP_CLASS& np
+               const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-               , typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr
+               , std::enable_if_t<internal::is_Range<TriangleRange>::value>* = nullptr
 #endif
                )
 {
@@ -310,22 +292,27 @@ bool write_STL(std::ostream& os,
   using parameters::choose_parameter;
   using parameters::get_parameter;
 
-  typedef typename CGAL::GetPointMap<PointRange, CGAL_BGL_NP_CLASS>::type   PointMap;
+  typedef typename CGAL::GetPointMap<PointRange, CGAL_NP_CLASS>::type   PointMap;
   PointMap point_map = choose_parameter<PointMap>(get_parameter(np, internal_np::point_map));
 
   typedef typename boost::property_traits<PointMap>::value_type             Point;
   typedef typename CGAL::Kernel_traits<Point>::Kernel                       K;
-  typedef typename K::Vector_3                                              Vector_3;
+  typedef typename K::Vector_3                                              Vector;
+
+  K k = choose_parameter<K>(get_parameter(np, internal_np::geom_traits));
 
   if(!os.good())
     return false;
 
   set_stream_precision_from_NP(os, np);
 
+  typedef Simple_cartesian<float> SC;
+  Cartesian_converter<K,SC> conv;
+
   if(get_mode(os) == BINARY)
   {
     os << "FileType: Binary                                                                ";
-    const boost::uint32_t N32 = static_cast<boost::uint32_t>(facets.size());
+    const std::uint32_t N32 = static_cast<std::uint32_t>(facets.size());
     os.write(reinterpret_cast<const char *>(&N32), sizeof(N32));
 
     for(const Triangle& face : facets)
@@ -333,13 +320,17 @@ bool write_STL(std::ostream& os,
       const Point& p = get(point_map, points[face[0]]);
       const Point& q = get(point_map, points[face[1]]);
       const Point& r = get(point_map, points[face[2]]);
+      const Vector n = internal::construct_normal_of_STL_face(p, q, r, k);
 
-      const Vector_3 n = collinear(p,q,r) ? Vector_3(1,0,0) : unit_normal(p,q,r);
+      decltype(auto) pp = conv(p);
+      decltype(auto) qq = conv(q);
+      decltype(auto) rr = conv(r);
+      decltype(auto) nn = conv(n);
 
-      const float coords[12] = { static_cast<float>(n.x()), static_cast<float>(n.y()), static_cast<float>(n.z()),
-                                 static_cast<float>(p.x()), static_cast<float>(p.y()), static_cast<float>(p.z()),
-                                 static_cast<float>(q.x()), static_cast<float>(q.y()), static_cast<float>(q.z()),
-                                 static_cast<float>(r.x()), static_cast<float>(r.y()), static_cast<float>(r.z()) };
+      const float coords[12] = { nn.x(), nn.y(), nn.z(),
+                                 pp.x(), pp.y(), pp.z(),
+                                 qq.x(), qq.y(), qq.z(),
+                                 rr.x(), rr.y(), rr.z() };
 
       for(int i=0; i<12; ++i)
         os.write(reinterpret_cast<const char *>(&coords[i]), sizeof(coords[i]));
@@ -354,12 +345,17 @@ bool write_STL(std::ostream& os,
       const Point& p = get(point_map, points[face[0]]);
       const Point& q = get(point_map, points[face[1]]);
       const Point& r = get(point_map, points[face[2]]);
+      const Vector n = internal::construct_normal_of_STL_face(p, q, r, k);
 
-      const Vector_3 n = collinear(p,q,r) ? Vector_3(1,0,0) : unit_normal(p,q,r);
-      os << "facet normal " << n << "\nouter loop\n";
-      os << "vertex " << p << "\n";
-      os << "vertex " << q << "\n";
-      os << "vertex " << r << "\n";
+      decltype(auto) pp = conv(p);
+      decltype(auto) qq = conv(q);
+      decltype(auto) rr = conv(r);
+      decltype(auto) nn = conv(n);
+
+      os << "facet normal " << nn << "\nouter loop\n";
+      os << "vertex " << pp << "\n";
+      os << "vertex " << qq << "\n";
+      os << "vertex " << rr << "\n";
       os << "endloop\nendfacet\n";
     }
     os << "endsolid"<<std::endl;
@@ -367,17 +363,6 @@ bool write_STL(std::ostream& os,
 
   return !os.fail();
 }
-
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename TriangleRange>
-bool write_STL(std::ostream& os, const PointRange& points, const TriangleRange& facets,
-               typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr)
-{
-  return write_STL(os, points, facets, parameters::all_default());
-}
-
-/// \endcond
 
 /*!
  * \ingroup PkgStreamSupportIoFuncsSTL
@@ -414,13 +399,13 @@ bool write_STL(std::ostream& os, const PointRange& points, const TriangleRange& 
  *
  * \return `true` if the writing was successful, `false` otherwise.
  */
-template <typename PointRange, typename TriangleRange, typename CGAL_BGL_NP_TEMPLATE_PARAMETERS>
+template <typename PointRange, typename TriangleRange, typename CGAL_NP_TEMPLATE_PARAMETERS>
 bool write_STL(const std::string& fname,
                const PointRange& points,
                const TriangleRange& facets,
-               const CGAL_BGL_NP_CLASS& np
+               const CGAL_NP_CLASS& np = parameters::default_values()
 #ifndef DOXYGEN_RUNNING
-               , typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr
+               , std::enable_if_t<internal::is_Range<TriangleRange>::value>* = nullptr
 #endif
                )
 {
@@ -438,17 +423,6 @@ bool write_STL(const std::string& fname,
     return write_STL(os, points, facets, np);
   }
 }
-
-/// \cond SKIP_IN_MANUAL
-
-template <typename PointRange, typename TriangleRange>
-bool write_STL(const std::string& fname, const PointRange& points, const TriangleRange& facets,
-               typename boost::enable_if<internal::is_Range<TriangleRange> >::type* = nullptr)
-{
-  return write_STL(fname, points, facets, parameters::all_default());
-}
-
-/// \endcond
 
 } // namespace IO
 

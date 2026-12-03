@@ -3,8 +3,8 @@
 //
 // This file is part of CGAL (www.cgal.org).
 //
-// $URL$
-// $Id$
+// $URL: https://github.com/CGAL/cgal/blob/v6.2/Surface_mesh_parameterization/include/CGAL/Surface_mesh_parameterization/Square_border_parameterizer_3.h $
+// $Id: include/CGAL/Surface_mesh_parameterization/Square_border_parameterizer_3.h cac3e9d75e2 $
 // SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial
 //
 // Author(s)     : Laurent Saboret, Pierre Alliez, Bruno Levy
@@ -15,12 +15,14 @@
 #include <CGAL/license/Surface_mesh_parameterization.h>
 
 #include <CGAL/disable_warnings.h>
+#include <CGAL/assertions.h>
 
 #include <CGAL/Surface_mesh_parameterization/internal/kernel_traits.h>
 #include <CGAL/Surface_mesh_parameterization/Error_code.h>
 
 #include <CGAL/circulator.h>
 #include <CGAL/boost/graph/iterator.h>
+
 
 
 #include <cfloat>
@@ -59,7 +61,7 @@ namespace Surface_mesh_parameterization {
 /// `TriangleMesh` class and does not know the parameterization algorithm
 /// requirements or the kind of sparse linear system used.
 ///
-/// \cgalModels `Parameterizer_3`
+/// \cgalModels{Parameterizer_3}
 ///
 /// \tparam TriangleMesh_ must be a model of `FaceGraph`.
 ///
@@ -130,7 +132,7 @@ private:
     double min = DBL_MAX; // distance for 'best'
 
     std::size_t id = 0, min_id = (std::numeric_limits<std::size_t>::max)();
-    for(boost::tie(b,e) = halfedges_around_face(bhd, mesh); b!=e; ++b, ++id) {
+    for(std::tie(b,e) = halfedges_around_face(bhd, mesh); b!=e; ++b, ++id) {
       double d = CGAL::abs(offset[id] - value);
       if(d < min) {
         best = b;
@@ -158,7 +160,7 @@ private:
     double total_len = compute_border_length(mesh, bhd);
 
     halfedge_around_face_iterator b, e;
-    boost::tie(b,e) =  halfedges_around_face(bhd, mesh);
+    std::tie(b,e) =  halfedges_around_face(bhd, mesh);
     for(halfedge_around_face_iterator it = b; it!= e; ++it) {
       vertex_descriptor vs = source(*it, mesh);
       vertex_descriptor vt = target(*it, mesh);
@@ -200,7 +202,7 @@ private:
                                       VertexParameterizedMap vpmap,
                                       Offset_map& offset)
   {
-    assert(offset.empty());
+    CGAL_assertion(offset.empty());
 
     put(vpmap, v0, true);
     put(vpmap, v1, true);
@@ -232,9 +234,9 @@ private:
       // If the target is a corner vertex, we have the complete length of a side in 'len'
       // and we must "normalize" the previous entries
       if(get(vpmap, vt)) {
-        // If both extremeties of a segment are corners, offsets are already correct
+        // If both extremities of a segment are corners, offsets are already correct
         if(!get(vpmap, vs)) {
-          assert(len != 0.0);
+          CGAL_assertion(len != 0.0);
           double ld = 1.0 / len;
           for(std::size_t i=index_of_previous_corner+1; i<=current_index; ++i) {
             // ld * offset[i] is in [0;1[
@@ -271,8 +273,8 @@ public:
   ///
   /// \param mesh a triangulated surface.
   /// \param bhd a halfedge descriptor on the boundary of `mesh`.
-  /// \param uvmap an instanciation of the class `VertexUVmap`.
-  /// \param vpmap an instanciation of the class `VertexParameterizedMap`.
+  /// \param uvmap an instantiation of the class `VertexUVmap`.
+  /// \param vpmap an instantiation of the class `VertexParameterizedMap`.
   ///
   /// \pre `mesh` must be a triangular mesh.
   /// \pre The vertices must be indexed (vimap must be initialized).
@@ -333,7 +335,7 @@ public:
     for(halfedge_descriptor hd : halfedges_around_face(start_hd, mesh)) {
       vertex_descriptor vd = source(hd, mesh);
       Point_2 uv;
-      assert(counter < offset.size());
+      CGAL_assertion(counter < offset.size());
 
       if(corners_encountered == 0)
         uv = Point_2(offset[counter++], 0.0);
@@ -396,7 +398,7 @@ public:
 ///            if an input border vertex has valence `1` and if it is mapped to the same edge of the square
 ///            as its two adjacent (border) vertices, for example.
 ///
-/// \cgalModels `Parameterizer_3`
+/// \cgalModels{Parameterizer_3}
 ///
 /// \sa `CGAL::Surface_mesh_parameterization::Square_border_parameterizer_3<TriangleMesh>`
 /// \sa `CGAL::Surface_mesh_parameterization::Square_border_arc_length_parameterizer_3<TriangleMesh>`
@@ -468,7 +470,7 @@ protected:
 ///
 /// \tparam TriangleMesh_ must be a model of `FaceGraph`.
 ///
-/// \cgalModels `Parameterizer_3`
+/// \cgalModels{Parameterizer_3}
 ///
 /// \sa `CGAL::Surface_mesh_parameterization::Square_border_parameterizer_3<TriangleMesh>`
 /// \sa `CGAL::Surface_mesh_parameterization::Square_border_uniform_parameterizer_3<TriangleMesh>`
