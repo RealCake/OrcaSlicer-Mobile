@@ -2,6 +2,7 @@
 #include <typeinfo>
 #include <set>
 #include <algorithm>
+#include <regex>
 
 #include <thread>
 
@@ -44,6 +45,39 @@ using namespace Slic3r;
 using namespace Slic3r::GUI;
 
 #define TAG "SB_Native"
+
+// Desktop presets reset the extruder per layer ("G92 E0" in before_layer_change_gcode).
+// The profiles bundled with the app are Bambu-style and omit it, while
+// use_relative_e_distances defaults to true, so Marlin flavours fail Print::validate() with
+// "Relative extruder addressing requires resetting the extruder position at each layer ...".
+// Insert the reset the message asks for instead of surfacing an error the user cannot fix.
+static void ensure_relative_e_reset(DynamicPrintConfig& config)
+{
+    const auto* rel = config.option<ConfigOptionBool>("use_relative_e_distances");
+    if (rel == nullptr || !rel->value)
+        return;
+    const auto* flavor_opt = config.option("gcode_flavor");
+    if (flavor_opt == nullptr)
+        return;
+    const auto flavor = static_cast<GCodeFlavor>(flavor_opt->getInt());
+    if (flavor != gcfMarlinLegacy && flavor != gcfMarlinFirmware)
+        return;
+    // Same exact-uppercase match Print::validate() uses.
+    static const std::regex re_g92e0("^[ \\t]*G92[ \\t]*E(0(\\.0*)?|\\.0+)[ \\t]*(;.*)?$");
+    // option()/opt_string() do not null-check: these keys are absent from the bundled
+    // profiles, so read them defensively instead of dereferencing nullptr (SIGSEGV at 0x8).
+    auto* layer_opt  = dynamic_cast<ConfigOptionString*>(config.option("layer_change_gcode", false));
+    auto* before_opt = dynamic_cast<ConfigOptionString*>(config.option("before_layer_change_gcode", false));
+    const std::string layer  = layer_opt  != nullptr ? layer_opt->value  : std::string();
+    const std::string before = before_opt != nullptr ? before_opt->value : std::string();
+    if (std::regex_search(layer, re_g92e0) || std::regex_search(before, re_g92e0))
+        return;
+    const std::string patched = layer.empty() ? std::string("G92 E0") : layer + "\nG92 E0";
+    if (layer_opt != nullptr)
+        layer_opt->value = patched;
+    else
+        config.set_key_value("layer_change_gcode", new ConfigOptionString(patched));
+}
 
 struct PlaneData {
     std::vector<Vec3d> vertices;
@@ -1019,6 +1053,7 @@ extern "C" {
             config.load(std::string(chars), ForwardCompatibilitySubstitutionRule::Disable);
             env->ReleaseStringUTFChars(configPath, chars);
             config.normalize_fdm();
+            ensure_relative_e_reset(config);
 
             SlicingParameters slicing_params = PrintObject::slicing_parameters(config, *obj, 0.0f, Vec3d::Zero());
             std::vector<double> profile = layer_height_profile_adaptive(slicing_params, *obj, qualityFactor);
@@ -1129,6 +1164,7 @@ extern "C" {
             config.load(std::string(chars), ForwardCompatibilitySubstitutionRule::Disable);
             env->ReleaseStringUTFChars(configPath, chars);
             config.normalize_fdm();
+            ensure_relative_e_reset(config);
 
             // The app's bed temperatures live in the hot-plate slots (legacy bed_temperature keys
             // migrate to hot_plate_temp); the engine reads the slot picked by curr_bed_type, whose
@@ -1450,6 +1486,7 @@ extern "C" {
             config.load(std::string(chars), ForwardCompatibilitySubstitutionRule::Disable);
             env->ReleaseStringUTFChars(configPath, chars);
             config.normalize_fdm();
+            ensure_relative_e_reset(config);
 
             const char *pathChars = env->GetStringUTFChars(path, JNI_FALSE);
             Slic3r::store_3mf(pathChars, &model->model, &config, false, nullptr, false);

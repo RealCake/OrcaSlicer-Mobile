@@ -11917,8 +11917,16 @@ void DynamicPrintConfig::update_values_to_printer_extruders_for_multiple_filamen
 
         for (int f_index = 0; f_index < filament_count; f_index++)
         {
-            ExtruderType extruder_type = (ExtruderType)(opt_extruder_type->get_at(filament_maps[f_index] - 1));
-            NozzleVolumeType nozzle_volume_type = (NozzleVolumeType)(opt_nozzle_volume_type->get_at(filament_maps[f_index] - 1));
+            // Present-but-empty variant columns (mobile/imported profiles): fall back to the
+            // standard direct-drive variant instead of dereferencing an empty vector.
+            const int extruder_slot = filament_maps[f_index] - 1;
+            const bool has_variant_slot = extruder_slot >= 0
+                && (size_t)extruder_slot < opt_extruder_type->values.size()
+                && (size_t)extruder_slot < opt_nozzle_volume_type->values.size();
+            ExtruderType extruder_type = has_variant_slot
+                ? (ExtruderType)opt_extruder_type->get_at(extruder_slot) : etDirectDrive;
+            NozzleVolumeType nozzle_volume_type = has_variant_slot
+                ? (NozzleVolumeType)opt_nozzle_volume_type->get_at(extruder_slot) : nvtStandard;
 
             if ((extruder_nozzle_volume_count > extruder_count || nozzle_volume_type == nvtHybrid) && (!filament_volume_maps.empty())) {
                 nozzle_volume_type = (NozzleVolumeType)(filament_volume_maps[f_index]);
@@ -12060,8 +12068,16 @@ void DynamicPrintConfig::update_filament_config_values_for_multiple_extruders(Dy
                 resolve_slot(f_index, use.extruder_type, use.nozzle_volume_type, use.extruder_id + 1);
         }
         else {
-            ExtruderType extruder_type = (ExtruderType)(opt_extruder_type->get_at(filament_maps[f_index] - 1));
-            NozzleVolumeType nozzle_volume_type = (NozzleVolumeType)(opt_nozzle_volume_type->get_at(filament_maps[f_index] - 1));
+            // Present-but-empty variant columns (mobile/imported profiles): fall back to the
+            // standard direct-drive variant instead of dereferencing an empty vector.
+            const int extruder_slot = filament_maps[f_index] - 1;
+            const bool has_variant_slot = extruder_slot >= 0
+                && (size_t)extruder_slot < opt_extruder_type->values.size()
+                && (size_t)extruder_slot < opt_nozzle_volume_type->values.size();
+            ExtruderType extruder_type = has_variant_slot
+                ? (ExtruderType)opt_extruder_type->get_at(extruder_slot) : etDirectDrive;
+            NozzleVolumeType nozzle_volume_type = has_variant_slot
+                ? (NozzleVolumeType)opt_nozzle_volume_type->get_at(extruder_slot) : nvtStandard;
             if ((extruder_nozzle_volume_count > extruder_count || nozzle_volume_type == nvtHybrid) && !filament_volume_maps.empty())
                 nozzle_volume_type = (NozzleVolumeType)(filament_volume_maps[f_index]);
             resolve_slot(f_index, extruder_type, nozzle_volume_type, filament_maps[f_index]);
