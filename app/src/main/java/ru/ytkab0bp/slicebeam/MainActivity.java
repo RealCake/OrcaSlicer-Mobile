@@ -81,7 +81,8 @@ public class MainActivity extends AppCompatActivity {
     public final static int REQUEST_CODE_OPEN_FILE = 1, REQUEST_CODE_EXPORT_GCODE = 2,
                             REQUEST_CODE_IMPORT_PROFILES = 3, REQUEST_CODE_EXPORT_PROFILES = 4,
                             REQUEST_CODE_EXPORT_3MF = 5,
-                            REQUEST_CODE_AI_GENERATOR_TAKE_PHOTO = 6, REQUEST_CODE_AI_GENERATOR_CHOOSE_PHOTO = 7;
+                            REQUEST_CODE_AI_GENERATOR_TAKE_PHOTO = 6, REQUEST_CODE_AI_GENERATOR_CHOOSE_PHOTO = 7,
+                            REQUEST_CODE_PP_SCRIPT = 8;
 
     private static MainActivity activeInstance;
 
@@ -266,6 +267,25 @@ public class MainActivity extends AppCompatActivity {
                     out.close();
                 } catch (IOException e) {
                     throw new RuntimeException(e);
+                }
+            } else if (requestCode == MainActivity.REQUEST_CODE_PP_SCRIPT) {
+                // Copy the picked script into app storage so slicing keeps working if the document
+                // provider revokes access to the original URI.
+                try {
+                    File dir = new File(getFilesDir(), "postprocess");
+                    //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                    File out = new File(dir, "script.py");
+                    try (InputStream in = getContentResolver().openInputStream(data.getData());
+                         OutputStream os = new FileOutputStream(out)) {
+                        byte[] buf = new byte[32 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                    ru.ytkab0bp.slicebeam.utils.PostProcessing.setScriptPath(out.getAbsolutePath());
+                    SliceBeam.EVENT_BUS.fireEvent(new NeedSnackbarEvent("Post-processing script saved"));
+                } catch (Exception e) {
+                    SliceBeam.EVENT_BUS.fireEvent(new NeedSnackbarEvent("Could not read script: " + e));
                 }
             } else if (requestCode == MainActivity.REQUEST_CODE_OPEN_FILE) {
                 loadFile(data.getData());
