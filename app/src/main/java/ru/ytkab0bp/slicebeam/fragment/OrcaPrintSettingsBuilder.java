@@ -150,6 +150,19 @@ public final class OrcaPrintSettingsBuilder {
                     addSection(items, "Fuzzy Skin", "fuzzy_skin", "fuzzy_skin_thickness", "fuzzy_skin_point_distance", "fuzzy_skin_mode", "fuzzy_skin_first_layer", "fuzzy_skin_noise_type", "fuzzy_skin_scale", "fuzzy_skin_octaves", "fuzzy_skin_persistence");
                     addSection(items, "G-code output", "gcode_comments", "gcode_label_objects", "gcode_add_line_number", "exclude_object", "disable_m73", "scan_first_layer", "spaghetti_detector", "enable_power_loss_recovery", "filename_format");
                     addSection(items, "Notes", "notes");
+                    // Post-processing is a G-code output step, so it belongs beside the other
+                    // output options instead of in the app-wide settings.
+                    items.add(fragment.new OptionElement(new ru.ytkab0bp.slicebeam.fragment.ProfileListFragment.SubHeader("Post-processing")));
+                    items.add(fragment.new OptionElement(new ru.ytkab0bp.slicebeam.recycler.PreferenceItem()
+                            .setTitle("Post-processing script")
+                            .setSubtitle("Runs on the exported g-code")
+                            .setValueProvider(() -> {
+                                if (!ru.ytkab0bp.slicebeam.utils.PostProcessing.isEnabled()) return "Off";
+                                return ru.ytkab0bp.slicebeam.utils.PostProcessing.getScriptPath().isEmpty()
+                                        ? "No script selected" : "On";
+                            })
+                            .setOnClickListener(v -> ru.ytkab0bp.slicebeam.components.PostProcessingDialog.show(fragment.getContext()))));
+                    items.add(fragment.new OptionElement(new SpaceItem(0, ViewUtils.dp(4))));
                     addSection(items, "Profile dependencies", "compatible_printers", "compatible_printers_condition");
                 }
         );

@@ -42,16 +42,20 @@ public class RemoteFragment extends Fragment {
         scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         RemotePrinterProfile profile = RemotePrinterProfile.loadCurrent(ctx);
+        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
+        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
 
         TextView printer = new TextView(ctx);
         printer.setText("Printer: " + profile);
         printer.setTextSize(16);
+        printer.setTextColor(textPrimary);
         printer.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
         root.addView(printer);
 
         TextView subtitle = new TextView(ctx);
         subtitle.setText("Remote control backends available for this printer");
         subtitle.setTextSize(12);
+        subtitle.setTextColor(textSecondary);
         subtitle.setPadding(0, ViewUtils.dp(4), 0, ViewUtils.dp(16));
         root.addView(subtitle);
 
@@ -61,6 +65,7 @@ public class RemoteFragment extends Fragment {
             empty.setText(profile.isEmpty()
                     ? "Select a printer profile in the Printer tab to see remote options."
                     : "No remote backend is implemented yet for this printer.");
+            empty.setTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
             empty.setPadding(0, ViewUtils.dp(24), 0, 0);
             root.addView(empty);
             return scroll;
@@ -73,6 +78,7 @@ public class RemoteFragment extends Fragment {
     }
 
     private View buildProviderCard(Context ctx, RemoteProvider provider, RemotePrinterProfile profile) {
+        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         int inner = ViewUtils.dp(14);
@@ -87,6 +93,7 @@ public class RemoteFragment extends Fragment {
         TextView title = new TextView(ctx);
         title.setText(provider.displayName());
         title.setTextSize(16);
+        title.setTextColor(textPrimary);
         title.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
         card.addView(title);
 
@@ -94,6 +101,7 @@ public class RemoteFragment extends Fragment {
             TextView reason = new TextView(ctx);
             reason.setText(provider.unavailableReason());
             reason.setTextSize(12);
+            reason.setTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
             reason.setPadding(0, ViewUtils.dp(6), 0, 0);
             card.addView(reason);
             return card;
@@ -114,6 +122,7 @@ public class RemoteFragment extends Fragment {
         TextView state = new TextView(ctx);
         state.setText("Disconnected");
         state.setTextSize(12);
+        state.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
         state.setPadding(0, ViewUtils.dp(10), 0, 0);
         card.addView(state);
 
@@ -184,12 +193,15 @@ public class RemoteFragment extends Fragment {
         TextView label = new TextView(ctx);
         label.setText(hint);
         label.setTextSize(12);
+        label.setTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
         label.setPadding(0, ViewUtils.dp(8), 0, 0);
         parent.addView(label);
         EditText e = new EditText(ctx);
         e.setHint(hint);
         e.setText(value);
         e.setTextSize(14);
+        e.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
+        e.setHintTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
         e.setSingleLine(true);
         parent.addView(e);
         return e;
