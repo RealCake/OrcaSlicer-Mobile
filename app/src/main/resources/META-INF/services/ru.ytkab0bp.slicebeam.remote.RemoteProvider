@@ -1,0 +1,3 @@
+ru.ytkab0bp.slicebeam.remote.BambuLanProvider
+ru.ytkab0bp.slicebeam.remote.BambuCloudProvider
+ru.ytkab0bp.slicebeam.remote.PrusaConnectProvider

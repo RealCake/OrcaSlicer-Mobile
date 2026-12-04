@@ -695,6 +695,19 @@ public class BedFragment extends Fragment {
                                 gCodeResult = glView.getRenderer().getModel().slice(cfg.getAbsolutePath(), gcode.getAbsolutePath(), (progress, text) -> SliceBeam.EVENT_BUS.fireEvent(new SlicingProgressEvent(progress, text)),
                                         SliceBeam.PENDING_CALIB_MODE, SliceBeam.PENDING_CALIB_START, SliceBeam.PENDING_CALIB_END, SliceBeam.PENDING_CALIB_STEP);
                                 SliceBeam.PENDING_CALIB_MODE = 0; // consume the calibration after one slice
+                                // Optional user script runs against the exported g-code before the
+                                // viewer picks it up.
+                                if (ru.ytkab0bp.slicebeam.utils.PostProcessing.isConfigured()) {
+                                    ru.ytkab0bp.slicebeam.utils.PostProcessing.Result pr =
+                                            ru.ytkab0bp.slicebeam.utils.PostProcessing.run(ctx, gcode);
+                                    if (!pr.ok) {
+                                        ViewUtils.postOnMainThread(() -> new BeamAlertDialogBuilder(ctx)
+                                                .setTitle("Post-processing failed")
+                                                .setMessage(pr.error + (pr.output.isEmpty() ? "" : "\n\n" + pr.output))
+                                                .setPositiveButton(android.R.string.ok, null)
+                                                .show());
+                                    }
+                                }
                                 SliceBeam.EVENT_BUS.fireEvent(new SlicingProgressEvent(100, ""));
                             } else {
                                 gCodeResult = new GCodeProcessorResult(gcode);

@@ -7,6 +7,8 @@
     <string name="SlotFilamentConfigTooltip">Filament profile</string>
     <string name="SlotPrinterConfig">Printer</string>
     <string name="SlotPrinterConfigTooltip">Printer profile</string>
+    <string name="SlotRemote">Remote</string>
+    <string name="SlotRemoteTooltip">Remote control</string>
     <string name="SlotAppSettings">App</string>
     <string name="SlotAppSettingsTooltip">App settings</string>
     <string name="MenuFile">File</string>

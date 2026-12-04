@@ -1,0 +1,267 @@
+package ru.ytkab0bp.slicebeam.utils;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * G-code post-processing support.
+ *
+ * The app ships no interpreter: PyPy has no official Android build (and the Termux builds are
+ * linked against Termux's private prefix), so "PyPy (bundled)" runs a binary the user drops into
+ * assets/pypy/bin/pypy or into the app's files/pypy directory. "Standalone" runs any executable
+ * path the user picks (e.g. a static python pushed to /data/local/tmp). "Auto" prefers the bundled
+ * PyPy, then python3 on PATH.
+ *
+ * Every run happens off the UI thread with a hard timeout, so a misbehaving script cannot stall
+ * slicing.
+ */
+public final class PostProcessing {
+    public static final int INTERP_AUTO = 0;
+    public static final int INTERP_PYPY = 1;
+    public static final int INTERP_STANDALONE = 2;
+
+    private static final String K_ENABLED = "pp_enabled";
+    private static final String K_INTERP = "pp_interp";
+    private static final String K_INTERP_PATH = "pp_interp_path";
+    private static final String K_SCRIPT = "pp_script";
+    private static final String K_ARGS = "pp_args";
+
+    private static final long TIMEOUT_MS = 180_000L;
+    private static final int OUTPUT_LIMIT = 64 * 1024;
+
+    private PostProcessing() {}
+
+    private static SharedPreferences prefs() {
+        return Prefs.getPrefs();
+    }
+
+    public static boolean isEnabled() {
+        return prefs().getBoolean(K_ENABLED, false);
+    }
+
+    public static void setEnabled(boolean enabled) {
+        prefs().edit().putBoolean(K_ENABLED, enabled).apply();
+    }
+
+    public static int getInterpreterMode() {
+        return prefs().getInt(K_INTERP, INTERP_AUTO);
+    }
+
+    public static void setInterpreterMode(int mode) {
+        prefs().edit().putInt(K_INTERP, mode).apply();
+    }
+
+    public static String getInterpreterPath() {
+        return prefs().getString(K_INTERP_PATH, "");
+    }
+
+    public static void setInterpreterPath(String path) {
+        prefs().edit().putString(K_INTERP_PATH, path == null ? "" : path).apply();
+    }
+
+    public static String getScriptPath() {
+        return prefs().getString(K_SCRIPT, "");
+    }
+
+    public static void setScriptPath(String path) {
+        prefs().edit().putString(K_SCRIPT, path == null ? "" : path).apply();
+    }
+
+    public static String getArguments() {
+        return prefs().getString(K_ARGS, "");
+    }
+
+    public static void setArguments(String args) {
+        prefs().edit().putString(K_ARGS, args == null ? "" : args).apply();
+    }
+
+    public static boolean isConfigured() {
+        return isEnabled() && !getScriptPath().isEmpty();
+    }
+
+    public static String interpreterLabel(Context ctx, int mode) {
+        switch (mode) {
+            default:
+            case INTERP_AUTO: return "Auto (bundled PyPy, then python3)";
+            case INTERP_PYPY: return "PyPy (bundled)";
+            case INTERP_STANDALONE: return "Standalone executable";
+        }
+    }
+
+    /** Directory the bundled PyPy is extracted to (assets/pypy/bin/pypy is copied here once). */
+    public static File bundledPypyDir(Context ctx) {
+        return new File(ctx.getFilesDir(), "pypy");
+    }
+
+    /**
+     * Resolves the interpreter to run, extracting the bundled PyPy on first use.
+     *
+     * @return absolute path, or null when nothing usable is configured.
+     */
+    public static String resolveInterpreter(Context ctx) {
+        int mode = getInterpreterMode();
+        if (mode == INTERP_STANDALONE) {
+            String p = getInterpreterPath();
+            return p.isEmpty() ? null : p;
+        }
+        String bundled = ensureBundledPypy(ctx);
+        if (mode == INTERP_PYPY) return bundled;
+        // AUTO
+        if (bundled != null) return bundled;
+        return findOnPath("python3");
+    }
+
+    /** Human-readable reason the current selection cannot run (null when it can). */
+    public static String explainUnavailable(Context ctx) {
+        if (!isEnabled()) return "Post-processing is disabled";
+        if (getScriptPath().isEmpty()) return "No post-processing script selected";
+        String interp = resolveInterpreter(ctx);
+        if (interp != null) {
+            File f = new File(interp);
+            if (f.isAbsolute() && !f.canExecute())
+                return "Interpreter is not executable: " + interp;
+            return null;
+        }
+        if (getInterpreterMode() == INTERP_PYPY || getInterpreterMode() == INTERP_AUTO)
+            return "No PyPy for Android is available. PyPy publishes no Android build, so drop an "
+                    + "arm64-v8a pypy into assets/pypy/bin/pypy (it is copied to files/pypy on first use) "
+                    + "or pick Standalone and point at an interpreter you installed.";
+        return "No standalone interpreter configured";
+    }
+
+    /** Extracts assets/pypy/bin/pypy once; returns its path when present and executable. */
+    private static String ensureBundledPypy(Context ctx) {
+        File dir = bundledPypyDir(ctx);
+        File exe = new File(dir, "pypy");
+        if (exe.isFile() && exe.canExecute()) return exe.getAbsolutePath();
+        try {
+            String[] list = ctx.getAssets().list("pypy");
+            if (list == null || list.length == 0) return null;   // nothing bundled
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            copyAsset(ctx, "pypy/pypy", exe);
+            //noinspection ResultOfMethodCallIgnored
+            exe.setExecutable(true, false);
+            return exe.canExecute() ? exe.getAbsolutePath() : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void copyAsset(Context ctx, String asset, File out) throws IOException {
+        try (InputStream in = ctx.getAssets().open(asset);
+             OutputStream os = new FileOutputStream(out)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        }
+    }
+
+    private static String findOnPath(String name) {
+        String path = System.getenv("PATH");
+        if (path == null) return null;
+        for (String dir : path.split(File.pathSeparator)) {
+            File f = new File(dir, name);
+            if (f.isFile() && f.canExecute()) return f.getAbsolutePath();
+        }
+        return null;
+    }
+
+    public static final class Result {
+        public final boolean ok;
+        public final int exitCode;
+        public final String output;
+        public final String error;
+
+        Result(boolean ok, int exitCode, String output, String error) {
+            this.ok = ok;
+            this.exitCode = exitCode;
+            this.output = output;
+            this.error = error;
+        }
+    }
+
+    /**
+     * Runs the configured script against {@code gcode}. Blocking; call from a worker thread.
+     *
+     * The g-code path is appended as the last argument, matching the desktop convention where the
+     * slicer hands the exported file to the script.
+     */
+    public static Result run(Context ctx, File gcode) {
+        String unavailable = explainUnavailable(ctx);
+        if (unavailable != null) return new Result(false, -1, "", unavailable);
+
+        String interp = resolveInterpreter(ctx);
+        String script = getScriptPath();
+        List<String> cmd = new ArrayList<>();
+        cmd.add(interp);
+        cmd.add(script);
+        for (String a : splitArguments(getArguments())) cmd.add(a);
+        cmd.add(gcode.getAbsolutePath());
+
+        try {
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.redirectErrorStream(true);
+            pb.directory(gcode.getParentFile());
+            Process p = pb.start();
+            StringBuilder out = new StringBuilder();
+            Thread reader = new Thread(() -> {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (out.length() < OUTPUT_LIMIT) out.append(line).append('\n');
+                    }
+                } catch (IOException ignored) {
+                }
+            });
+            reader.setDaemon(true);
+            reader.start();
+            boolean finished = p.waitFor(TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (!finished) {
+                p.destroyForcibly();
+                return new Result(false, -1, out.toString(), "Post-processing timed out after " + (TIMEOUT_MS / 1000) + "s");
+            }
+            reader.join(2000);
+            int code = p.exitValue();
+            return new Result(code == 0, code, out.toString(), code == 0 ? null : "Script exited with code " + code);
+        } catch (IOException e) {
+            return new Result(false, -1, "", e.toString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new Result(false, -1, "", "Interrupted");
+        }
+    }
+
+    /** Splits on whitespace while honouring single and double quotes. */
+    public static List<String> splitArguments(String raw) {
+        List<String> out = new ArrayList<>();
+        if (raw == null) return out;
+        StringBuilder cur = new StringBuilder();
+        char quote = 0;
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (quote != 0) {
+                if (c == quote) quote = 0;
+                else cur.append(c);
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+            } else if (Character.isWhitespace(c)) {
+                if (cur.length() > 0) { out.add(cur.toString()); cur.setLength(0); }
+            } else {
+                cur.append(c);
+            }
+        }
+        if (cur.length() > 0) out.add(cur.toString());
+        return out;
+    }
+}
