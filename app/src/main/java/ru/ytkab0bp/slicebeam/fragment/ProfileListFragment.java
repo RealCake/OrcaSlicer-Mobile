@@ -442,7 +442,11 @@ public abstract class ProfileListFragment extends Fragment {
             }
         });
         setConfigItems(getConfigItems());
-        ll.addView(recyclerView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        ll.addView(recyclerView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f) {{
+            // Gutter so rows read as cards instead of running into the screen edges on every
+            // screen built from this fragment (App settings, Print, Filament, Printer lists).
+            leftMargin = rightMargin = ViewUtils.dp(6);
+        }});
 
         LinearLayout bottomLL = new LinearLayout(ctx);
         bottomLL.setOrientation(LinearLayout.HORIZONTAL);

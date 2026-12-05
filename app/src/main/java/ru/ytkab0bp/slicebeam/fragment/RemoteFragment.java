@@ -179,10 +179,10 @@ public class RemoteFragment extends Fragment {
 
         LinearLayout authRow = new LinearLayout(ctx);
         authRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button signIn = button("Sign in", R.drawable.wifi_outline_28);
+        Button signIn = button("Sign in");
         signIn.setOnClickListener(v -> promptSignIn(refreshAccount));
         authRow.addView(signIn, weight());
-        Button signOut = button("Sign out", R.drawable.wrench_outline_28);
+        Button signOut = button("Sign out");
         signOut.setOnClickListener(v -> {
             BambuCloudProvider.signOut();
             refreshAccount.run();
@@ -215,7 +215,7 @@ public class RemoteFragment extends Fragment {
         LinearLayout actions = new LinearLayout(ctx);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         connectionBody.addView(actions);
-        Button connect = button("Connect", R.drawable.wifi_outline_28);
+        Button connect = button("Connect");
         connect.setOnClickListener(v -> {
             RemoteProvider p = mode == MODE_LAN ? lan : cloud;
             if (p == null) {
@@ -240,7 +240,7 @@ public class RemoteFragment extends Fragment {
             p.connect(ctx, profile, s, listener);
         });
         actions.addView(connect, weight());
-        Button disconnect = button("Disconnect", R.drawable.printer_outline_28);
+        Button disconnect = button("Disconnect");
         disconnect.setOnClickListener(v -> {
             if (active != null) active.disconnect();
             else if (lan != null) lan.disconnect();
@@ -248,7 +248,7 @@ public class RemoteFragment extends Fragment {
         actions.addView(disconnect, weight());
 
         // ---- Temperature ----
-        LinearLayout tempBody = section(card, R.drawable.settings_outline_28, "Temperature", true);
+        LinearLayout tempBody = section(card, R.drawable.ic_thermometer_24, "Temperature", true);
         addSlider(tempBody, "Nozzle", 0, 300, 220, value -> setTemperature(value, -1, listener));
         addSlider(tempBody, "Bed", 0, 120, 60, value -> setTemperature(-1, value, listener));
 
@@ -257,7 +257,7 @@ public class RemoteFragment extends Fragment {
         LinearLayout filRow = new LinearLayout(ctx);
         filRow.setOrientation(LinearLayout.HORIZONTAL);
         for (String n : new String[]{"PLA", "PETG", "ABS", "TPU"}) {
-            Button b = button(n, R.drawable.slot_filament_28);
+            Button b = button(n);
             b.setOnClickListener(v -> applyFilament(n, listener));
             LinearLayout.LayoutParams lp = weight();
             lp.rightMargin = ViewUtils.dp(6);
@@ -269,7 +269,7 @@ public class RemoteFragment extends Fragment {
         LinearLayout ctlBody = section(card, R.drawable.wrench_outline_28, "Controls", false);
         for (RemoteProvider.Command cmd : new RemoteProvider.Command[]{
                 RemoteProvider.Command.PAUSE, RemoteProvider.Command.RESUME, RemoteProvider.Command.STOP}) {
-            Button b = button(label(cmd), R.drawable.wrench_outline_28);
+            Button b = button(label(cmd));
             b.setOnClickListener(v -> dispatch(cmd, listener));
             ctlBody.addView(b, fullWidth());
         }
@@ -318,7 +318,7 @@ public class RemoteFragment extends Fragment {
 
         LinearLayout actions = new LinearLayout(ctx);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button connect = button("Connect", R.drawable.wifi_outline_28);
+        Button connect = button("Connect");
         connect.setOnClickListener(v -> {
             RemoteProvider.RemoteConnectionSettings s = new RemoteProvider.RemoteConnectionSettings();
             s.host = host.getText().toString().trim();
@@ -330,7 +330,7 @@ public class RemoteFragment extends Fragment {
             provider.connect(ctx, profile, s, listener);
         });
         actions.addView(connect, weight());
-        Button disconnect = button("Disconnect", R.drawable.printer_outline_28);
+        Button disconnect = button("Disconnect");
         disconnect.setOnClickListener(v -> provider.disconnect());
         actions.addView(disconnect, weight());
         body.addView(actions);
@@ -660,16 +660,12 @@ public class RemoteFragment extends Fragment {
         return card;
     }
 
-    private Button button(String text, int iconRes) {
+    /** Plain text button: actions carry no icons, only the section headers do. */
+    private Button button(String text) {
         Button b = new Button(ctx);
         b.setText(text);
         b.setAllCaps(false);
         b.setTextSize(13);
-        try {
-            b.setCompoundDrawablesWithIntrinsicBounds(iconRes, 0, 0, 0);
-            b.setCompoundDrawablePadding(ViewUtils.dp(6));
-        } catch (Exception ignored) {
-        }
         return b;
     }
 
