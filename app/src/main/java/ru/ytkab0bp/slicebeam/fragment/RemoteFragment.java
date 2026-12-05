@@ -1,15 +1,20 @@
 package ru.ytkab0bp.slicebeam.fragment;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.PorterDuff;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,31 +37,52 @@ import ru.ytkab0bp.slicebeam.utils.ViewUtils;
 /**
  * Remote control tab.
  *
- * Backends come from {@link RemoteProviderRegistry}, so the screen knows no concrete transport.
- * Bambu LAN and Bambu Cloud are two providers for the same printer, so they share one card with a
- * connection dropdown instead of two competing blocks: only the selected transport's fields are
- * shown, and Connect/Disconnect plus the controls act on it.
+ * Laid out as collapsible sections (Connection, Temperature, Filament, Controls) with icons and
+ * sliders instead of the desktop plugin's tab strip: on a phone the sections collapse so the whole
+ * control surface fits one screen.
  *
- * Dialogs are non-cancelable on purpose: an accidental tap outside (or Back) must not throw away a
- * half-typed login, so Cancel is the only way out.
+ * Every colour comes from {@link ThemesRepo} and the whole view is rebuilt on a theme change: the
+ * activity theme stays Material3.Light while the app paints its own palette, so views holding
+ * colours captured at creation would show white text on a white surface after switching themes.
  */
 public class RemoteFragment extends Fragment {
     private static final int MODE_LAN = 0;
     private static final int MODE_CLOUD = 1;
 
+    private Context ctx;
+    private LinearLayout root;
     private RemoteProvider active;
+    private int mode = MODE_LAN;
+    private boolean modeResolved;
 
     @Override
     public View onCreateView(Context ctx) {
-        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
-        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
-
+        this.ctx = ctx;
         ScrollView scroll = new ScrollView(ctx);
-        LinearLayout root = new LinearLayout(ctx);
+        root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = ViewUtils.dp(16);
         root.setPadding(pad, pad, pad, ViewUtils.dp(32));
         scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        populate();
+        return scroll;
+    }
+
+    @Override
+    public void onApplyTheme() {
+        super.onApplyTheme();
+        if (root != null && ctx != null) {
+            root.removeAllViews();
+            populate();
+        }
+    }
+
+    // ------------------------------------------------------------------ screen assembly
+
+    private void populate() {
+        if (root == null || ctx == null) return;
+        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
+        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
 
         RemotePrinterProfile profile = RemotePrinterProfile.loadCurrent(ctx);
 
@@ -68,10 +94,10 @@ public class RemoteFragment extends Fragment {
         root.addView(printer);
 
         TextView subtitle = new TextView(ctx);
-        subtitle.setText("Remote control backends available for this printer");
+        subtitle.setText("Remote control");
         subtitle.setTextSize(12);
         subtitle.setTextColor(textSecondary);
-        subtitle.setPadding(0, ViewUtils.dp(4), 0, ViewUtils.dp(16));
+        subtitle.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(14));
         root.addView(subtitle);
 
         List<RemoteProvider> providers = RemoteProviderRegistry.forProfile(profile);
@@ -83,7 +109,7 @@ public class RemoteFragment extends Fragment {
             empty.setTextColor(textSecondary);
             empty.setPadding(0, ViewUtils.dp(24), 0, 0);
             root.addView(empty);
-            return scroll;
+            return;
         }
 
         RemoteProvider lan = null, cloud = null;
@@ -93,86 +119,70 @@ public class RemoteFragment extends Fragment {
             else if (p instanceof BambuCloudProvider) cloud = p;
             else others.add(p);
         }
-        if (lan != null || cloud != null) root.addView(buildBambuCard(ctx, profile, lan, cloud));
-        for (RemoteProvider p : others) root.addView(buildGenericCard(ctx, p, profile));
-
-        return scroll;
+        if (lan != null || cloud != null) buildBambu(lan, cloud, profile);
+        for (RemoteProvider p : others) buildGeneric(p, profile);
     }
 
-    // ------------------------------------------------------------------ unified Bambu card
-
-    private View buildBambuCard(Context ctx, RemotePrinterProfile profile,
-                                RemoteProvider lan, RemoteProvider cloud) {
+    private void buildBambu(RemoteProvider lan, RemoteProvider cloud, RemotePrinterProfile profile) {
         int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
         int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
 
-        LinearLayout card = card(ctx);
-        TextView title = new TextView(ctx);
-        title.setText(profile.isEmpty() ? "Bambu Lab" : profile.toString());
-        title.setTextSize(16);
-        title.setTextColor(textPrimary);
-        title.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
-        card.addView(title);
+        LinearLayout card = card();
+        if (!modeResolved) {
+            mode = lan != null ? MODE_LAN : MODE_CLOUD;
+            modeResolved = true;
+        }
 
-        final int[] mode = {lan != null ? MODE_LAN : MODE_CLOUD};
+        // ---- Connection ----
+        LinearLayout connectionBody = section(card, R.drawable.wifi_outline_28, "Connection", true);
 
         TextView modeRow = new TextView(ctx);
         modeRow.setTextSize(14);
         modeRow.setTextColor(textPrimary);
-        modeRow.setPadding(0, ViewUtils.dp(10), 0, ViewUtils.dp(6));
-
-        LinearLayout cloudBox = new LinearLayout(ctx);
-        cloudBox.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout lanBox = new LinearLayout(ctx);
-        lanBox.setOrientation(LinearLayout.VERTICAL);
-
-        Runnable refreshMode = () -> {
-            modeRow.setText("Connection: "
-                    + (mode[0] == MODE_LAN ? "LAN (access code)" : "Bambu Cloud (account)") + "   \u25be");
-            lanBox.setVisibility(mode[0] == MODE_LAN ? View.VISIBLE : View.GONE);
-            cloudBox.setVisibility(mode[0] == MODE_CLOUD ? View.VISIBLE : View.GONE);
-        };
+        modeRow.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(8));
+        Runnable refreshMode = () -> modeRow.setText("Transport: "
+                + (mode == MODE_LAN ? "LAN (access code)" : "Bambu Cloud (account)") + "   \u25be");
         refreshMode.run();
         modeRow.setOnClickListener(v -> {
             if (lan == null || cloud == null) return;
-            String[] items = {"LAN (access code)", "Bambu Cloud (account)"};
-            // A picker is not data entry: it stays dismissible and carries an explicit Cancel.
             new BeamAlertDialogBuilder(ctx)
-                    .setTitle("Connection")
-                    .setItems(items, (d, which) -> {
-                        mode[0] = which;
+                    .setTitle("Transport")
+                    .setItems(new String[]{"LAN (access code)", "Bambu Cloud (account)"}, (d, which) -> {
+                        mode = which;
                         refreshMode.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
         });
-        card.addView(modeRow);
+        connectionBody.addView(modeRow);
 
+        LinearLayout lanBox = new LinearLayout(ctx);
+        lanBox.setOrientation(LinearLayout.VERTICAL);
         RemoteProvider.RemoteConnectionSettings saved = RemoteProviderRegistry.loadSettings("bambu-lan");
-        EditText host = field(ctx, lanBox, "Host / IP", saved.host);
-        EditText port = field(ctx, lanBox, "Port", String.valueOf(saved.port));
-        EditText serial = field(ctx, lanBox, "Serial", saved.serial);
-        EditText accessCode = field(ctx, lanBox, "Access code", saved.accessCode);
+        EditText host = field(lanBox, R.drawable.printer_outline_28, "Host / IP", saved.host);
+        EditText port = field(lanBox, R.drawable.settings_outline_28, "Port", String.valueOf(saved.port));
+        EditText serial = field(lanBox, R.drawable.slot_filament_28, "Serial", saved.serial);
+        EditText accessCode = field(lanBox, R.drawable.wrench_outline_28, "Access code", saved.accessCode);
         if (!profile.serial.isEmpty() && serial.getText().length() == 0) serial.setText(profile.serial);
         if (!profile.host.isEmpty() && host.getText().length() == 0) host.setText(profile.host);
-        card.addView(lanBox);
+        connectionBody.addView(lanBox);
 
+        LinearLayout cloudBox = new LinearLayout(ctx);
+        cloudBox.setOrientation(LinearLayout.VERTICAL);
         TextView account = new TextView(ctx);
         account.setTextSize(13);
         account.setTextColor(textSecondary);
-        account.setPadding(0, ViewUtils.dp(8), 0, ViewUtils.dp(4));
-        Runnable refreshAccount = () -> account.setText(BambuCloudProvider.isSignedIn()
-                ? "Signed in as " + BambuCloudProvider.signedInAccount()
-                : "Not signed in — use Sign in below");
+        account.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(6));
+        Runnable refreshAccount = () -> account.setText(accountLine());
         refreshAccount.run();
         cloudBox.addView(account);
 
         LinearLayout authRow = new LinearLayout(ctx);
         authRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button signIn = button(ctx, "Sign in");
-        signIn.setOnClickListener(v -> promptSignIn(ctx, refreshAccount));
+        Button signIn = button("Sign in", R.drawable.wifi_outline_28);
+        signIn.setOnClickListener(v -> promptSignIn(refreshAccount));
         authRow.addView(signIn, weight());
-        Button signOut = button(ctx, "Sign out");
+        Button signOut = button("Sign out", R.drawable.wrench_outline_28);
         signOut.setOnClickListener(v -> {
             BambuCloudProvider.signOut();
             refreshAccount.run();
@@ -180,21 +190,17 @@ public class RemoteFragment extends Fragment {
         });
         authRow.addView(signOut, weight());
         cloudBox.addView(authRow);
+        connectionBody.addView(cloudBox);
 
-        TextView noCamera = new TextView(ctx);
-        noCamera.setText("Cloud control goes through the account broker. No camera feed: the TUTK tunnel is not implemented.");
-        noCamera.setTextSize(11);
-        noCamera.setTextColor(textSecondary);
-        noCamera.setPadding(0, ViewUtils.dp(6), 0, 0);
-        cloudBox.addView(noCamera);
-        card.addView(cloudBox);
+        lanBox.setVisibility(mode == MODE_LAN ? View.VISIBLE : View.GONE);
+        cloudBox.setVisibility(mode == MODE_CLOUD ? View.VISIBLE : View.GONE);
 
         TextView state = new TextView(ctx);
         state.setText("Disconnected");
         state.setTextSize(12);
-        state.setTextColor(textPrimary);
-        state.setPadding(0, ViewUtils.dp(10), 0, 0);
-        card.addView(state);
+        state.setTextColor(textSecondary);
+        state.setPadding(0, ViewUtils.dp(8), 0, ViewUtils.dp(4));
+        connectionBody.addView(state);
 
         RemoteProvider.Listener listener = new RemoteProvider.Listener() {
             @Override public void onStateChanged(RemoteProvider.State s, String detail) {
@@ -208,25 +214,23 @@ public class RemoteFragment extends Fragment {
 
         LinearLayout actions = new LinearLayout(ctx);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(0, ViewUtils.dp(10), 0, 0);
-        card.addView(actions);
-
-        Button connect = button(ctx, "Connect");
+        connectionBody.addView(actions);
+        Button connect = button("Connect", R.drawable.wifi_outline_28);
         connect.setOnClickListener(v -> {
-            RemoteProvider p = mode[0] == MODE_LAN ? lan : cloud;
+            RemoteProvider p = mode == MODE_LAN ? lan : cloud;
             if (p == null) {
-                Toast.makeText(ctx, "This transport is not available", Toast.LENGTH_SHORT).show();
+                state.setText("This transport is not available");
                 return;
             }
             RemoteProvider.RemoteConnectionSettings s = new RemoteProvider.RemoteConnectionSettings();
-            if (mode[0] == MODE_LAN) {
+            if (mode == MODE_LAN) {
                 s.host = host.getText().toString().trim();
                 try { s.port = Integer.parseInt(port.getText().toString().trim()); } catch (NumberFormatException ignored) { }
                 s.serial = serial.getText().toString().trim();
                 s.accessCode = accessCode.getText().toString().trim();
                 RemoteProviderRegistry.saveSettings(p.id(), s);
             } else {
-                if (!BambuCloudProvider.isSignedIn()) {
+                if (!BambuCloudProvider.isSignedIn() && !BambuCloudProvider.hasSavedCredentials()) {
                     state.setText("Sign in to your Bambu account first");
                     return;
                 }
@@ -236,35 +240,105 @@ public class RemoteFragment extends Fragment {
             p.connect(ctx, profile, s, listener);
         });
         actions.addView(connect, weight());
-
-        Button disconnect = button(ctx, "Disconnect");
+        Button disconnect = button("Disconnect", R.drawable.printer_outline_28);
         disconnect.setOnClickListener(v -> {
             if (active != null) active.disconnect();
             else if (lan != null) lan.disconnect();
         });
         actions.addView(disconnect, weight());
 
+        // ---- Temperature ----
+        LinearLayout tempBody = section(card, R.drawable.settings_outline_28, "Temperature", true);
+        addSlider(tempBody, "Nozzle", 0, 300, 220, value -> setTemperature(value, -1, listener));
+        addSlider(tempBody, "Bed", 0, 120, 60, value -> setTemperature(-1, value, listener));
+
+        // ---- Filament ----
+        LinearLayout filBody = section(card, R.drawable.slot_filament_28, "Filament preset (AMS slot 1)", false);
+        LinearLayout filRow = new LinearLayout(ctx);
+        filRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (String n : new String[]{"PLA", "PETG", "ABS", "TPU"}) {
+            Button b = button(n, R.drawable.slot_filament_28);
+            b.setOnClickListener(v -> applyFilament(n, listener));
+            LinearLayout.LayoutParams lp = weight();
+            lp.rightMargin = ViewUtils.dp(6);
+            filRow.addView(b, lp);
+        }
+        filBody.addView(filRow);
+
+        // ---- Controls ----
+        LinearLayout ctlBody = section(card, R.drawable.wrench_outline_28, "Controls", false);
         for (RemoteProvider.Command cmd : new RemoteProvider.Command[]{
                 RemoteProvider.Command.PAUSE, RemoteProvider.Command.RESUME, RemoteProvider.Command.STOP}) {
-            Button b = button(ctx, label(cmd));
+            Button b = button(label(cmd), R.drawable.wrench_outline_28);
             b.setOnClickListener(v -> dispatch(cmd, listener));
-            card.addView(b, fullWidth());
+            ctlBody.addView(b, fullWidth());
         }
 
-        Button nozzle = button(ctx, "Set nozzle temperature");
-        nozzle.setOnClickListener(v -> promptNumber(ctx, "Nozzle target (°C)", value -> setTemperature(value, -1, listener)));
-        card.addView(nozzle, fullWidth());
-
-        Button bed = button(ctx, "Set bed temperature");
-        bed.setOnClickListener(v -> promptNumber(ctx, "Bed target (°C)", value -> setTemperature(-1, value, listener)));
-        card.addView(bed, fullWidth());
-
-        Button filament = button(ctx, "Set filament preset (AMS slot 1)");
-        filament.setOnClickListener(v -> promptFilament(ctx, listener));
-        card.addView(filament, fullWidth());
-
-        return card;
+        root.addView(card);
     }
+
+    private void buildGeneric(RemoteProvider provider, RemotePrinterProfile profile) {
+        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
+
+        LinearLayout card = card();
+        LinearLayout body = section(card, R.drawable.printer_outline_28, provider.displayName(), true);
+        if (!provider.isImplemented()) {
+            TextView reason = new TextView(ctx);
+            reason.setText(provider.unavailableReason());
+            reason.setTextSize(12);
+            reason.setTextColor(textSecondary);
+            body.addView(reason);
+            root.addView(card);
+            return;
+        }
+
+        RemoteProvider.RemoteConnectionSettings saved = RemoteProviderRegistry.loadSettings(provider.id());
+        EditText host = field(body, R.drawable.printer_outline_28, "Host / IP", saved.host);
+        EditText port = field(body, R.drawable.settings_outline_28, "Port", String.valueOf(saved.port));
+        EditText serial = field(body, R.drawable.slot_filament_28, "Serial", saved.serial);
+        EditText accessCode = field(body, R.drawable.wrench_outline_28, "Access code", saved.accessCode);
+        if (!profile.serial.isEmpty() && serial.getText().length() == 0) serial.setText(profile.serial);
+
+        TextView state = new TextView(ctx);
+        state.setText("Disconnected");
+        state.setTextSize(12);
+        state.setTextColor(textSecondary);
+        state.setPadding(0, ViewUtils.dp(8), 0, 0);
+        body.addView(state);
+
+        RemoteProvider.Listener listener = new RemoteProvider.Listener() {
+            @Override public void onStateChanged(RemoteProvider.State s, String detail) {
+                ViewUtils.postOnMainThread(() -> state.setText(detail == null ? s.name() : detail));
+            }
+
+            @Override public void onStatus(RemoteProvider.Status st) {
+                ViewUtils.postOnMainThread(() -> state.setText(formatStatus(st)));
+            }
+        };
+
+        LinearLayout actions = new LinearLayout(ctx);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button connect = button("Connect", R.drawable.wifi_outline_28);
+        connect.setOnClickListener(v -> {
+            RemoteProvider.RemoteConnectionSettings s = new RemoteProvider.RemoteConnectionSettings();
+            s.host = host.getText().toString().trim();
+            try { s.port = Integer.parseInt(port.getText().toString().trim()); } catch (NumberFormatException ignored) { }
+            s.serial = serial.getText().toString().trim();
+            s.accessCode = accessCode.getText().toString().trim();
+            RemoteProviderRegistry.saveSettings(provider.id(), s);
+            active = provider;
+            provider.connect(ctx, profile, s, listener);
+        });
+        actions.addView(connect, weight());
+        Button disconnect = button("Disconnect", R.drawable.printer_outline_28);
+        disconnect.setOnClickListener(v -> provider.disconnect());
+        actions.addView(disconnect, weight());
+        body.addView(actions);
+
+        root.addView(card);
+    }
+
+    // ------------------------------------------------------------------ controls
 
     private void dispatch(RemoteProvider.Command cmd, RemoteProvider.Listener listener) {
         if (active == null) {
@@ -283,113 +357,165 @@ public class RemoteFragment extends Fragment {
             listener.onStateChanged(RemoteProvider.State.ERROR, "Temperature control is not available");
     }
 
-    // ------------------------------------------------------------------ other vendors
+    private void applyFilament(String name, RemoteProvider.Listener listener) {
+        String idx, type;
+        int tmin, tmax;
+        switch (name) {
+            case "PETG": idx = "GFG00"; type = "PETG"; tmin = 220; tmax = 260; break;
+            case "ABS": idx = "GFB00"; type = "ABS"; tmin = 240; tmax = 270; break;
+            case "TPU": idx = "GFU00"; type = "TPU"; tmin = 200; tmax = 240; break;
+            default: idx = "GFA00"; type = "PLA"; tmin = 190; tmax = 230; break;
+        }
+        if (active instanceof BambuCloudProvider)
+            ((BambuCloudProvider) active).setFilamentPreset(0, 0, idx, type, "FFFFFFFF", tmin, tmax, listener);
+        else if (active instanceof BambuLanProvider)
+            ((BambuLanProvider) active).setFilamentPreset(0, 0, idx, type, "FFFFFFFF", tmin, tmax, listener);
+        else
+            listener.onStateChanged(RemoteProvider.State.ERROR, "Filament presets are not available");
+    }
 
-    private View buildGenericCard(Context ctx, RemoteProvider provider, RemotePrinterProfile profile) {
+    private String accountLine() {
+        if (BambuCloudProvider.isSignedIn()) return "Signed in as " + BambuCloudProvider.signedInAccount();
+        if (BambuCloudProvider.hasSavedCredentials()) return "Saved account: " + BambuCloudProvider.signedInAccount();
+        return "Not signed in";
+    }
+
+    // ------------------------------------------------------------------ widgets
+
+    /** Collapsible section: header with icon, title and chevron; returns its body container. */
+    private LinearLayout section(LinearLayout parent, int iconRes, String title, boolean expanded) {
         int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
         int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
 
-        LinearLayout card = card(ctx);
-        TextView title = new TextView(ctx);
-        title.setText(provider.displayName());
-        title.setTextSize(16);
-        title.setTextColor(textPrimary);
-        title.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
-        card.addView(title);
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, ViewUtils.dp(10), 0, ViewUtils.dp(6));
 
-        if (!provider.isImplemented()) {
-            TextView reason = new TextView(ctx);
-            reason.setText(provider.unavailableReason());
-            reason.setTextSize(12);
-            reason.setTextColor(textSecondary);
-            reason.setPadding(0, ViewUtils.dp(6), 0, 0);
-            card.addView(reason);
-            return card;
-        }
+        ImageView icon = new ImageView(ctx);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(textPrimary, PorterDuff.Mode.SRC_IN);
+        header.addView(icon, new LinearLayout.LayoutParams(ViewUtils.dp(22), ViewUtils.dp(22)));
 
-        RemoteProvider.RemoteConnectionSettings saved = RemoteProviderRegistry.loadSettings(provider.id());
-        EditText host = field(ctx, card, "Host / IP", saved.host);
-        EditText port = field(ctx, card, "Port", String.valueOf(saved.port));
-        EditText serial = field(ctx, card, "Serial", saved.serial);
-        EditText accessCode = field(ctx, card, "Access code", saved.accessCode);
-        if (!profile.serial.isEmpty() && serial.getText().length() == 0) serial.setText(profile.serial);
+        TextView label = new TextView(ctx);
+        label.setText(title);
+        label.setTextSize(15);
+        label.setTextColor(textPrimary);
+        label.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
+        label.setPadding(ViewUtils.dp(10), 0, 0, 0);
+        header.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView state = new TextView(ctx);
-        state.setText("Disconnected");
-        state.setTextSize(12);
-        state.setTextColor(textPrimary);
-        state.setPadding(0, ViewUtils.dp(10), 0, 0);
-        card.addView(state);
+        TextView chevron = new TextView(ctx);
+        chevron.setText(expanded ? "\u25b4" : "\u25be");
+        chevron.setTextSize(14);
+        chevron.setTextColor(textSecondary);
+        header.addView(chevron);
 
-        RemoteProvider.Listener listener = new RemoteProvider.Listener() {
-            @Override public void onStateChanged(RemoteProvider.State s, String detail) {
-                ViewUtils.postOnMainThread(() -> state.setText(detail == null ? s.name() : detail));
-            }
+        LinearLayout body = new LinearLayout(ctx);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(ViewUtils.dp(32), 0, 0, ViewUtils.dp(6));
+        body.setVisibility(expanded ? View.VISIBLE : View.GONE);
 
-            @Override public void onStatus(RemoteProvider.Status st) {
-                ViewUtils.postOnMainThread(() -> state.setText(formatStatus(st)));
-            }
-        };
-
-        LinearLayout actions = new LinearLayout(ctx);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(0, ViewUtils.dp(10), 0, 0);
-        card.addView(actions);
-
-        Button connect = button(ctx, "Connect");
-        connect.setOnClickListener(v -> {
-            RemoteProvider.RemoteConnectionSettings s = new RemoteProvider.RemoteConnectionSettings();
-            s.host = host.getText().toString().trim();
-            try { s.port = Integer.parseInt(port.getText().toString().trim()); } catch (NumberFormatException ignored) { }
-            s.serial = serial.getText().toString().trim();
-            s.accessCode = accessCode.getText().toString().trim();
-            RemoteProviderRegistry.saveSettings(provider.id(), s);
-            active = provider;
-            provider.connect(ctx, profile, s, listener);
+        header.setOnClickListener(v -> {
+            boolean show = body.getVisibility() != View.VISIBLE;
+            body.setVisibility(show ? View.VISIBLE : View.GONE);
+            chevron.setText(show ? "\u25b4" : "\u25be");
         });
-        actions.addView(connect, weight());
 
-        Button disconnect = button(ctx, "Disconnect");
-        disconnect.setOnClickListener(v -> provider.disconnect());
-        actions.addView(disconnect, weight());
+        parent.addView(header);
+        parent.addView(body);
+        return body;
+    }
 
-        for (RemoteProvider.Command cmd : provider.supportedCommands()) {
-            Button b = button(ctx, label(cmd));
-            b.setOnClickListener(v -> provider.sendCommand(cmd, listener));
-            card.addView(b, fullWidth());
-        }
-        return card;
+    private EditText field(LinearLayout parent, int iconRes, String hint, String value) {
+        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
+        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, ViewUtils.dp(4), 0, 0);
+
+        ImageView icon = new ImageView(ctx);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(textSecondary, PorterDuff.Mode.SRC_IN);
+        row.addView(icon, new LinearLayout.LayoutParams(ViewUtils.dp(18), ViewUtils.dp(18)));
+
+        EditText e = new EditText(ctx);
+        e.setHint(hint);
+        e.setText(value);
+        e.setTextSize(14);
+        e.setSingleLine(true);
+        e.setTextColor(textPrimary);
+        e.setHintTextColor(textSecondary);
+        e.setBackgroundTintList(ColorStateList.valueOf(textSecondary));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = ViewUtils.dp(10);
+        row.addView(e, lp);
+
+        parent.addView(row);
+        return e;
+    }
+
+    private void addSlider(LinearLayout parent, String label, int min, int max, int initial,
+                           java.util.function.IntConsumer onApply) {
+        int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
+        int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
+
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, ViewUtils.dp(6), 0, 0);
+
+        TextView name = new TextView(ctx);
+        name.setText(label);
+        name.setTextSize(13);
+        name.setTextColor(textPrimary);
+        header.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = new TextView(ctx);
+        value.setText(String.valueOf(initial));
+        value.setTextSize(13);
+        value.setTextColor(textSecondary);
+        header.addView(value);
+        parent.addView(header);
+
+        SeekBar bar = new SeekBar(ctx);
+        bar.setMax(max - min);
+        bar.setProgress(initial - min);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                value.setText(String.valueOf(progress + min));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                onApply.accept(seekBar.getProgress() + min);
+            }
+        });
+        parent.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     // ------------------------------------------------------------------ dialogs
 
-    /** Themed title: the dialog builder's own title colour is dim on the dark surface. */
-    private static void addTitle(Context ctx, LinearLayout box, String text) {
-        TextView t = new TextView(ctx);
-        t.setText(text);
-        t.setTextSize(20);
-        t.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
-        t.setPadding(0, 0, 0, ViewUtils.dp(6));
-        box.addView(t, 0);
-    }
-
-    /** Dialogs must not vanish on an accidental outside tap or Back; Cancel is the way out. */
-    private static AlertDialog locked(androidx.appcompat.app.AlertDialog.Builder b) {
+    private AlertDialog locked(androidx.appcompat.app.AlertDialog.Builder b) {
         AlertDialog d = b.create();
         d.setCanceledOnTouchOutside(false);
         d.setCancelable(false);
         return d;
     }
 
-    private void promptSignIn(Context ctx, Runnable onSignedIn) {
+    private void promptSignIn(Runnable onSignedIn) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = ViewUtils.dp(20);
         box.setPadding(pad, ViewUtils.dp(8), pad, 0);
-        addTitle(ctx, box, "Sign in to Bambu");
+        addTitle(box, "Sign in to Bambu");
 
         EditText email = new EditText(ctx);
         email.setHint("Bambu account e-mail");
+        email.setText(BambuCloudProvider.signedInAccount());
         email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         email.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
         email.setHintTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
@@ -422,7 +548,7 @@ public class RemoteFragment extends Fragment {
                 String mail = email.getText().toString().trim();
                 String pass = password.getText().toString();
                 if (mail.isEmpty() || pass.isEmpty()) return;
-                dlg.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                positive.setEnabled(false);
                 runAsync(() -> BambuCloudProvider.signIn(mail, pass, false), err -> {
                     if (err == null) {
                         Toast.makeText(ctx, "Signed in", Toast.LENGTH_SHORT).show();
@@ -430,10 +556,10 @@ public class RemoteFragment extends Fragment {
                         onSignedIn.run();
                     } else if (BambuCloudProvider.CODE_REQUIRED.equals(err)) {
                         dlg.dismiss();
-                        promptCode(ctx, mail, onSignedIn);
+                        promptCode(mail, onSignedIn);
                     } else {
-                        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        showError(ctx, "Sign-in failed", err);
+                        positive.setEnabled(true);
+                        showError("Sign-in failed", err);
                     }
                 });
             });
@@ -441,10 +567,10 @@ public class RemoteFragment extends Fragment {
         dlg.show();
     }
 
-    private void promptCode(Context ctx, String mail, Runnable onSignedIn) {
+    private void promptCode(String mail, Runnable onSignedIn) {
         LinearLayout box = new LinearLayout(ctx);
         box.setPadding(ViewUtils.dp(20), ViewUtils.dp(8), ViewUtils.dp(20), 0);
-        addTitle(ctx, box, "Enter the login code");
+        addTitle(box, "Enter the login code");
 
         EditText code = new EditText(ctx);
         code.setHint("Code from the e-mail");
@@ -478,7 +604,7 @@ public class RemoteFragment extends Fragment {
                         onSignedIn.run();
                     } else {
                         positive.setEnabled(true);
-                        showError(ctx, "Sign-in failed", err);
+                        showError("Sign-in failed", err);
                     }
                 });
             });
@@ -486,60 +612,48 @@ public class RemoteFragment extends Fragment {
         dlg.show();
     }
 
-    private void promptNumber(Context ctx, String title, java.util.function.IntConsumer onValue) {
-        EditText input = new EditText(ctx);
-        input.setHint("e.g. 220");
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
-        input.setHintTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
-        LinearLayout box = new LinearLayout(ctx);
-        box.setPadding(ViewUtils.dp(20), ViewUtils.dp(8), ViewUtils.dp(20), 0);
-        box.addView(input);
-
-        locked(new BeamAlertDialogBuilder(ctx)
-                .setTitle(title)
-                .setView(box)
-                .setPositiveButton("Apply", (d, w) -> {
-                    try {
-                        onValue.accept(Integer.parseInt(input.getText().toString().trim()));
-                    } catch (NumberFormatException e) {
-                        Toast.makeText(ctx, "Enter a number", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)).show();
+    private void addTitle(LinearLayout box, String text) {
+        TextView t = new TextView(ctx);
+        t.setText(text);
+        t.setTextSize(20);
+        t.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
+        t.setPadding(0, 0, 0, ViewUtils.dp(6));
+        box.addView(t, 0);
     }
 
-    private void promptFilament(Context ctx, RemoteProvider.Listener listener) {
-        final String[] names = {"PLA Basic", "PETG Basic", "ABS", "TPU"};
-        final String[] idx = {"GFA00", "GFG00", "GFB00", "GFU00"};
-        final String[] types = {"PLA", "PETG", "ABS", "TPU"};
-        final int[] tmin = {190, 220, 240, 200};
-        final int[] tmax = {230, 260, 270, 240};
+    private interface AsyncResult {
+        void onDone(String error);
+    }
 
+    private void runAsync(java.util.concurrent.Callable<String> work, AsyncResult done) {
+        new Thread(() -> {
+            String err;
+            try {
+                err = work.call();
+            } catch (Exception e) {
+                err = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String result = err;
+            ViewUtils.postOnMainThread(() -> done.onDone(result));
+        }, "bambu-auth").start();
+    }
+
+    private void showError(String title, String message) {
         locked(new BeamAlertDialogBuilder(ctx)
-                .setTitle("Filament preset")
-                .setItems(names, (d, which) -> {
-                    if (active instanceof BambuCloudProvider)
-                        ((BambuCloudProvider) active).setFilamentPreset(0, 0, idx[which], types[which],
-                                "FFFFFFFF", tmin[which], tmax[which], listener);
-                    else if (active instanceof BambuLanProvider)
-                        ((BambuLanProvider) active).setFilamentPreset(0, 0, idx[which], types[which],
-                                "FFFFFFFF", tmin[which], tmax[which], listener);
-                    else
-                        listener.onStateChanged(RemoteProvider.State.ERROR, "Filament presets are not available");
-                })
-                .setNegativeButton(android.R.string.cancel, null)).show();
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)).show();
     }
 
     // ------------------------------------------------------------------ plumbing
 
-    private static LinearLayout card(Context ctx) {
+    private LinearLayout card() {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         int inner = ViewUtils.dp(14);
         card.setPadding(inner, inner, inner, inner);
         card.setBackgroundResource(R.drawable.bottom_sheet_rounded_background);
-        card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ThemesRepo.getColor(R.attr.dialogBackground)));
+        card.setBackgroundTintList(ColorStateList.valueOf(ThemesRepo.getColor(R.attr.dialogBackground)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = ViewUtils.dp(12);
@@ -547,28 +661,16 @@ public class RemoteFragment extends Fragment {
         return card;
     }
 
-    private static EditText field(Context ctx, LinearLayout parent, String hint, String value) {
-        TextView label = new TextView(ctx);
-        label.setText(hint);
-        label.setTextSize(12);
-        label.setTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
-        label.setPadding(0, ViewUtils.dp(8), 0, 0);
-        parent.addView(label);
-        EditText e = new EditText(ctx);
-        e.setHint(hint);
-        e.setText(value);
-        e.setTextSize(14);
-        e.setTextColor(ThemesRepo.getColor(android.R.attr.textColorPrimary));
-        e.setHintTextColor(ThemesRepo.getColor(android.R.attr.textColorSecondary));
-        e.setSingleLine(true);
-        parent.addView(e);
-        return e;
-    }
-
-    private static Button button(Context ctx, String text) {
+    private Button button(String text, int iconRes) {
         Button b = new Button(ctx);
         b.setText(text);
         b.setAllCaps(false);
+        b.setTextSize(13);
+        try {
+            b.setCompoundDrawablesWithIntrinsicBounds(iconRes, 0, 0, 0);
+            b.setCompoundDrawablePadding(ViewUtils.dp(6));
+        } catch (Exception ignored) {
+        }
         return b;
     }
 
@@ -604,29 +706,5 @@ public class RemoteFragment extends Fragment {
             case LIGHT_OFF: return "Light off";
             default: return cmd.name();
         }
-    }
-
-    private interface AsyncResult {
-        void onDone(String error);
-    }
-
-    private static void runAsync(java.util.concurrent.Callable<String> work, AsyncResult done) {
-        new Thread(() -> {
-            String err;
-            try {
-                err = work.call();
-            } catch (Exception e) {
-                err = e.getMessage() == null ? e.toString() : e.getMessage();
-            }
-            final String result = err;
-            ViewUtils.postOnMainThread(() -> done.onDone(result));
-        }, "bambu-auth").start();
-    }
-
-    private static void showError(Context ctx, String title, String message) {
-        locked(new BeamAlertDialogBuilder(ctx)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)).show();
     }
 }

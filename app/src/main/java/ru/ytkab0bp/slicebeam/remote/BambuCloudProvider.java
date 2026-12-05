@@ -30,6 +30,7 @@ public final class BambuCloudProvider implements RemoteProvider {
     private static final String K_UID = "bambu_cloud_uid";
     private static final String K_ACCOUNT = "bambu_cloud_account";
     private static final String K_REGION = "bambu_cloud_region";
+    private static final String K_PASSWORD = "bambu_cloud_password";
 
     private MqttLiteClient client;
     private volatile State state = State.DISCONNECTED;
@@ -59,7 +60,46 @@ public final class BambuCloudProvider implements RemoteProvider {
     }
 
     public static void signOut() {
-        Prefs.getPrefs().edit().remove(K_TOKEN).remove(K_UID).remove(K_ACCOUNT).apply();
+        Prefs.getPrefs().edit().remove(K_TOKEN).remove(K_UID).remove(K_ACCOUNT).remove(K_PASSWORD).apply();
+    }
+
+    /** Forgets the session but keeps the credentials used by auto sign-in. */
+    public static void signOutKeepingCredentials() {
+        Prefs.getPrefs().edit().remove(K_TOKEN).remove(K_UID).apply();
+    }
+
+    private static String b64(String value) {
+        return android.util.Base64.encodeToString(value.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                android.util.Base64.NO_WRAP);
+    }
+
+    private static String unb64(String value) {
+        try {
+            return new String(android.util.Base64.decode(value, android.util.Base64.NO_WRAP),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static void rememberCredentials(String account, String password) {
+        Prefs.getPrefs().edit()
+                .putString(K_ACCOUNT, account)
+                .putString(K_PASSWORD, b64(password))
+                .apply();
+    }
+
+    public static boolean hasSavedCredentials() {
+        return !Prefs.getPrefs().getString(K_ACCOUNT, "").isEmpty()
+                && !Prefs.getPrefs().getString(K_PASSWORD, "").isEmpty();
+    }
+
+    /** Silent sign-in with the remembered credentials; returns null on success. */
+    public static String signInSaved() {
+        String account = Prefs.getPrefs().getString(K_ACCOUNT, "");
+        String password = unb64(Prefs.getPrefs().getString(K_PASSWORD, ""));
+        if (account.isEmpty() || password.isEmpty()) return "No saved credentials";
+        return signIn(account, password, false);
     }
 
     /**
@@ -86,6 +126,7 @@ public final class BambuCloudProvider implements RemoteProvider {
                     .putString(K_UID, s.uid)
                     .putString(K_ACCOUNT, account)
                     .apply();
+            if (!useCode) rememberCredentials(account, passwordOrCode);
             return null;
         } catch (Exception e) {
             return e.getMessage() == null ? e.toString() : e.getMessage();
@@ -126,12 +167,24 @@ public final class BambuCloudProvider implements RemoteProvider {
         disconnect();
         this.listener = l;
 
-        final String token = Prefs.getPrefs().getString(K_TOKEN, "");
-        final String uid = Prefs.getPrefs().getString(K_UID, "");
+        String token = Prefs.getPrefs().getString(K_TOKEN, "");
+        String uid = Prefs.getPrefs().getString(K_UID, "");
         if (token.isEmpty() || uid.isEmpty()) {
-            l.onStateChanged(State.ERROR, "Sign in to your Bambu account first");
-            return;
+            if (!hasSavedCredentials()) {
+                l.onStateChanged(State.ERROR, "Sign in to your Bambu account first");
+                return;
+            }
+            // Keep the user's credentials and log in again without prompting.
+            String err = signInSaved();
+            if (err != null) {
+                l.onStateChanged(State.ERROR, err);
+                return;
+            }
+            token = Prefs.getPrefs().getString(K_TOKEN, "");
+            uid = Prefs.getPrefs().getString(K_UID, "");
         }
+        final String tokenFinal = token;
+        final String uidFinal = uid;
         serial = settings.serial != null && !settings.serial.isEmpty()
                 ? settings.serial.trim()
                 : profile.serial;
@@ -145,7 +198,7 @@ public final class BambuCloudProvider implements RemoteProvider {
                 }
                 serial = devices.get(0).serial;
             } catch (Exception e) {
-                l.onStateChanged(State.ERROR, String.valueOf(e.getMessage()));
+                l.onStateChanged(State.ERROR, e.getMessage() == null ? e.toString() : e.getMessage());
                 return;
             }
         }
@@ -155,7 +208,7 @@ public final class BambuCloudProvider implements RemoteProvider {
         new Thread(() -> {
             try {
                 String clientId = "orca-mobile-" + Integer.toHexString((int) (Math.random() * 0xFFFFFF));
-                MqttLiteClient c = new MqttLiteClient(host, 8883, clientId, "u_" + uid, token,
+                MqttLiteClient c = new MqttLiteClient(host, 8883, clientId, "u_" + uidFinal, tokenFinal,
                         new MqttLiteClient.Callback() {
                     @Override public void onMessage(String topic, byte[] payload) {
                         handleReport(new String(payload, StandardCharsets.UTF_8));
