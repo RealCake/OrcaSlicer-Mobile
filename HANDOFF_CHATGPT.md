@@ -4,7 +4,7 @@ For the next AI. Read fully before touching anything.
 
 ## Project context
 - **Repo**: `/home/cody/workspace/OrcaSlicerMobileTestHandOffToGemini` (CORRECT folder; ignore `OrcaSlicerMobileTest`)
-- Android slicer (SliceBeam shell, pkg `ru.ytkab0bp.slicebeam`, appId `com.codemastercody3d.orcaslicermobile`) + real OrcaSlicer libslic3r via JNI.
+- Android slicer (SliceBeam shell, pkg `ru.ytkab0bp.slicebeam`, appId `com.rlck.orcaslicermobile`) + real OrcaSlicer libslic3r via JNI.
 - **GitHub**: https://github.com/CodeMasterCody3D/OrcaSlicer-Mobile — branches cleaned up: **single `master` everywhere now**, plain `git push` works (no more `engine-swap:master`). Latest release **v0.4.0**.
 - **Build**: `./gradlew assembleDebug` → `app/build/outputs/apk/debug/OrcaSlicerMobile_<hash>.apk`. APK name embeds git hash, so it does NOT change until you commit.
 - **Native builds from source by default** (`usePrebuiltNative=false`). Changing `app/src/main/jni/**` triggers `:app:buildCMakeRelease[arm64-v8a]` (~35–42s). Java-only changes are fast (native cached). The lib is `libslic3r.so` (beam_native.cpp compiles INTO the `slic3r` CMake target, NOT a separate libbeam_native.so).

@@ -51,7 +51,7 @@ Result: **successful**. This mode downloads the upstream Slice Beam `0.3.0` APK,
 Verified APK metadata:
 
 ```text
-package: com.codemastercody3d.orcaslicermobile
+package: com.rlck.orcaslicermobile
 versionCode: 1
 versionName: 0.1.0-bootstrap
 minSdk: 21

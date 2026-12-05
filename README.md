@@ -44,7 +44,7 @@ cd OrcaSlicer-Mobile
 - Prebuilt native dependencies not stored in git (Boost, oneTBB, OCCT, GMP/MPFR) are expected under `app/src/main/jniImports/` and `app/src/main/occt/`
 - The output APK lands in `app/build/outputs/apk/debug/`
 
-Note: the Java package path remains `ru.ytkab0bp.slicebeam` for now because native JNI method names are tied to it; the `applicationId` is `com.codemastercody3d.orcaslicermobile`.
+Note: the Java package path remains `ru.ytkab0bp.slicebeam` for now because native JNI method names are tied to it; the `applicationId` is `com.rlck.orcaslicermobile`.
 
 ## Credits
 

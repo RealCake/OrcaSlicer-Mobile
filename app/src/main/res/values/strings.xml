@@ -219,7 +219,7 @@
     <string name="SettingsInterfaceResolutionScaleDescription">May improve performance by lowering resolution</string>
     <string name="SettingsAbout">About app</string>
     <string name="SettingsAddPrinter">Add printer from presets</string>
-    <string name="SettingsAboutVersion">v%s\nOrcaSlicer Mobile bootstrap\nBased on Slice Beam, PrusaSlicer, Slic3r, and OrcaSlicer-compatible profiles\n\nMaintained by CodeMasterCody3D</string>
+    <string name="SettingsAboutVersion">v%s\nOrcaSlicer Mobile bootstrap\nBased on Slice Beam, PrusaSlicer, Slic3r, and OrcaSlicer-compatible profiles\n\nMaintained by RLCK</string>
     <string name="SettingsProfileCopy">%s - Copy</string>
     <string name="SettingsCloneProfile">Clone current</string>
     <string name="SettingsDeleteProfile">Delete current</string>
