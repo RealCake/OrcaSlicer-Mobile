@@ -27,6 +27,7 @@ public final class OrcaNotchState {
             Prefs.getPrefs().edit().putBoolean(KEY, true).apply();
         } catch (Throwable ignored) {
         }
-        OrcaNotchView.onSliceCompleted();
+        // Slicing finishes on a worker thread; ValueAnimator may only be created on a Looper thread.
+        ru.ytkab0bp.slicebeam.utils.ViewUtils.postOnMainThread(OrcaNotchView::onSliceCompleted);
     }
 }

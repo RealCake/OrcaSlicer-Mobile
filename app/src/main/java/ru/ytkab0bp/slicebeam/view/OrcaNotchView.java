@@ -75,6 +75,11 @@ public class OrcaNotchView extends View {
 
     /** Called by {@link OrcaNotchState#markSliced()} when a slice finishes. */
     public static void onSliceCompleted() {
+        android.os.Looper looper = android.os.Looper.myLooper();
+        if (looper == null || looper != android.os.Looper.getMainLooper()) {
+            ru.ytkab0bp.slicebeam.utils.ViewUtils.postOnMainThread(OrcaNotchView::onSliceCompleted);
+            return;
+        }
         unlocked = true;
         OrcaNotchView v = active == null ? null : active.get();
         if (v != null) {
@@ -98,6 +103,11 @@ public class OrcaNotchView extends View {
 
     public void start() {
         if (animator != null || !unlocked) return;
+        android.os.Looper looper = android.os.Looper.myLooper();
+        if (looper == null || looper != android.os.Looper.getMainLooper()) {
+            ru.ytkab0bp.slicebeam.utils.ViewUtils.postOnMainThread(this::start);
+            return;
+        }
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(LAP_MS);
         animator.setRepeatCount(ValueAnimator.INFINITE);
@@ -106,7 +116,11 @@ public class OrcaNotchView extends View {
             phase = (float) a.getAnimatedValue();
             invalidate();
         });
-        animator.start();
+        try {
+            animator.start();
+        } catch (Throwable t) {
+            animator = null;   // a decorative animation must never take the app down
+        }
     }
 
     public void stop() {
