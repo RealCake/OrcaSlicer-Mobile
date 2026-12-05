@@ -10,6 +10,9 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.view.DisplayCutout;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Process;
@@ -20,6 +23,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
@@ -176,6 +180,7 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            decorView.post(this::attachPinholeOrca);
         }
 
         if (landscape) {
@@ -1293,6 +1298,52 @@ public class MainActivity extends AppCompatActivity {
             ThemesRepo.resetSystemResolvedTheme();
             ThemesRepo.invalidate(this);
         }
+    }
+
+    /**
+     * A pinhole camera cutout leaves a little strip of status bar the app owns. When such a cutout
+     * exists, an orca swims there and bites the hole; devices without one get nothing.
+     */
+    private void attachPinholeOrca() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
+        View decor = getWindow().getDecorView();
+        WindowInsets insets = decor.getRootWindowInsets();
+        if (insets == null) {
+            decor.postDelayed(this::attachPinholeOrca, 200);
+            return;
+        }
+        DisplayCutout cutout = insets.getDisplayCutout();
+        if (cutout == null) return;
+
+        List<android.graphics.Rect> rects = cutout.getBoundingRects();
+        android.graphics.Rect hole = null;
+        for (android.graphics.Rect r : rects) {
+            if (r.top <= ViewUtils.dp(4) && r.width() > 0) {
+                hole = r;
+                break;
+            }
+        }
+        if (hole == null) return;
+        // Only a pinhole: a wide notch has no room for the animal and would fight the status icons.
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        if (hole.width() > screenWidth * 0.18f) return;
+
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null) return;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (content.getChildAt(i) instanceof ru.ytkab0bp.slicebeam.view.OrcaNotchView) return;
+        }
+
+        int statusBar = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        int strip = statusBar > 0 ? getResources().getDimensionPixelSize(statusBar) : ViewUtils.dp(28);
+        int height = Math.max(strip, hole.bottom + ViewUtils.dp(4));
+
+        ru.ytkab0bp.slicebeam.view.OrcaNotchView orca =
+                new ru.ytkab0bp.slicebeam.view.OrcaNotchView(this, hole, height);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, height);
+        lp.gravity = android.view.Gravity.TOP;
+        content.addView(orca, lp);
     }
 
     public void onApplyTheme() {
