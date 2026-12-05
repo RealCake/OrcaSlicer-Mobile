@@ -11,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.GridLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -53,6 +55,10 @@ public class RemoteFragment extends Fragment {
     private LinearLayout root;
     private RemoteProvider active;
     private String boundProfileKey;
+    private ImageButton pauseToggle;
+    private ImageButton lightToggle;
+    private boolean isPaused;
+    private boolean lightIsOn;
     private int mode = MODE_LAN;
     private boolean modeResolved;
 
@@ -139,6 +145,11 @@ public class RemoteFragment extends Fragment {
     private void buildBambu(RemoteProvider lan, RemoteProvider cloud, RemotePrinterProfile profile) {
         int textPrimary = ThemesRepo.getColor(android.R.attr.textColorPrimary);
         int textSecondary = ThemesRepo.getColor(android.R.attr.textColorSecondary);
+
+        pauseToggle = null;
+        lightToggle = null;
+        isPaused = false;
+        lightIsOn = false;
 
         LinearLayout card = card();
         if (!modeResolved) {
@@ -229,7 +240,12 @@ public class RemoteFragment extends Fragment {
             }
 
             @Override public void onStatus(RemoteProvider.Status st) {
-                ViewUtils.postOnMainThread(() -> state.setText(formatStatus(st)));
+                ViewUtils.postOnMainThread(() -> {
+                    state.setText(formatStatus(st));
+                    isPaused = st.isPaused();
+                    lightIsOn = st.lightOn;
+                    refreshToggleIcons();
+                });
             }
         };
 
@@ -287,14 +303,31 @@ public class RemoteFragment extends Fragment {
         filBody.addView(filRow);
 
         // ---- Controls ----
-        LinearLayout ctlBody = section(card, R.drawable.wrench_outline_28, "Controls", false);
-        for (RemoteProvider.Command cmd : new RemoteProvider.Command[]{
-                RemoteProvider.Command.PAUSE, RemoteProvider.Command.RESUME, RemoteProvider.Command.STOP,
-                RemoteProvider.Command.LIGHT_ON, RemoteProvider.Command.LIGHT_OFF}) {
-            Button b = button(label(cmd));
-            b.setOnClickListener(v -> dispatch(cmd, listener));
-            ctlBody.addView(b, fullWidth());
-        }
+        LinearLayout ctlBody = section(card, R.drawable.wrench_outline_28, "Controls", true);
+        GridLayout grid = new GridLayout(ctx);
+        grid.setColumnCount(2);
+        grid.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(2));
+
+        pauseToggle = iconButton(R.drawable.ic_pause_24, "Pause or resume the print");
+        pauseToggle.setOnClickListener(v -> {
+            if (isPaused) {
+                dispatch(RemoteProvider.Command.RESUME, listener);
+            } else {
+                confirmPause(listener);
+            }
+        });
+        grid.addView(pauseToggle, gridCell());
+
+        lightToggle = iconButton(R.drawable.ic_light_off_24, "Toggle the chamber light");
+        lightToggle.setOnClickListener(v -> dispatch(
+                lightIsOn ? RemoteProvider.Command.LIGHT_OFF : RemoteProvider.Command.LIGHT_ON, listener));
+        grid.addView(lightToggle, gridCell());
+
+        ImageButton stop = iconButton(R.drawable.ic_stop_24, "Stop the print");
+        stop.setOnClickListener(v -> confirmStop(listener));
+        grid.addView(stop, gridCell());
+
+        ctlBody.addView(grid);
 
         // ---- Fans: part cooling, aux and chamber, as the printer firmware numbers them ----
         LinearLayout fanBody = section(card, R.drawable.ic_fan_24, "Fans", false);
@@ -367,6 +400,53 @@ public class RemoteFragment extends Fragment {
     }
 
     // ------------------------------------------------------------------ controls
+
+    private ImageButton iconButton(int iconRes, String description) {
+        ImageButton b = new ImageButton(ctx);
+        b.setImageResource(iconRes);
+        b.setContentDescription(description);
+        b.setBackground(ViewUtils.createRipple(ThemesRepo.getColor(android.R.attr.colorControlHighlight), 16));
+        b.setColorFilter(ThemesRepo.getColor(android.R.attr.textColorPrimary));
+        b.setPadding(ViewUtils.dp(14), ViewUtils.dp(14), ViewUtils.dp(14), ViewUtils.dp(14));
+        return b;
+    }
+
+    private GridLayout.LayoutParams gridCell() {
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = 0;
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+        lp.setMargins(0, ViewUtils.dp(2), ViewUtils.dp(4), ViewUtils.dp(2));
+        return lp;
+    }
+
+    /** Pausing needs a confirmation: it interrupts a running print. */
+    private void confirmPause(RemoteProvider.Listener listener) {
+        locked(new BeamAlertDialogBuilder(ctx)
+                .setTitle("Pause print?")
+                .setMessage("The printer will pause the running job.")
+                .setPositiveButton("Pause", (d, w) -> dispatch(RemoteProvider.Command.PAUSE, listener))
+                .setNegativeButton(android.R.string.cancel, null)).show();
+    }
+
+    private void confirmStop(RemoteProvider.Listener listener) {
+        locked(new BeamAlertDialogBuilder(ctx)
+                .setTitle("Stop print?")
+                .setMessage("The current job will be cancelled.")
+                .setPositiveButton("Stop", (d, w) -> dispatch(RemoteProvider.Command.STOP, listener))
+                .setNegativeButton(android.R.string.cancel, null)).show();
+    }
+
+    private void refreshToggleIcons() {
+        if (pauseToggle != null) {
+            pauseToggle.setImageResource(isPaused ? R.drawable.ic_play_24 : R.drawable.ic_pause_24);
+            pauseToggle.setContentDescription(isPaused ? "Resume the print" : "Pause the print");
+        }
+        if (lightToggle != null) {
+            lightToggle.setImageResource(lightIsOn ? R.drawable.ic_light_on_24 : R.drawable.ic_light_off_24);
+            lightToggle.setContentDescription(lightIsOn ? "Turn the chamber light off" : "Turn the chamber light on");
+        }
+    }
 
     private void dispatch(RemoteProvider.Command cmd, RemoteProvider.Listener listener) {
         if (active == null) {
