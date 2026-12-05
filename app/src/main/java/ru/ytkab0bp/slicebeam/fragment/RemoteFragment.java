@@ -257,8 +257,13 @@ public class RemoteFragment extends Fragment {
                     if (!pass.isEmpty()) {
                         runAsync(ctx, () -> ru.ytkab0bp.slicebeam.remote.BambuCloudProvider.signIn(mail, pass, false),
                                 err -> {
-                                    if (err == null) android.widget.Toast.makeText(ctx, "Signed in", android.widget.Toast.LENGTH_SHORT).show();
-                                    else showError(ctx, "Sign-in failed", err);
+                                    if (err == null) {
+                                        android.widget.Toast.makeText(ctx, "Signed in", android.widget.Toast.LENGTH_SHORT).show();
+                                    } else if (ru.ytkab0bp.slicebeam.remote.BambuCloudProvider.CODE_REQUIRED.equals(err)) {
+                                        promptCode(ctx, mail);
+                                    } else {
+                                        showError(ctx, "Sign-in failed", err);
+                                    }
                                 });
                     } else {
                         runAsync(ctx, () -> ru.ytkab0bp.slicebeam.remote.BambuCloudProvider.requestCode(mail), err -> {

@@ -44,6 +44,9 @@ public final class BambuCloudApi {
         public String accessToken = "";
         public String refreshToken = "";
         public String uid = "";
+        /** Set when the account needs the mailed code; the caller must retry with tfaKey + code. */
+        public String tfaKey = "";
+        public boolean needsCode;
     }
 
     private BambuCloudApi() {}
@@ -63,12 +66,13 @@ public final class BambuCloudApi {
         return s;   // empty token means "code was mailed"
     }
 
-    /** Completes the login with the mailed code. */
-    public static Session loginWithCode(String account, String code) throws IOException {
+    /** Completes the login with the mailed code, plus the tfaKey the first step returned. */
+    public static Session loginWithCode(String account, String code, String tfaKey) throws IOException {
         JSONObject body = new JSONObject();
         try {
             body.put("account", account);
             body.put("code", code);
+            if (tfaKey != null && !tfaKey.isEmpty()) body.put("tfaKey", tfaKey);
         } catch (Exception e) {
             throw new IOException(e);
         }
@@ -92,17 +96,27 @@ public final class BambuCloudApi {
         Session s = new Session();
         s.accessToken = resp.optString("accessToken", "");
         s.refreshToken = resp.optString("refreshToken", "");
-        if (s.accessToken.isEmpty())
-            throw new IOException("Login failed: " + resp.optString("message", resp.toString()));
+        s.tfaKey = resp.optString("tfaKey", "");
+        String loginType = resp.optString("loginType", "");
+        if (s.accessToken.isEmpty()) {
+            if (!s.tfaKey.isEmpty() || loginType.toLowerCase().contains("verify")
+                    || loginType.toLowerCase().contains("code")) {
+                s.needsCode = true;
+                return s;
+            }
+            throw new IOException("Login failed: " + resp);
+        }
         return s;
     }
 
     /** uid is the MQTT username for the cloud broker. */
     public static String fetchUid(Session session) throws IOException {
-        JSONObject resp = get("/v1/user-service/user/profile", session.accessToken);
-        String uid = resp.optString("uid", "");
-        if (uid.isEmpty()) uid = resp.optString("uidStr", "");
+        JSONObject resp = get("/v1/user-service/my/profile", session.accessToken);
+        String uid = resp.optString("uidStr", "");
+        if (uid.isEmpty()) uid = resp.optString("uid", "");
+        if (uid.isEmpty()) uid = resp.optString("user_id", "");
         session.uid = uid;
+        if (uid.isEmpty()) throw new IOException("Profile has no uid: " + resp);
         return uid;
     }
 
@@ -157,7 +171,7 @@ public final class BambuCloudApi {
             c.setRequestProperty("X-BBL-Client-Name", CLIENT_NAME);
             c.setRequestProperty("X-BBL-Client-Version", CLIENT_VERSION);
             c.setRequestProperty("X-BBL-Client-Type", "slicer");
-            if (payload != null) c.setRequestProperty("apiSign", sign(payload));
+            c.setRequestProperty("X-BBL-Client-ID", CLIENT_NAME);
             if (token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
             c.setDoInput(true);
             if (payload != null) {

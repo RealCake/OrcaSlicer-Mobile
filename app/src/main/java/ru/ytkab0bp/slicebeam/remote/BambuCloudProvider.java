@@ -37,6 +37,8 @@ public final class BambuCloudProvider implements RemoteProvider {
     private volatile Listener listener;
     private volatile String serial = "";
     private int sequence = 1;
+    /** Kept between the password step and the code step of a 2FA login. */
+    private static String pendingTfaKey = "";
 
     @Override public String id() { return "bambu-cloud"; }
 
@@ -66,12 +68,19 @@ public final class BambuCloudProvider implements RemoteProvider {
      * @param code non-null for the mailed-code flow, null to use the password
      * @return null on success, otherwise a human-readable error
      */
+    public static final String CODE_REQUIRED = "CODE_REQUIRED";
+
     public static String signIn(String account, String passwordOrCode, boolean useCode) {
         try {
             BambuCloudApi.Session s = useCode
-                    ? BambuCloudApi.loginWithCode(account, passwordOrCode)
+                    ? BambuCloudApi.loginWithCode(account, passwordOrCode, pendingTfaKey)
                     : BambuCloudApi.loginWithPassword(account, passwordOrCode);
+            if (s.needsCode) {
+                pendingTfaKey = s.tfaKey;
+                return CODE_REQUIRED;   // the account service mailed a code
+            }
             BambuCloudApi.fetchUid(s);
+            pendingTfaKey = "";
             Prefs.getPrefs().edit()
                     .putString(K_TOKEN, s.accessToken)
                     .putString(K_UID, s.uid)
@@ -146,7 +155,7 @@ public final class BambuCloudProvider implements RemoteProvider {
         new Thread(() -> {
             try {
                 String clientId = "orca-mobile-" + Integer.toHexString((int) (Math.random() * 0xFFFFFF));
-                MqttLiteClient c = new MqttLiteClient(host, 8883, clientId, uid, token,
+                MqttLiteClient c = new MqttLiteClient(host, 8883, clientId, "u_" + uid, token,
                         new MqttLiteClient.Callback() {
                     @Override public void onMessage(String topic, byte[] payload) {
                         handleReport(new String(payload, StandardCharsets.UTF_8));
