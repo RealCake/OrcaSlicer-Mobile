@@ -120,6 +120,47 @@ public final class BambuLanProvider implements RemoteProvider {
         }
     }
 
+    /** Sets nozzle/bed targets through G-code, which every firmware understands. */
+    public void setTemperature(int nozzle, int bed, Listener l) {
+        StringBuilder g = new StringBuilder();
+        if (nozzle > 0) g.append("M104 S").append(nozzle).append('\n');
+        if (bed > 0) g.append("M140 S").append(bed).append('\n');
+        if (g.length() == 0) { l.onStateChanged(State.ERROR, "Enter a nozzle or bed temperature"); return; }
+        publish("{\"print\":{\"sequence_id\":\"" + (sequence++) + "\",\"command\":\"gcode_line\","
+                + "\"param\":\"" + g.toString().trim().replace("\n", "\\n") + "\"}}", l);
+    }
+
+    public void setFilamentPreset(int amsId, int slotId, String trayInfoIdx, String trayType,
+                                  String colorHex, int tempMin, int tempMax, Listener l) {
+        try {
+            org.json.JSONObject print = new org.json.JSONObject();
+            print.put("sequence_id", String.valueOf(sequence++));
+            print.put("command", "ams_filament_setting");
+            print.put("ams_id", amsId);
+            print.put("slot_id", slotId);
+            print.put("tray_info_idx", trayInfoIdx);
+            print.put("tray_type", trayType);
+            print.put("tray_color", colorHex);
+            print.put("nozzle_temp_min", tempMin);
+            print.put("nozzle_temp_max", tempMax);
+            org.json.JSONObject root = new org.json.JSONObject();
+            root.put("print", print);
+            publish(root.toString(), l);
+        } catch (Exception e) {
+            l.onStateChanged(State.ERROR, e.toString());
+        }
+    }
+
+    private void publish(String body, Listener l) {
+        MqttLiteClient c = client;
+        if (c == null || state != State.CONNECTED) { l.onStateChanged(State.ERROR, "Not connected"); return; }
+        try {
+            c.publish("device/" + serial + "/request", body);
+        } catch (Exception e) {
+            l.onStateChanged(State.ERROR, "Publish failed: " + e);
+        }
+    }
+
     @Override public Status status() { return status; }
 
     private void setState(State s, String detail) {
