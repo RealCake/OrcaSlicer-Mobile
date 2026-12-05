@@ -116,10 +116,40 @@ public final class PostProcessing {
             return p.isEmpty() ? null : p;
         }
         String bundled = ensureBundledPypy(ctx);
-        if (mode == INTERP_PYPY) return bundled;
-        // AUTO
+        if (mode == INTERP_PYPY) return bundled != null ? bundled : findBundledNativePython(ctx);
+        // AUTO: bundled PyPy, then a CPython packaged in jniLibs, then PATH.
         if (bundled != null) return bundled;
+        String nativePy = findBundledNativePython(ctx);
+        if (nativePy != null) return nativePy;
         return findOnPath("python3");
+    }
+
+    /**
+     * Looks for a CPython built for Android (bionic) and packaged as a native library, e.g.
+     * jniLibs/arm64-v8a/libcpython3.so.
+     *
+     * Android 10+ refuses to execute binaries stored in the app's writable data directory (W^X),
+     * while files inside the APK's native library directory stay executable. That directory is the
+     * only place a bundled interpreter can live, which is also why a plain Linux ARM64 build cannot
+     * simply be copied onto the device.
+     */
+    public static String findBundledNativePython(Context ctx) {
+        String dir = ctx.getApplicationInfo().nativeLibraryDir;
+        if (dir == null) return null;
+        File[] files = new File(dir).listFiles();
+        if (files == null) return null;
+        for (File f : files) {
+            String n = f.getName();
+            // Only the dedicated entry is considered: libpython3.x.so is the shared library, not an
+            // executable, and running it would fail confusingly.
+            if (n.startsWith("libcpython") && n.endsWith(".so") && f.canExecute()) return f.getAbsolutePath();
+        }
+        return null;
+    }
+
+    private static boolean isNativeLibraryInterpreter(Context ctx, String path) {
+        String dir = ctx.getApplicationInfo().nativeLibraryDir;
+        return dir != null && path != null && path.startsWith(dir);
     }
 
     /** Human-readable reason the current selection cannot run (null when it can). */
@@ -134,9 +164,16 @@ public final class PostProcessing {
             return null;
         }
         if (getInterpreterMode() == INTERP_PYPY || getInterpreterMode() == INTERP_AUTO)
-            return "No PyPy for Android is available. PyPy publishes no Android build, so drop an "
-                    + "arm64-v8a pypy into assets/pypy/bin/pypy (it is copied to files/pypy on first use) "
-                    + "or pick Standalone and point at an interpreter you installed.";
+            return "No Python interpreter is available.\n\n"
+                    + "PyPy has no Android build, and a Linux ARM64 binary will not run on Android "
+                    + "(bionic instead of glibc; Android 10+ also blocks exec from the app data directory).\n\n"
+                    + "Options:\n"
+                    + "- package a CPython built for Android as jniLibs/arm64-v8a/libcpython3.so "
+                    + "(the app picks it up automatically in Auto/PyPy mode);\n"
+                    + "- embed CPython with the Chaquopy Gradle plugin (best long-term route: real CPython "
+                    + "plus pip packages);\n"
+                    + "- or choose Standalone and point at an interpreter that already runs on this "
+                    + "device and is executable by the app.";
         return "No standalone interpreter configured";
     }
 
@@ -213,6 +250,14 @@ public final class PostProcessing {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
             pb.directory(gcode.getParentFile());
+            if (isNativeLibraryInterpreter(ctx, interp)) {
+                // The interpreter links against the libraries shipped beside it in jniLibs.
+                String libDir = ctx.getApplicationInfo().nativeLibraryDir;
+                String prev = pb.environment().get("LD_LIBRARY_PATH");
+                pb.environment().put("LD_LIBRARY_PATH",
+                        prev == null || prev.isEmpty() ? libDir : libDir + ":" + prev);
+                pb.environment().put("PYTHONHOME", new File(libDir).getParent());
+            }
             Process p = pb.start();
             StringBuilder out = new StringBuilder();
             Thread reader = new Thread(() -> {
@@ -235,7 +280,13 @@ public final class PostProcessing {
             int code = p.exitValue();
             return new Result(code == 0, code, out.toString(), code == 0 ? null : "Script exited with code " + code);
         } catch (IOException e) {
-            return new Result(false, -1, "", e.toString());
+            String msg = e.toString();
+            if (msg.contains("EACCES") || msg.contains("Permission denied"))
+                msg += "\n\nAndroid forbids executing binaries from the app's data directory "
+                        + "(W^X policy since Android 10). A Linux ARM64 build will not run here either: "
+                        + "Android uses bionic, not glibc. Ship a CPython built for Android as "
+                        + "jniLibs/arm64-v8a/libcpython3.so, or use an embedded interpreter such as Chaquopy.";
+            return new Result(false, -1, "", msg);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Result(false, -1, "", "Interrupted");
