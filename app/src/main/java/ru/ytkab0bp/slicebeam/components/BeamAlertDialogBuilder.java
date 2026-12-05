@@ -27,11 +27,23 @@ import ru.ytkab0bp.slicebeam.utils.ViewUtils;
 
 public class BeamAlertDialogBuilder extends MaterialAlertDialogBuilder {
     public BeamAlertDialogBuilder(@NonNull Context context) {
-        super(context);
+        super(dialogContext(context));
     }
 
     public BeamAlertDialogBuilder(@NonNull Context context, int overrideThemeResId) {
-        super(context, overrideThemeResId);
+        super(dialogContext(context), overrideThemeResId);
+    }
+
+    /**
+     * The activity keeps Theme.Material3.Light while the app paints its own dark palette, so every
+     * colour a dialog inherits from its context (title, list items, hint, links) used to be dark on
+     * the dark dialog surface. Applying a dialog theme here fixes all dialogs at once — they all go
+     * through this builder.
+     */
+    private static Context dialogContext(Context context) {
+        boolean dark = ThemesRepo.getCurrent() == ru.ytkab0bp.slicebeam.theme.BeamTheme.DARK;
+        return new androidx.appcompat.view.ContextThemeWrapper(context,
+                dark ? R.style.Theme_SliceBeam_AppDialog_Dark : R.style.Theme_SliceBeam_AppDialog_Light);
     }
 
     @NonNull

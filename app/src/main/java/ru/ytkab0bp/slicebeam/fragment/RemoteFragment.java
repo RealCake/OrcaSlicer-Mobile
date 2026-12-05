@@ -136,12 +136,15 @@ public class RemoteFragment extends Fragment {
         modeRow.setOnClickListener(v -> {
             if (lan == null || cloud == null) return;
             String[] items = {"LAN (access code)", "Bambu Cloud (account)"};
-            locked(new BeamAlertDialogBuilder(ctx)
+            // A picker is not data entry: it stays dismissible and carries an explicit Cancel.
+            new BeamAlertDialogBuilder(ctx)
                     .setTitle("Connection")
                     .setItems(items, (d, which) -> {
                         mode[0] = which;
                         refreshMode.run();
-                    })).show();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
         });
         card.addView(modeRow);
 
