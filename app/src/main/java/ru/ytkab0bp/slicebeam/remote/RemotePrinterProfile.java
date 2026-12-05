@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import ru.ytkab0bp.slicebeam.SliceBeam;
+import ru.ytkab0bp.slicebeam.config.ConfigObject;
 
 /**
  * The printer selected by the current project, reduced to what remote backends need.
@@ -33,8 +34,40 @@ public final class RemotePrinterProfile {
 
     public static final RemotePrinterProfile EMPTY = new RemotePrinterProfile("", "", "", "", "");
 
-    /** Loads the profile from the project's current printer config; never throws. */
+    /**
+     * Loads the printer selected in the project.
+     *
+     * The selection lives in SliceBeam.CONFIG.presets ("printer" -> preset title); the generated
+     * slicer_current.ini only exists after config generation, so reading that file used to return a
+     * stale printer (Bambu entries stayed visible after switching to an Ender). The INI is kept
+     * only as a fallback for the very first run.
+     */
     public static RemotePrinterProfile loadCurrent(Context ctx) {
+        RemotePrinterProfile selected = loadSelectedPreset();
+        if (selected != null) return selected;
+        return loadFromGeneratedConfig();
+    }
+
+    private static RemotePrinterProfile loadSelectedPreset() {
+        try {
+            if (SliceBeam.CONFIG == null || SliceBeam.CONFIG.presets == null) return null;
+            String name = SliceBeam.CONFIG.presets.get("printer");
+            if (name == null || name.isEmpty()) return null;
+            ConfigObject printer = SliceBeam.CONFIG.findPrinter(name);
+            if (printer == null) return null;
+
+            String host = printer.get("print_host");
+            if (host == null) host = printer.get("printer_host");
+            String serial = printer.get("printer_serial");
+            if (serial == null) serial = printer.get("printer_sn");
+            return new RemotePrinterProfile(printer.get("printer_vendor"), printer.get("printer_model"),
+                    printer.getTitle(), serial, host);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static RemotePrinterProfile loadFromGeneratedConfig() {
         Map<String, String> values = new HashMap<>();
         try {
             File cfg = SliceBeam.getCurrentConfigFile();

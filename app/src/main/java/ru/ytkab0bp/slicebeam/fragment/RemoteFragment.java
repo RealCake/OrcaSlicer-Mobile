@@ -52,6 +52,7 @@ public class RemoteFragment extends Fragment {
     private Context ctx;
     private LinearLayout root;
     private RemoteProvider active;
+    private String boundProfileKey;
     private int mode = MODE_LAN;
     private boolean modeResolved;
 
@@ -66,6 +67,17 @@ public class RemoteFragment extends Fragment {
         scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         populate();
         return scroll;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The printer preset can change in another tab; rebuild so the backends follow it.
+        RemotePrinterProfile profile = RemotePrinterProfile.loadCurrent(ctx);
+        if (root != null && !profileKey(profile).equals(boundProfileKey)) {
+            root.removeAllViews();
+            populate();
+        }
     }
 
     @Override
@@ -100,6 +112,7 @@ public class RemoteFragment extends Fragment {
         subtitle.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(14));
         root.addView(subtitle);
 
+        boundProfileKey = profileKey(profile);
         List<RemoteProvider> providers = RemoteProviderRegistry.forProfile(profile);
         if (providers.isEmpty()) {
             TextView empty = new TextView(ctx);
@@ -136,6 +149,30 @@ public class RemoteFragment extends Fragment {
         // ---- Connection ----
         LinearLayout connectionBody = section(card, R.drawable.wifi_outline_28, "Connection", true);
 
+        // Bambu account first: it is needed for the cloud transport and stays visible in LAN mode,
+        // where it used to be hidden behind the transport switch.
+        TextView account = new TextView(ctx);
+        account.setTextSize(13);
+        account.setTextColor(textSecondary);
+        account.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(4));
+        Runnable refreshAccount = () -> account.setText(accountLine());
+        refreshAccount.run();
+        connectionBody.addView(account);
+
+        LinearLayout authRow = new LinearLayout(ctx);
+        authRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button signIn = button("Sign in to Bambu");
+        signIn.setOnClickListener(v -> promptSignIn(refreshAccount));
+        authRow.addView(signIn, weight());
+        Button signOut = button("Sign out");
+        signOut.setOnClickListener(v -> {
+            BambuCloudProvider.signOut();
+            refreshAccount.run();
+            Toast.makeText(ctx, "Signed out", Toast.LENGTH_SHORT).show();
+        });
+        authRow.addView(signOut, weight());
+        connectionBody.addView(authRow);
+
         TextView modeRow = new TextView(ctx);
         modeRow.setTextSize(14);
         modeRow.setTextColor(textPrimary);
@@ -169,27 +206,11 @@ public class RemoteFragment extends Fragment {
 
         LinearLayout cloudBox = new LinearLayout(ctx);
         cloudBox.setOrientation(LinearLayout.VERTICAL);
-        TextView account = new TextView(ctx);
-        account.setTextSize(13);
-        account.setTextColor(textSecondary);
-        account.setPadding(0, ViewUtils.dp(2), 0, ViewUtils.dp(6));
-        Runnable refreshAccount = () -> account.setText(accountLine());
-        refreshAccount.run();
-        cloudBox.addView(account);
-
-        LinearLayout authRow = new LinearLayout(ctx);
-        authRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button signIn = button("Sign in");
-        signIn.setOnClickListener(v -> promptSignIn(refreshAccount));
-        authRow.addView(signIn, weight());
-        Button signOut = button("Sign out");
-        signOut.setOnClickListener(v -> {
-            BambuCloudProvider.signOut();
-            refreshAccount.run();
-            Toast.makeText(ctx, "Signed out", Toast.LENGTH_SHORT).show();
-        });
-        authRow.addView(signOut, weight());
-        cloudBox.addView(authRow);
+        TextView noCamera = new TextView(ctx);
+        noCamera.setText("Cloud control goes through the account broker. No camera feed: the TUTK tunnel is not implemented.");
+        noCamera.setTextSize(11);
+        noCamera.setTextColor(textSecondary);
+        cloudBox.addView(noCamera);
         connectionBody.addView(cloudBox);
 
         lanBox.setVisibility(mode == MODE_LAN ? View.VISIBLE : View.GONE);
@@ -372,6 +393,10 @@ public class RemoteFragment extends Fragment {
             ((BambuLanProvider) active).setFilamentPreset(0, 0, idx, type, "FFFFFFFF", tmin, tmax, listener);
         else
             listener.onStateChanged(RemoteProvider.State.ERROR, "Filament presets are not available");
+    }
+
+    private static String profileKey(RemotePrinterProfile p) {
+        return p.vendor + "|" + p.model + "|" + p.preset;
     }
 
     private String accountLine() {
