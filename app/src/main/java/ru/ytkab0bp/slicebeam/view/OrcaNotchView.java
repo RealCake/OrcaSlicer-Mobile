@@ -10,22 +10,26 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
+import java.lang.ref.WeakReference;
+import java.util.Random;
+
 /**
- * The orca that lives next to a pinhole camera cutout.
+ * The orca that circles a pinhole camera cutout and takes bites out of it.
  *
- * Only attached when the display actually has a small cutout in the status bar (see
- * MainActivity). It swims along the status bar, opens its jaws as it reaches the camera hole,
- * bites, recoils and swims on; the loop then restarts from the other side.
- *
- * Minimal palette on purpose: grey water, black body, white belly and eye. The outline is a thin
- * white stroke so the animal stays readable on a dark status bar as well as on a light one.
+ * It orbits the hole like a predator, snapping its jaws several times per lap at random moments,
+ * with a little jitter on each bite. The palette stays minimal - grey water, black body, fully
+ * white belly - and the whole thing only moves once the user has sliced a model
+ * ({@link OrcaNotchState}); before that the animal sits still beside the hole.
  */
 public class OrcaNotchView extends View {
-    private static final long CYCLE_MS = 7000L;
+    private static final long LAP_MS = 26_000L;
 
-    /** Cutout rect in window coordinates, and the strip the animation is allowed to use. */
+    private static WeakReference<OrcaNotchView> active;
+    private static boolean unlocked = false;
+
     private final Rect cutout;
     private final int stripHeight;
+    private final Random random = new Random();
 
     private final Paint waterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,33 +44,50 @@ public class OrcaNotchView extends View {
     private final Path jawUpper = new Path();
     private final Path jawLower = new Path();
 
-    private float phase;
     private ValueAnimator animator;
+    private float phase;
+    /** Normalized moments of the lap at which the jaws snap. */
+    private float[] biteTimes = new float[0];
+    private int lastCycle = -1;
 
     public OrcaNotchView(Context context, Rect cutout, int stripHeight) {
         super(context);
         this.cutout = new Rect(cutout);
         this.stripHeight = stripHeight;
 
-        waterPaint.setColor(Color.argb(38, 128, 128, 128));
+        waterPaint.setColor(Color.argb(34, 128, 128, 128));
         bodyPaint.setColor(Color.BLACK);
         bellyPaint.setColor(Color.WHITE);
         outlinePaint.setColor(Color.WHITE);
         outlinePaint.setStyle(Paint.Style.STROKE);
-        mouthPaint.setColor(Color.argb(255, 30, 30, 30));
+        mouthPaint.setColor(Color.argb(255, 40, 40, 40));
         eyePaint.setColor(Color.WHITE);
-        bubblePaint.setColor(Color.argb(110, 200, 200, 200));
+        bubblePaint.setColor(Color.argb(120, 200, 200, 200));
         bubblePaint.setStyle(Paint.Style.STROKE);
+
+        unlocked = OrcaNotchState.isSliced();
+        active = new WeakReference<>(this);
 
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
+    /** Called by {@link OrcaNotchState#markSliced()} when a slice finishes. */
+    public static void onSliceCompleted() {
+        unlocked = true;
+        OrcaNotchView v = active == null ? null : active.get();
+        if (v != null) {
+            v.start();
+            v.invalidate();
+        }
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        start();
+        active = new WeakReference<>(this);
+        if (unlocked) start();
     }
 
     @Override
@@ -76,9 +97,9 @@ public class OrcaNotchView extends View {
     }
 
     public void start() {
-        if (animator != null) return;
+        if (animator != null || !unlocked) return;
         animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(CYCLE_MS);
+        animator.setDuration(LAP_MS);
         animator.setRepeatCount(ValueAnimator.INFINITE);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(a -> {
@@ -103,130 +124,143 @@ public class OrcaNotchView extends View {
         float holeCx = cutout.centerX();
         float holeCy = cutout.centerY();
         float holeR = Math.max(cutout.width(), cutout.height()) * 0.5f;
-        float swimY = holeCy;
-        float scale = Math.max(1f, stripHeight / 24f);       // body length ~ 22 units
+        float scale = Math.max(1f, stripHeight / 30f);
+        float bodyLen = 22f * scale;
 
-        // ---- water: a soft band and a few expanding ripples around the hole ----
         canvas.drawRect(0, 0, w, stripHeight, waterPaint);
+
+        if (!unlocked) {
+            // Stale until the first slice: the animal waits beside the hole, jaws closed.
+            drawOrca(canvas, holeCx - holeR - bodyLen * 0.75f, holeCy, 0f, 0f, scale, false);
+            return;
+        }
+
+        // One lap per LAP_MS; the lap itself is slow and the bites are quick.
+        int cycle = (int) (phase * 1_000f);
+        if (cycle / 1000 != lastCycle) {
+            lastCycle = cycle / 1000;
+            // 3-5 violent bites at random moments of the lap.
+            int count = 3 + random.nextInt(3);
+            biteTimes = new float[count];
+            for (int i = 0; i < count; i++) biteTimes[i] = random.nextFloat();
+        }
+
+        float jaw = 0f;
+        for (float bite : biteTimes) {
+            float dt = phase - bite;
+            if (dt >= 0f && dt < 0.035f) {
+                // Three fast snaps inside one bite window.
+                jaw = Math.max(jaw, Math.abs((float) Math.sin(dt / 0.035f * Math.PI * 3f)));
+            }
+        }
+
+        // Orbit: slightly elliptical because the strip is short, with random radius wobble.
+        float wobble = (float) Math.sin(phase * Math.PI * 6f) * 0.12f;
+        float orbitR = holeR + bodyLen * (0.55f + wobble);
+        double theta = phase * Math.PI * 2.0;
+        float x = holeCx + (float) Math.cos(theta) * orbitR;
+        float y = holeCy + (float) Math.sin(theta) * orbitR * 0.45f;
+
+        // Nose points along the tangent, i.e. perpendicular to the radius.
+        float tangent = (float) Math.toDegrees(Math.atan2(Math.cos(theta) * 0.45f, -Math.sin(theta)));
+        float jitter = jaw > 0.2f ? (random.nextFloat() - 0.5f) * 3f * jaw : 0f;
+
+        // Rings around the hole, expanding as the animal circles.
         for (int i = 0; i < 3; i++) {
             float rp = (phase * 3f + i / 3f) % 1f;
-            bubblePaint.setAlpha((int) (70 * (1f - rp)));
-            canvas.drawCircle(holeCx, holeCy, holeR + rp * holeR * 2.4f, bubblePaint);
+            bubblePaint.setAlpha((int) (60 * (1f - rp)));
+            canvas.drawCircle(holeCx, holeCy, holeR + rp * orbitR * 0.9f, bubblePaint);
         }
 
-        // ---- motion: swim in from the left, bite at the hole, leave to the right ----
-        float bodyLen = 22f * scale;
-        float travelStart = -bodyLen * 1.5f;
-        float biteX = holeCx - holeR - bodyLen * 0.10f;
-        float travelEnd = w + bodyLen * 1.5f;
+        drawOrca(canvas, x + jitter, y, tangent, jaw, scale, true);
+    }
 
-        float x;
-        float jaw;              // 0 closed, 1 wide open
-        float headDown;         // slight pitch while biting
-        if (phase < 0.62f) {
-            float t = phase / 0.62f;
-            float e = t * t * (3 - 2 * t);                  // smoothstep
-            x = travelStart + (biteX - travelStart) * e;
-            jaw = t > 0.82f ? (t - 0.82f) / 0.18f : 0f;     // open on approach
-            headDown = jaw * 6f;
-        } else if (phase < 0.72f) {
-            float t = (phase - 0.62f) / 0.10f;              // bite: snap shut
-            x = biteX + t * scale * 2f;
-            jaw = 1f - Math.min(1f, t * 2.6f);
-            headDown = (1f - t) * 6f;
-        } else {
-            float t = (phase - 0.72f) / 0.28f;
-            float e = t * t;
-            x = biteX + (travelEnd - biteX) * e;
-            jaw = 0f;
-            headDown = -4f * (1f - t);
-        }
-        float bob = (float) Math.sin(phase * Math.PI * 6f) * scale * 1.2f;
-
+    /** Draws the animal with its nose along +X, rotated by {@code rotation} degrees. */
+    private void drawOrca(Canvas canvas, float x, float y, float rotation, float jaw, float scale, boolean moving) {
         canvas.save();
-        canvas.translate(x, swimY + bob);
-        canvas.rotate(headDown);
+        canvas.translate(x, y);
+        canvas.rotate(rotation);
         canvas.scale(scale, scale);
 
-        // ---- body (nose at +X), belly patch, dorsal fin, tail ----
         body.reset();
-        body.moveTo(11f, 0f);                               // nose
-        body.cubicTo(9f, -3.2f, 4f, -3.8f, 0f, -3.4f);
-        body.cubicTo(-4f, -3f, -7f, -1.8f, -9f, 0f);        // tail root
-        body.cubicTo(-7f, 1.8f, -4f, 3f, 0f, 3.4f);
-        body.cubicTo(4f, 3.8f, 9f, 3.2f, 11f, 0f);
+        body.moveTo(11f, 0f);
+        body.cubicTo(9f, -3.4f, 4f, -4f, 0f, -3.6f);
+        body.cubicTo(-4f, -3.2f, -7f, -1.9f, -9f, 0f);
+        body.cubicTo(-7f, 1.9f, -4f, 3.2f, 0f, 3.6f);
+        body.cubicTo(4f, 4f, 9f, 3.4f, 11f, 0f);
         body.close();
         canvas.drawPath(body, bodyPaint);
         outlinePaint.setStrokeWidth(0.45f);
         canvas.drawPath(body, outlinePaint);
 
-        // tail flukes
         Path tail = new Path();
         tail.moveTo(-9f, 0f);
-        tail.lineTo(-12.4f, -2.6f);
-        tail.lineTo(-11.2f, 0f);
-        tail.lineTo(-12.4f, 2.6f);
+        tail.lineTo(-12.6f, -2.8f);
+        tail.lineTo(-11.3f, 0f);
+        tail.lineTo(-12.6f, 2.8f);
         tail.close();
         canvas.drawPath(tail, bodyPaint);
         canvas.drawPath(tail, outlinePaint);
 
-        // dorsal fin
         Path fin = new Path();
-        fin.moveTo(1.5f, -3.2f);
-        fin.quadTo(-0.2f, -6.4f, -2.6f, -3.4f);
+        fin.moveTo(1.6f, -3.4f);
+        fin.quadTo(-0.4f, -7f, -3f, -3.6f);
         fin.close();
         canvas.drawPath(fin, bodyPaint);
         canvas.drawPath(fin, outlinePaint);
 
-        // white belly / flank patch
+        // Belly: the whole underside is white, from the chin to the tail root.
         belly.reset();
-        belly.moveTo(8.5f, 0.6f);
-        belly.cubicTo(5f, 2.9f, 0f, 3.2f, -5f, 1.6f);
-        belly.cubicTo(-2f, 2.2f, 3f, 2.4f, 8.5f, 0.6f);
+        belly.moveTo(10.2f, 0.1f);
+        belly.cubicTo(7.2f, 3.6f, 1.0f, 4.1f, -5.5f, 2.4f);
+        belly.cubicTo(-7.2f, 1.9f, -8.4f, 1.0f, -9.0f, 0.1f);
+        belly.cubicTo(-6.5f, 1.2f, -1.0f, 1.9f, 10.2f, 0.1f);
         belly.close();
         canvas.drawPath(belly, bellyPaint);
 
-        // eye patch + eye
-        canvas.drawCircle(7.6f, -1f, 0.9f, eyePaint);
-        canvas.drawCircle(7.9f, -1f, 0.42f, bodyPaint);
-
-        // ---- jaws: two tapered wedges hinged at the mouth, opening by `jaw` ----
-        float open = 5.5f + jaw * 16f;                     // degrees
+        // Eye patch.
         canvas.save();
-        canvas.translate(10.6f, 0f);
+        canvas.translate(7.4f, -1.1f);
+        eyePaint.setColor(Color.WHITE);
+        canvas.drawOval(-1.5f, -0.95f, 1.5f, 0.95f, eyePaint);
+        canvas.drawCircle(0.3f, 0f, 0.45f, bodyPaint);
+        canvas.restore();
+
+        // Jaws: two wedges hinged at the mouth; they snap shut during a bite.
+        float open = 4f + jaw * 20f;
+        canvas.save();
+        canvas.translate(10.7f, 0f);
         canvas.rotate(-open);
         jawUpper.reset();
         jawUpper.moveTo(0f, 0f);
-        jawUpper.lineTo(3.4f, -0.9f);
-        jawUpper.lineTo(2.6f, 0.15f);
+        jawUpper.lineTo(3.6f, -1f);
+        jawUpper.lineTo(2.8f, 0.15f);
         jawUpper.close();
         canvas.drawPath(jawUpper, mouthPaint);
         canvas.restore();
 
         canvas.save();
-        canvas.translate(10.6f, 0f);
+        canvas.translate(10.7f, 0f);
         canvas.rotate(open);
         jawLower.reset();
         jawLower.moveTo(0f, 0f);
-        jawLower.lineTo(3.2f, 0.9f);
-        jawLower.lineTo(2.4f, -0.15f);
+        jawLower.lineTo(3.4f, 1f);
+        jawLower.lineTo(2.6f, -0.15f);
         jawLower.close();
         canvas.drawPath(jawLower, mouthPaint);
         canvas.restore();
 
         canvas.restore();
 
-        // ---- bite bubbles right after the jaws close ----
-        if (phase >= 0.66f && phase < 0.78f) {
-            float t = (phase - 0.66f) / 0.12f;
-            float bx = holeCx - holeR - 2f * scale;
-            for (int i = 0; i < 4; i++) {
-                float rr = (0.8f + i * 0.7f) * scale;
-                bubblePaint.setAlpha((int) (150 * (1f - t)));
-                canvas.drawCircle(bx - t * 10f * scale, holeCy + (i - 1.5f) * 1.4f * scale + t * 3f * scale, rr, bubblePaint);
+        if (moving && jaw > 0.55f) {
+            // Bubbles escaping the mouth during a bite.
+            bubblePaint.setAlpha((int) (140 * jaw));
+            float bx = x + (float) Math.cos(Math.toRadians(rotation)) * 12f * scale;
+            float by = y + (float) Math.sin(Math.toRadians(rotation)) * 12f * scale;
+            for (int i = 0; i < 3; i++) {
+                canvas.drawCircle(bx + i * 1.6f * scale, by + (i - 1) * 1.4f * scale,
+                        (0.9f + i * 0.5f) * scale, bubblePaint);
             }
         }
-
-        postInvalidateOnAnimation();
     }
 }

@@ -694,6 +694,8 @@ public class BedFragment extends Fragment {
                             if (!DEBUG_VIEWER) {
                                 gCodeResult = glView.getRenderer().getModel().slice(cfg.getAbsolutePath(), gcode.getAbsolutePath(), (progress, text) -> SliceBeam.EVENT_BUS.fireEvent(new SlicingProgressEvent(progress, text)),
                                         SliceBeam.PENDING_CALIB_MODE, SliceBeam.PENDING_CALIB_START, SliceBeam.PENDING_CALIB_END, SliceBeam.PENDING_CALIB_STEP);
+                                // Wake the status-bar orca: the animation is the reward for slicing.
+                                ru.ytkab0bp.slicebeam.view.OrcaNotchState.markSliced();
                                 SliceBeam.PENDING_CALIB_MODE = 0; // consume the calibration after one slice
                                 // Optional user script runs against the exported g-code before the
                                 // viewer picks it up.
