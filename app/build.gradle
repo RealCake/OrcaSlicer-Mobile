@@ -6,6 +6,13 @@ def commit = getGitCommitHash(file('.'))
 def usePrebuiltNative = (project.findProperty("usePrebuiltNative") ?: "false").toString().toBoolean()
 
 android {
+    packagingOptions {
+        // libcpython3.so is executed, not dlopen'd, so it must exist as a real file on
+        // disk: keep the legacy packaging that extracts jniLibs into nativeLibraryDir.
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
     namespace 'ru.ytkab0bp.slicebeam'
     compileSdk 35
 

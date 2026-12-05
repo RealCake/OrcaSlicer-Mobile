@@ -107,8 +107,9 @@ public final class PostProcessingDialog {
         hint.setTextSize(12);
         hint.setPadding(0, ViewUtils.dp(12), 0, 0);
         hint.setText("The exported g-code path is appended as the last argument.\n"
-                + "PyPy publishes no Android build: supply assets/pypy/bin/pypy, or choose Standalone "
-                + "and point at an interpreter you installed.");
+                + "Bundled interpreter: CPython 3.10.12 for Android arm64 (standard library unpacked on "
+                + "first run). The build has no ssl/sqlite3/zlib modules, so scripts must not need the "
+                + "network or those libraries.");
         box.addView(hint);
 
         AlertDialog dlg = new BeamAlertDialogBuilder(ctx)

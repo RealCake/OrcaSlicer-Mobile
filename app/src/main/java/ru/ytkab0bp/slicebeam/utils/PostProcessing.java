@@ -93,8 +93,8 @@ public final class PostProcessing {
     public static String interpreterLabel(Context ctx, int mode) {
         switch (mode) {
             default:
-            case INTERP_AUTO: return "Auto (bundled PyPy, then python3)";
-            case INTERP_PYPY: return "PyPy (bundled)";
+            case INTERP_AUTO: return "Auto (bundled CPython, then PATH)";
+            case INTERP_PYPY: return "Bundled Python (CPython 3.10, arm64)";
             case INTERP_STANDALONE: return "Standalone executable";
         }
     }
@@ -147,6 +147,52 @@ public final class PostProcessing {
         return null;
     }
 
+    /** Extracts assets/python-stdlib.zip once; returns the PYTHONHOME directory. */
+    public static File ensurePythonStdlib(Context ctx) {
+        File home = new File(ctx.getFilesDir(), "python");
+        File marker = new File(home, ".installed");
+        if (marker.isFile()) return home;
+        try {
+            if (home.exists()) deleteRecursively(home);
+            //noinspection ResultOfMethodCallIgnored
+            home.mkdirs();
+            try (java.util.zip.ZipInputStream in =
+                         new java.util.zip.ZipInputStream(ctx.getAssets().open("python-stdlib.zip"))) {
+                java.util.zip.ZipEntry e;
+                byte[] buf = new byte[64 * 1024];
+                while ((e = in.getNextEntry()) != null) {
+                    File out = new File(home, e.getName());
+                    if (e.isDirectory()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        out.mkdirs();
+                        continue;
+                    }
+                    File parent = out.getParentFile();
+                    if (parent != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        parent.mkdirs();
+                    }
+                    try (java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            marker.createNewFile();
+            return home;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void deleteRecursively(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteRecursively(k);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
     private static boolean isNativeLibraryInterpreter(Context ctx, String path) {
         String dir = ctx.getApplicationInfo().nativeLibraryDir;
         return dir != null && path != null && path.startsWith(dir);
@@ -164,16 +210,10 @@ public final class PostProcessing {
             return null;
         }
         if (getInterpreterMode() == INTERP_PYPY || getInterpreterMode() == INTERP_AUTO)
-            return "No Python interpreter is available.\n\n"
-                    + "PyPy has no Android build, and a Linux ARM64 binary will not run on Android "
-                    + "(bionic instead of glibc; Android 10+ also blocks exec from the app data directory).\n\n"
-                    + "Options:\n"
-                    + "- package a CPython built for Android as jniLibs/arm64-v8a/libcpython3.so "
-                    + "(the app picks it up automatically in Auto/PyPy mode);\n"
-                    + "- embed CPython with the Chaquopy Gradle plugin (best long-term route: real CPython "
-                    + "plus pip packages);\n"
-                    + "- or choose Standalone and point at an interpreter that already runs on this "
-                    + "device and is executable by the app.";
+            return "No Python interpreter found. The bundled CPython 3.10 is shipped as "
+                    + "jniLibs/arm64-v8a/libcpython3.so; if it is missing from this build, choose "
+                    + "Standalone and point at an interpreter that already runs on this device and is "
+                    + "executable by the app.";
         return "No standalone interpreter configured";
     }
 
@@ -251,12 +291,19 @@ public final class PostProcessing {
             pb.redirectErrorStream(true);
             pb.directory(gcode.getParentFile());
             if (isNativeLibraryInterpreter(ctx, interp)) {
-                // The interpreter links against the libraries shipped beside it in jniLibs.
+                // Bundled aarch64 CPython: the interpreter needs its stdlib and, for the
+                // extension modules in lib-dynload, the native library directory on the path.
+                File home = ensurePythonStdlib(ctx);
+                if (home == null)
+                    return new Result(false, -1, "", "Could not unpack the bundled Python standard library");
                 String libDir = ctx.getApplicationInfo().nativeLibraryDir;
                 String prev = pb.environment().get("LD_LIBRARY_PATH");
                 pb.environment().put("LD_LIBRARY_PATH",
                         prev == null || prev.isEmpty() ? libDir : libDir + ":" + prev);
-                pb.environment().put("PYTHONHOME", new File(libDir).getParent());
+                pb.environment().put("PYTHONHOME", home.getAbsolutePath());
+                pb.environment().put("PYTHONPATH", home.getAbsolutePath() + "/lib/python3.10:"
+                        + home.getAbsolutePath() + "/lib/python3.10/lib-dynload");
+                pb.environment().put("PYTHONDONTWRITEBYTECODE", "1");
             }
             Process p = pb.start();
             StringBuilder out = new StringBuilder();
