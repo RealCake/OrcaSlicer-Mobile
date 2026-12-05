@@ -289,11 +289,18 @@ public class RemoteFragment extends Fragment {
         // ---- Controls ----
         LinearLayout ctlBody = section(card, R.drawable.wrench_outline_28, "Controls", false);
         for (RemoteProvider.Command cmd : new RemoteProvider.Command[]{
-                RemoteProvider.Command.PAUSE, RemoteProvider.Command.RESUME, RemoteProvider.Command.STOP}) {
+                RemoteProvider.Command.PAUSE, RemoteProvider.Command.RESUME, RemoteProvider.Command.STOP,
+                RemoteProvider.Command.LIGHT_ON, RemoteProvider.Command.LIGHT_OFF}) {
             Button b = button(label(cmd));
             b.setOnClickListener(v -> dispatch(cmd, listener));
             ctlBody.addView(b, fullWidth());
         }
+
+        // ---- Fans: part cooling, aux and chamber, as the printer firmware numbers them ----
+        LinearLayout fanBody = section(card, R.drawable.ic_fan_24, "Fans", false);
+        addSlider(fanBody, "Part cooling", 0, 100, 100, value -> setFan(0, value, listener));
+        addSlider(fanBody, "Aux fan", 0, 100, 0, value -> setFan(1, value, listener));
+        addSlider(fanBody, "Chamber fan", 0, 100, 0, value -> setFan(2, value, listener));
 
         root.addView(card);
     }
@@ -367,6 +374,15 @@ public class RemoteFragment extends Fragment {
             return;
         }
         active.sendCommand(cmd, listener);
+    }
+
+    private void setFan(int index, int percent, RemoteProvider.Listener listener) {
+        if (active instanceof BambuCloudProvider)
+            ((BambuCloudProvider) active).setFanSpeed(index, percent, listener);
+        else if (active instanceof BambuLanProvider)
+            ((BambuLanProvider) active).setFanSpeed(index, percent, listener);
+        else
+            listener.onStateChanged(RemoteProvider.State.ERROR, "Fan control is not available");
     }
 
     private void setTemperature(int nozzle, int bed, RemoteProvider.Listener listener) {

@@ -698,12 +698,29 @@ public class BedFragment extends Fragment {
                                 // Optional user script runs against the exported g-code before the
                                 // viewer picks it up.
                                 if (ru.ytkab0bp.slicebeam.utils.PostProcessing.isConfigured()) {
+                                    // Keep the sliced file: a script that dies halfway can leave a
+                                    // truncated file, and the preview must not degrade to "1 layer".
+                                    File ppBackup = new File(gcode.getParentFile(), gcode.getName() + ".pre-postprocess");
+                                    try {
+                                        java.nio.file.Files.copy(gcode.toPath(), ppBackup.toPath(),
+                                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                    } catch (Exception ignored) {
+                                    }
+
                                     ru.ytkab0bp.slicebeam.utils.PostProcessing.Result pr =
                                             ru.ytkab0bp.slicebeam.utils.PostProcessing.run(ctx, gcode);
-                                    if (!pr.ok) {
+                                    boolean usable = pr.ok
+                                            && ru.ytkab0bp.slicebeam.utils.PostProcessing.looksLikeToolpaths(gcode);
+                                    if (!usable) {
+                                        try {
+                                            java.nio.file.Files.copy(ppBackup.toPath(), gcode.toPath(),
+                                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                        } catch (Exception ignored) {
+                                        }
                                         ViewUtils.postOnMainThread(() -> new BeamAlertDialogBuilder(ctx)
                                                 .setTitle("Post-processing failed")
-                                                .setMessage(pr.error + (pr.output.isEmpty() ? "" : "\n\n" + pr.output))
+                                                .setMessage((pr.error == null ? "" : pr.error + "\n\n")
+                                                        + (pr.output.isEmpty() ? "The script did not produce usable g-code." : pr.output))
                                                 .setPositiveButton(android.R.string.ok, null)
                                                 .show());
                                     } else {
@@ -711,6 +728,8 @@ public class BedFragment extends Fragment {
                                         // the post-processed result instead of the pre-script one.
                                         gCodeResult = new GCodeProcessorResult(gcode);
                                     }
+                                    //noinspection ResultOfMethodCallIgnored
+                                    ppBackup.delete();
                                 }
                                 SliceBeam.EVENT_BUS.fireEvent(new SlicingProgressEvent(100, ""));
                             } else {

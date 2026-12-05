@@ -340,6 +340,29 @@ public final class PostProcessing {
         }
     }
 
+    /**
+     * Quick sanity check that a file still looks like sliced g-code.
+     *
+     * A user script that fails halfway can leave a truncated or rewritten file; re-parsing that
+     * gave the viewer a result with no layers, which looked like all layer data had been lost.
+     */
+    public static boolean looksLikeToolpaths(File f) {
+        if (f == null || !f.isFile() || f.length() < 4096) return false;
+        int moves = 0;
+        try (BufferedReader br = new BufferedReader(new java.io.FileReader(f))) {
+            String line;
+            int lines = 0;
+            while ((line = br.readLine()) != null && lines++ < 400_000) {
+                if (line.startsWith("G1 ") || line.startsWith("G0 ")) {
+                    if (++moves >= 100) return true;
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
+    }
+
     /** Splits on whitespace while honouring single and double quotes. */
     public static List<String> splitArguments(String raw) {
         List<String> out = new ArrayList<>();

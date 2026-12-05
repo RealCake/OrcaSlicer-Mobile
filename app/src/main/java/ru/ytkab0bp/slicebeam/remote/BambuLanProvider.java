@@ -161,6 +161,13 @@ public final class BambuLanProvider implements RemoteProvider {
         }
     }
 
+    /** Fan speed 0..100 via M106; index 0 = part cooling, 1 = aux, 2 = chamber. */
+    public void setFanSpeed(int fanIndex, int percent, Listener l) {
+        int value = Math.max(0, Math.min(100, percent)) * 255 / 100;
+        publish("{\"print\":{\"sequence_id\":\"" + (sequence++) + "\",\"command\":\"gcode_line\","
+                + "\"param\":\"M106 P" + fanIndex + " S" + value + "\"}}", l);
+    }
+
     @Override public Status status() { return status; }
 
     private void setState(State s, String detail) {

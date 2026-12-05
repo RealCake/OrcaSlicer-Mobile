@@ -69,7 +69,7 @@ public final class MqttLiteClient {
 
         SSLSocket s = (SSLSocket) ctx.getSocketFactory().createSocket();
         s.connect(new InetSocketAddress(host, port), timeoutMs);
-        s.setSoTimeout(0);
+        s.setSoTimeout(20_000);   // lets the read loop send PINGREQ while the printer is quiet
         s.startHandshake();
         socket = s;
         in = s.getInputStream();
@@ -145,11 +145,18 @@ public final class MqttLiteClient {
         try {
             long lastPing = System.currentTimeMillis();
             while (running.get()) {
-                if (System.currentTimeMillis() - lastPing > 30_000) {
-                    synchronized (this) { out.write(0xC0); out.write(0x00); out.flush(); }
-                    lastPing = System.currentTimeMillis();
+                byte[] pkt;
+                try {
+                    pkt = readPacket();
+                } catch (java.net.SocketTimeoutException idle) {
+                    // No report for a while: this is the point where a keepalive must go out,
+                    // otherwise the broker drops an idle client and every later publish fails.
+                    if (System.currentTimeMillis() - lastPing > 20_000) {
+                        synchronized (this) { out.write(0xC0); out.write(0x00); out.flush(); }
+                        lastPing = System.currentTimeMillis();
+                    }
+                    continue;
                 }
-                byte[] pkt = readPacket();
                 if (pkt == null) { reason = "broker closed the connection"; break; }
                 int type = (pkt[0] & 0xFF) >> 4;
                 if (type == 3) {                        // PUBLISH
