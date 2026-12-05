@@ -38,6 +38,9 @@ public final class BambuCloudProvider implements RemoteProvider {
     private volatile Listener listener;
     private volatile String serial = "";
     private int sequence = 1;
+    private Context lastCtx;
+    private RemotePrinterProfile lastProfile;
+    private RemoteConnectionSettings lastSettings;
     /** Kept between the password step and the code step of a 2FA login. */
     private static String pendingTfaKey = "";
 
@@ -168,6 +171,9 @@ public final class BambuCloudProvider implements RemoteProvider {
     public void connect(Context ctx, RemotePrinterProfile profile, RemoteConnectionSettings settings, Listener l) {
         disconnect();
         this.listener = l;
+        this.lastCtx = ctx;
+        this.lastProfile = profile;
+        this.lastSettings = settings;
 
         final String host = BambuCloudApi.mqttHost(Prefs.getPrefs().getString(K_REGION, "us"));
         final String requestedSerial = settings.serial != null && !settings.serial.isEmpty()
@@ -335,7 +341,18 @@ public final class BambuCloudProvider implements RemoteProvider {
         try {
             c.publish("device/" + serial + "/request", body);
         } catch (Exception e) {
-            l.onStateChanged(State.ERROR, "Publish failed: " + e);
+            // A dead socket is the usual reason: report what happened and rebuild the session so the
+            // next command can go through instead of failing forever.
+            l.onStateChanged(State.ERROR, "Publish failed: " + e
+                    + " - reconnecting; press the command again");
+            try {
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+            client = null;
+            if (lastCtx != null && lastProfile != null && lastSettings != null) {
+                connect(lastCtx, lastProfile, lastSettings, l);
+            }
         }
     }
 

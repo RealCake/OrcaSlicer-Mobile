@@ -724,9 +724,11 @@ public class BedFragment extends Fragment {
                                                 .setPositiveButton(android.R.string.ok, null)
                                                 .show());
                                     } else {
-                                        // The g-code on disk changed; re-parse it so the preview shows
-                                        // the post-processed result instead of the pre-script one.
-                                        gCodeResult = new GCodeProcessorResult(gcode);
+                                        // Post-processing rewrites the exported file; the preview keeps
+                                        // the result produced by the slicer. Re-parsing the modified file
+                                        // was tried and produced bare results (Layers 1 - 1) because the
+                                        // processor only gets what the script left on disk, so the slice
+                                        // data stays authoritative for what the user sees.
                                     }
                                     //noinspection ResultOfMethodCallIgnored
                                     ppBackup.delete();

@@ -39,6 +39,9 @@ public final class BambuLanProvider implements RemoteProvider {
     private volatile Listener listener;
     private volatile String serial = "";
     private int sequence = 1;
+    private Context lastCtx;
+    private RemotePrinterProfile lastProfile;
+    private RemoteConnectionSettings lastSettings;
 
     @Override public String id() { return "bambu-lan"; }
 
@@ -54,6 +57,9 @@ public final class BambuLanProvider implements RemoteProvider {
         }
         disconnect();
         this.listener = l;
+        this.lastCtx = ctx;
+        this.lastProfile = profile;
+        this.lastSettings = settings;
         this.serial = settings.serial.trim();
         setState(State.CONNECTING, "Connecting to " + settings.host + ":" + settings.port);
 
@@ -116,7 +122,18 @@ public final class BambuLanProvider implements RemoteProvider {
         try {
             c.publish("device/" + serial + "/request", body);
         } catch (Exception e) {
-            l.onStateChanged(State.ERROR, "Publish failed: " + e);
+            // A dead socket is the usual reason: report what happened and rebuild the session so the
+            // next command can go through instead of failing forever.
+            l.onStateChanged(State.ERROR, "Publish failed: " + e
+                    + " - reconnecting; press the command again");
+            try {
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+            client = null;
+            if (lastCtx != null && lastProfile != null && lastSettings != null) {
+                connect(lastCtx, lastProfile, lastSettings, l);
+            }
         }
     }
 
