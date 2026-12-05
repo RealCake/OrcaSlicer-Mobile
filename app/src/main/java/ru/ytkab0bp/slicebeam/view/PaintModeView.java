@@ -106,8 +106,8 @@ public class PaintModeView extends FrameLayout {
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(ViewUtils.dp(12), ViewUtils.dp(10), ViewUtils.dp(12), ViewUtils.dp(12));
-        panel.setBackgroundResource(R.drawable.bottom_sheet_rounded_background);
-        panel.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ThemesRepo.getColor(R.attr.dialogBackground)));
+        panel.setBackground(ViewUtils.createCardBackground(ctx));
+        
 
         if (isColorMode()) {
             // Base filament selector

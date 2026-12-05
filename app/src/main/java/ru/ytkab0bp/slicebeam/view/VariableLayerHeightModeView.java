@@ -38,8 +38,8 @@ public class VariableLayerHeightModeView extends FrameLayout {
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(ViewUtils.dp(16), ViewUtils.dp(16), ViewUtils.dp(16), ViewUtils.dp(16));
-        panel.setBackgroundResource(R.drawable.bottom_sheet_rounded_background);
-        panel.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ThemesRepo.getColor(R.attr.dialogBackground)));
+        panel.setBackground(ViewUtils.createCardBackground(ctx));
+        
 
         // Title
         TextView title = new TextView(ctx);

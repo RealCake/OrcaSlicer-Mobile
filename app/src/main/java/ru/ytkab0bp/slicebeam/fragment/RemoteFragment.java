@@ -652,8 +652,7 @@ public class RemoteFragment extends Fragment {
         card.setOrientation(LinearLayout.VERTICAL);
         int inner = ViewUtils.dp(14);
         card.setPadding(inner, inner, inner, inner);
-        card.setBackgroundResource(R.drawable.bottom_sheet_rounded_background);
-        card.setBackgroundTintList(ColorStateList.valueOf(ThemesRepo.getColor(R.attr.dialogBackground)));
+        card.setBackground(ViewUtils.createCardBackground(ctx));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = ViewUtils.dp(12);

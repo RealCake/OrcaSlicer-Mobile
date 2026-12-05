@@ -17,6 +17,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
+import android.text.InputType;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -27,6 +30,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -1445,6 +1449,8 @@ public class SetupActivity extends AppCompatActivity {
         private FadeRecyclerView recyclerView;
         private final SimpleRecyclerAdapter adapter = new SimpleRecyclerAdapter();
         private TextView buttonView;
+        private ru.ytkab0bp.slicebeam.components.SearchField searchView;
+        private String query = "";
 
         private boolean useCustomProfile;
 
@@ -1458,8 +1464,21 @@ public class SetupActivity extends AppCompatActivity {
             recyclerView = new FadeRecyclerView(ctx);
             recyclerView.setAdapter(adapter);
             loadedLayout.addView(recyclerView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) {{
-                topMargin = ViewUtils.dp(52);
+                topMargin = ViewUtils.dp(108);
                 bottomMargin = ViewUtils.dp(72);
+            }});
+
+            // Search filters both printer and vendor names, so a long bundled catalogue is usable.
+            searchView = new ru.ytkab0bp.slicebeam.components.SearchField(ctx);
+            searchView.setHintText("Search printer or vendor");
+            searchView.onQuery(q -> {
+                query = q;
+                adapter.setItems(getItems());
+            });
+            loadedLayout.addView(searchView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(48)) {{
+                leftMargin = rightMargin = ViewUtils.dp(16);
+                topMargin = ViewUtils.dp(52);
+                gravity = Gravity.TOP;
             }});
 
             buttonView = new TextView(ctx);
@@ -1498,6 +1517,7 @@ public class SetupActivity extends AppCompatActivity {
         @Override
         public void onBindView(View view) {
             progressBar.setIndeterminateTintList(ColorStateList.valueOf(ThemesRepo.getColor(android.R.attr.colorAccent)));
+            if (searchView != null) searchView.applyTheme();
             buttonView.setBackground(ViewUtils.createRipple(ThemesRepo.getColor(android.R.attr.colorControlHighlight), ThemesRepo.getColor(android.R.attr.colorAccent), 16));
             if (adapter.getItemCount() == 0 && !repos.isEmpty()) {
                 adapter.setItems(getItems());
@@ -1540,11 +1560,22 @@ public class SetupActivity extends AppCompatActivity {
 
             List<SimpleRecyclerItem> items = new ArrayList<>();
             for (Slic3rConfigWrapper w : vendors) {
-                items.add(new BigHeaderItem(w.vendor.values.get("name")));
+                String vendorName = w.vendor.values.get("name");
+                boolean vendorMatches = !query.isEmpty()
+                        && vendorName.toLowerCase(java.util.Locale.ROOT).contains(query);
 
+                List<ConfigObject> matches = new ArrayList<>();
                 for (ConfigObject printer : w.printerModels) {
                     if (printer.getTitle().startsWith("*") && printer.getTitle().endsWith("*")) continue;
+                    if (query.isEmpty() || vendorMatches
+                            || printer.getTitle().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                        matches.add(printer);
+                    }
+                }
+                if (matches.isEmpty()) continue;
 
+                items.add(new BigHeaderItem(vendorName));
+                for (ConfigObject printer : matches) {
                     items.add(new ProfileItem(printer, TYPE_PRINTER));
                 }
             }
@@ -1577,6 +1608,8 @@ public class SetupActivity extends AppCompatActivity {
         private final SimpleRecyclerAdapter adapter = new SimpleRecyclerAdapter();
         private TextView buttonView;
         private final List<ConfigObject> currentFilaments = new ArrayList<>();
+        private ru.ytkab0bp.slicebeam.components.SearchField searchField;
+        private String filter = "";
         private String builtFor;
 
         @Override
@@ -1585,8 +1618,21 @@ public class SetupActivity extends AppCompatActivity {
             recyclerView = new FadeRecyclerView(ctx);
             recyclerView.setAdapter(adapter);
             fl.addView(recyclerView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) {{
-                topMargin = ViewUtils.dp(52);
+                topMargin = ViewUtils.dp(108);
                 bottomMargin = ViewUtils.dp(72);
+            }});
+
+            searchField = new ru.ytkab0bp.slicebeam.components.SearchField(ctx);
+            searchField.setHintText("Search filament or vendor");
+            searchField.onQuery(q -> {
+                filter = q;
+                builtFor = null;      // force the list to be rebuilt with the new filter
+                refreshIfNeeded();
+            });
+            fl.addView(searchField, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(48)) {{
+                leftMargin = rightMargin = ViewUtils.dp(16);
+                topMargin = ViewUtils.dp(52);
+                gravity = Gravity.TOP;
             }});
 
             buttonView = new TextView(ctx);
@@ -1608,6 +1654,7 @@ public class SetupActivity extends AppCompatActivity {
         @Override
         public void onBindView(View view) {
             buttonView.setBackground(ViewUtils.createRipple(ThemesRepo.getColor(android.R.attr.colorControlHighlight), ThemesRepo.getColor(android.R.attr.colorAccent), 16));
+            if (searchField != null) searchField.applyTheme();
             refreshIfNeeded();
         }
 
@@ -1616,6 +1663,7 @@ public class SetupActivity extends AppCompatActivity {
             if (recyclerView == null) return;
 
             StringBuilder kb = new StringBuilder(profilesItem != null && profilesItem.useCustomProfile ? "custom\n" : "preset\n");
+            kb.append("q=").append(filter).append('\n');
             for (ConfigObject p : enabledPrinters) kb.append(p.getTitle()).append('\n');
             String key = kb.toString();
             if (key.equals(builtFor) && adapter.getItemCount() > 0) return;
@@ -1643,9 +1691,13 @@ public class SetupActivity extends AppCompatActivity {
                     if (!hasEnabledPrinter) continue;
 
                     List<SimpleRecyclerItem> rows = new ArrayList<>();
+                    boolean vendorMatches = !filter.isEmpty()
+                            && w.vendor.values.get("name").toLowerCase(java.util.Locale.ROOT).contains(filter);
                     for (ConfigObject fil : w.filamentConfigs) {
                         String t = fil.getTitle();
                         if (t == null || (t.startsWith("*") && t.endsWith("*"))) continue;
+                        if (!filter.isEmpty() && !vendorMatches
+                                && !t.toLowerCase(java.util.Locale.ROOT).contains(filter)) continue;
                         rows.add(new ProfileItem(fil, TYPE_FILAMENT));
                         currentFilaments.add(fil);
                     }

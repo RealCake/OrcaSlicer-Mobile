@@ -1,6 +1,7 @@
 package ru.ytkab0bp.slicebeam.utils;
 
 import android.animation.TimeInterpolator;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -80,4 +81,23 @@ public class ViewUtils {
     public static int dp(float dp) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, SliceBeam.INSTANCE.getResources().getDisplayMetrics());
     }
+
+    /**
+     * The app's card surface: every corner rounded, themed fill and a hairline outline. One helper so
+     * panels and cards across the app share the same shape instead of borrowing
+     * bottom_sheet_rounded_background (which is rounded on top only, for sheets that sit flush with
+     * the bottom edge, and looks broken anywhere else).
+     */
+    public static android.graphics.drawable.GradientDrawable createCardBackground(Context ctx, int radiusDp) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(radiusDp));
+        bg.setColor(ru.ytkab0bp.slicebeam.theme.ThemesRepo.getColor(ru.ytkab0bp.slicebeam.R.attr.dialogBackground));
+        bg.setStroke(dp(1), ru.ytkab0bp.slicebeam.theme.ThemesRepo.getColor(ru.ytkab0bp.slicebeam.R.attr.dividerContrastColor));
+        return bg;
+    }
+
+    public static android.graphics.drawable.GradientDrawable createCardBackground(Context ctx) {
+        return createCardBackground(ctx, 16);
+    }
+
 }
