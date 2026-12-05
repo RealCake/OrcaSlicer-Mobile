@@ -120,6 +120,8 @@ public final class BambuCloudProvider implements RemoteProvider {
                 return CODE_REQUIRED;   // the account service mailed a code
             }
             BambuCloudApi.fetchUid(s);
+            String region = BambuCloudApi.fetchRegion(s);
+            if (!region.isEmpty()) Prefs.getPrefs().edit().putString(K_REGION, region).apply();
             pendingTfaKey = "";
             Prefs.getPrefs().edit()
                     .putString(K_TOKEN, s.accessToken)
@@ -167,62 +169,83 @@ public final class BambuCloudProvider implements RemoteProvider {
         disconnect();
         this.listener = l;
 
-        String token = Prefs.getPrefs().getString(K_TOKEN, "");
-        String uid = Prefs.getPrefs().getString(K_UID, "");
-        if (token.isEmpty() || uid.isEmpty()) {
-            if (!hasSavedCredentials()) {
-                l.onStateChanged(State.ERROR, "Sign in to your Bambu account first");
-                return;
-            }
-            // Keep the user's credentials and log in again without prompting.
-            String err = signInSaved();
-            if (err != null) {
-                l.onStateChanged(State.ERROR, err);
-                return;
-            }
-            token = Prefs.getPrefs().getString(K_TOKEN, "");
-            uid = Prefs.getPrefs().getString(K_UID, "");
-        }
-        final String tokenFinal = token;
-        final String uidFinal = uid;
-        serial = settings.serial != null && !settings.serial.isEmpty()
-                ? settings.serial.trim()
-                : profile.serial;
-        if (serial.isEmpty()) {
-            // Ask the account which printers it owns and use the first one.
-            try {
-                List<BambuCloudApi.Device> devices = listDevices();
-                if (devices.isEmpty()) {
-                    l.onStateChanged(State.ERROR, "No printers are bound to this account");
-                    return;
-                }
-                serial = devices.get(0).serial;
-            } catch (Exception e) {
-                l.onStateChanged(State.ERROR, e.getMessage() == null ? e.toString() : e.getMessage());
-                return;
-            }
-        }
-
         final String host = BambuCloudApi.mqttHost(Prefs.getPrefs().getString(K_REGION, "us"));
-        setState(State.CONNECTING, "Signing in to " + host);
+        final String requestedSerial = settings.serial != null && !settings.serial.isEmpty()
+                ? settings.serial.trim() : profile.serial;
+
+        setState(State.CONNECTING, "Connecting via Bambu cloud");
+        // Everything below can block (sign-in HTTP, device list, TLS, MQTT): never on the UI thread,
+        // which is what raised NetworkOnMainThreadException when the token was missing.
         new Thread(() -> {
             try {
-                String clientId = "orca-mobile-" + Integer.toHexString((int) (Math.random() * 0xFFFFFF));
-                MqttLiteClient c = new MqttLiteClient(host, 8883, clientId, "u_" + uidFinal, tokenFinal,
-                        new MqttLiteClient.Callback() {
-                    @Override public void onMessage(String topic, byte[] payload) {
-                        handleReport(new String(payload, StandardCharsets.UTF_8));
+                String token = Prefs.getPrefs().getString(K_TOKEN, "");
+                String uid = Prefs.getPrefs().getString(K_UID, "");
+                if (token.isEmpty() || uid.isEmpty()) {
+                    if (!hasSavedCredentials()) {
+                        setState(State.ERROR, "Sign in to your Bambu account first");
+                        return;
                     }
-                    @Override public void onClosed(String reason) {
-                        if (state != State.DISCONNECTED) setState(State.ERROR, reason);
+                    setState(State.CONNECTING, "Signing in with the saved account");
+                    String err = signInSaved();
+                    if (err != null) {
+                        setState(State.ERROR, err);
+                        return;
                     }
-                });
-                c.connect(15_000);
-                c.subscribe("device/" + serial + "/report");
-                client = c;
-                setState(State.CONNECTED, "Connected via Bambu cloud");
-                c.publish("device/" + serial + "/request",
-                        "{\"pushing\":{\"sequence_id\":\"1\",\"command\":\"pushall\"}}");
+                    token = Prefs.getPrefs().getString(K_TOKEN, "");
+                    uid = Prefs.getPrefs().getString(K_UID, "");
+                }
+
+                String targetSerial = requestedSerial;
+                if (targetSerial.isEmpty()) {
+                    List<BambuCloudApi.Device> devices = listDevices();
+                    if (devices.isEmpty()) {
+                        setState(State.ERROR, "No printers are bound to this account");
+                        return;
+                    }
+                    targetSerial = devices.get(0).serial;
+                }
+                serial = targetSerial;
+
+                // An account may live on any regional broker; the stored region is tried first, then
+                // the others, because a broker from the wrong region accepts TLS but rejects the uid.
+                java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+                hosts.add(host);
+                hosts.add(BambuCloudApi.mqttHost("us"));
+                hosts.add(BambuCloudApi.mqttHost("eu"));
+                hosts.add(BambuCloudApi.mqttHost("cn"));
+
+                Exception lastError = null;
+                int index = 0;
+                for (String brokerHost : hosts) {
+                    index++;
+                    setState(State.CONNECTING, "Connecting to " + brokerHost);
+                    MqttLiteClient c = null;
+                    try {
+                        String clientId = "orca-mobile-" + Integer.toHexString((int) (Math.random() * 0xFFFFFF));
+                        c = new MqttLiteClient(brokerHost, 8883, clientId, "u_" + uid, token,
+                                new MqttLiteClient.Callback() {
+                            @Override public void onMessage(String topic, byte[] payload) {
+                                handleReport(new String(payload, StandardCharsets.UTF_8));
+                            }
+                            @Override public void onClosed(String reason) {
+                                if (state != State.DISCONNECTED) setState(State.ERROR, reason);
+                            }
+                        });
+                        c.connect(15_000);
+                        c.subscribe("device/" + serial + "/report");
+                        client = c;
+                        Prefs.getPrefs().edit().putString(K_REGION, brokerHost.startsWith("eu") ? "eu"
+                                : brokerHost.startsWith("cn") ? "cn" : "us").apply();
+                        setState(State.CONNECTED, "Connected via " + brokerHost);
+                        c.publish("device/" + serial + "/request",
+                                "{\"pushing\":{\"sequence_id\":\"1\",\"command\":\"pushall\"}}");
+                        return;
+                    } catch (Exception e) {
+                        lastError = e;
+                        if (c != null) c.disconnect();
+                    }
+                }
+                if (lastError != null) throw lastError;
             } catch (Exception e) {
                 Log.w(TAG, "cloud connect failed", e);
                 setState(State.ERROR, e.getMessage() == null ? e.toString() : e.getMessage());

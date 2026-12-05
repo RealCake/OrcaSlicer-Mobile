@@ -138,6 +138,19 @@ public final class BambuCloudApi {
         return out;
     }
 
+    /** Region string for the account, so the broker host is not guessed. */
+    public static String fetchRegion(Session session) {
+        try {
+            JSONObject resp = get("/v1/user-service/device/region", session.accessToken);
+            String region = resp.optString("region", "");
+            if (region.isEmpty()) region = resp.optString("country", "");
+            if (region.isEmpty()) region = resp.optString("data", "");
+            return region;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** Regional MQTT broker used for the account (us/eu/cn). */
     public static String mqttHost(String region) {
         if (region == null) region = "";

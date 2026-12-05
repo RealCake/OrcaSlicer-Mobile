@@ -706,6 +706,10 @@ public class BedFragment extends Fragment {
                                                 .setMessage(pr.error + (pr.output.isEmpty() ? "" : "\n\n" + pr.output))
                                                 .setPositiveButton(android.R.string.ok, null)
                                                 .show());
+                                    } else {
+                                        // The g-code on disk changed; re-parse it so the preview shows
+                                        // the post-processed result instead of the pre-script one.
+                                        gCodeResult = new GCodeProcessorResult(gcode);
                                     }
                                 }
                                 SliceBeam.EVENT_BUS.fireEvent(new SlicingProgressEvent(100, ""));
