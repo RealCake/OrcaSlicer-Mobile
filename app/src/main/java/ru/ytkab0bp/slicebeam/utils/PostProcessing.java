@@ -286,6 +286,21 @@ public final class PostProcessing {
         for (String a : splitArguments(getArguments())) cmd.add(a);
         cmd.add(gcode.getAbsolutePath());
 
+        // Scripts such as "Brick Layers" do not edit the input: they write a sibling file
+        // (<name>_brick.gcode) and leave the original untouched. Snapshot the directory so that
+        // output can be detected and moved over the input afterwards.
+        final java.io.File runDir = gcode.getParentFile();
+        final long sizeBefore = gcode.length();
+        final long mtimeBefore = gcode.lastModified();
+        final java.util.Set<String> knownGcode = new java.util.HashSet<>();
+        java.io.File[] before = runDir == null ? null : runDir.listFiles();
+        if (before != null) {
+            for (java.io.File f : before) {
+                String n = f.getName().toLowerCase();
+                if (n.endsWith(".gcode") || n.endsWith(".bgcode")) knownGcode.add(f.getName());
+            }
+        }
+
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
@@ -325,7 +340,30 @@ public final class PostProcessing {
             }
             reader.join(2000);
             int code = p.exitValue();
-            return new Result(code == 0, code, out.toString(), code == 0 ? null : "Script exited with code " + code);
+            if (code != 0) {
+                return new Result(false, code, out.toString(), "Script exited with code " + code);
+            }
+
+            boolean inputChanged = gcode.length() != sizeBefore || gcode.lastModified() != mtimeBefore;
+            if (!inputChanged && runDir != null) {
+                java.io.File produced = newestProducedGcode(runDir, knownGcode, gcode);
+                if (produced != null) {
+                    try {
+                        java.nio.file.Files.copy(produced.toPath(), gcode.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        //noinspection ResultOfMethodCallIgnored
+                        produced.delete();
+                        out.append("\nApplied output from ").append(produced.getName());
+                    } catch (IOException e) {
+                        return new Result(false, code, out.toString(),
+                                "Could not apply the script output: " + e);
+                    }
+                } else {
+                    return new Result(false, code, out.toString(),
+                            "The script finished but produced no g-code (checked for a *_brick style file).");
+                }
+            }
+            return new Result(true, code, out.toString(), null);
         } catch (IOException e) {
             String msg = e.toString();
             if (msg.contains("EACCES") || msg.contains("Permission denied"))
@@ -338,6 +376,21 @@ public final class PostProcessing {
             Thread.currentThread().interrupt();
             return new Result(false, -1, "", "Interrupted");
         }
+    }
+
+    /** Newest g-code file the script created next to the input (e.g. "x_brick.gcode"). */
+    private static File newestProducedGcode(File dir, java.util.Set<String> known, File input) {
+        File[] files = dir.listFiles();
+        if (files == null) return null;
+        File newest = null;
+        for (File f : files) {
+            String n = f.getName().toLowerCase();
+            if (!(n.endsWith(".gcode") || n.endsWith(".bgcode"))) continue;
+            if (f.getName().equals(input.getName())) continue;
+            if (known.contains(f.getName())) continue;
+            if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
+        }
+        return newest;
     }
 
     /**

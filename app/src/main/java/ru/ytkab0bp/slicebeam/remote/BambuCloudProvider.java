@@ -333,27 +333,30 @@ public final class BambuCloudProvider implements RemoteProvider {
     @Override public Status status() { return status; }
 
     private void publish(String body, Listener l) {
-        MqttLiteClient c = client;
-        if (c == null || state != State.CONNECTED) {
-            l.onStateChanged(State.ERROR, "Not connected");
-            return;
-        }
-        try {
-            c.publish("device/" + serial + "/request", body);
-        } catch (Exception e) {
-            // A dead socket is the usual reason: report what happened and rebuild the session so the
-            // next command can go through instead of failing forever.
-            l.onStateChanged(State.ERROR, "Publish failed: " + e
-                    + " - reconnecting; press the command again");
+        // The MQTT write is network I/O and commands come from button taps: keep it off the UI thread.
+        new Thread(() -> {
+            MqttLiteClient c = client;
+            if (c == null || state != State.CONNECTED) {
+                l.onStateChanged(State.ERROR, "Not connected");
+                return;
+            }
             try {
-                c.disconnect();
-            } catch (Exception ignored) {
+                c.publish("device/" + serial + "/request", body);
+            } catch (Exception e) {
+                // A dead socket is the usual reason: report what happened and rebuild the session so the
+                // next command can go through instead of failing forever.
+                l.onStateChanged(State.ERROR, "Publish failed: " + e
+                        + " - reconnecting; press the command again");
+                try {
+                    c.disconnect();
+                } catch (Exception ignored) {
+                }
+                client = null;
+                if (lastCtx != null && lastProfile != null && lastSettings != null) {
+                    connect(lastCtx, lastProfile, lastSettings, l);
+                }
             }
-            client = null;
-            if (lastCtx != null && lastProfile != null && lastSettings != null) {
-                connect(lastCtx, lastProfile, lastSettings, l);
-            }
-        }
+        }, "bambu-publish").start();
     }
 
     private void setState(State s, String detail) {

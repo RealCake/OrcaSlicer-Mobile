@@ -171,11 +171,23 @@ public final class BambuLanProvider implements RemoteProvider {
     private void publish(String body, Listener l) {
         MqttLiteClient c = client;
         if (c == null || state != State.CONNECTED) { l.onStateChanged(State.ERROR, "Not connected"); return; }
-        try {
-            c.publish("device/" + serial + "/request", body);
-        } catch (Exception e) {
-            l.onStateChanged(State.ERROR, "Publish failed: " + e);
-        }
+        // The MQTT write is network I/O and commands come from button taps: keep it off the UI thread.
+        new Thread(() -> {
+            try {
+                c.publish("device/" + serial + "/request", body);
+            } catch (Exception e) {
+                l.onStateChanged(State.ERROR, "Publish failed: " + e
+                        + " - reconnecting; press the command again");
+                try {
+                    c.disconnect();
+                } catch (Exception ignored) {
+                }
+                client = null;
+                if (lastCtx != null && lastProfile != null && lastSettings != null) {
+                    connect(lastCtx, lastProfile, lastSettings, l);
+                }
+            }
+        }, "bambu-publish").start();
     }
 
     /** Fan speed 0..100 via M106; index 0 = part cooling, 1 = aux, 2 = chamber. */

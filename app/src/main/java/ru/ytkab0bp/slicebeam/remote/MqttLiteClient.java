@@ -214,10 +214,9 @@ public final class MqttLiteClient {
     }
 
     public void disconnect() {
+        // Called from the UI thread: closing the socket is enough, writing a polite DISCONNECT here
+        // performed a TLS write on the main thread and raised NetworkOnMainThreadException.
         running.set(false);
-        if (out != null) {
-            try { synchronized (this) { out.write(0xE0); out.write(0x00); out.flush(); } } catch (IOException ignored) { }
-        }
         closeQuietly();
         Thread r = reader;
         if (r != null) r.interrupt();
