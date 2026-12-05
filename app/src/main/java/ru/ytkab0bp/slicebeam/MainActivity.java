@@ -1336,7 +1336,8 @@ public class MainActivity extends AppCompatActivity {
 
         int statusBar = getResources().getIdentifier("status_bar_height", "dimen", "android");
         int strip = statusBar > 0 ? getResources().getDimensionPixelSize(statusBar) : ViewUtils.dp(28);
-        int height = Math.max(strip, hole.bottom + ViewUtils.dp(4));
+        // A little extra vertical room so the animal can circle the hole without clipping.
+        int height = Math.max(strip, hole.bottom + ViewUtils.dp(20));
 
         ru.ytkab0bp.slicebeam.view.OrcaNotchView orca =
                 new ru.ytkab0bp.slicebeam.view.OrcaNotchView(this, hole, height);
