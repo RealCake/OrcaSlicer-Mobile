@@ -8,24 +8,25 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.view.View;
-import android.view.animation.LinearInterpolator;
 
 import java.lang.ref.WeakReference;
 import java.util.Random;
 
 /**
- * A top-down orca that circles a pinhole camera cutout like a predator.
+ * A top-down orca that hunts a pinhole camera cutout.
  *
- * The sprite is seen from above: nose at the origin, body trailing backwards, so rotating the canvas
- * pivots the animal around its <em>mouth</em> - the mouth stays on the orbit while the body swings
- * behind it. Orbit radius and speed wander (random targets, smoothly followed), giving an irregular
- * hunting path instead of a perfect circle; the jaws snap several times per lap.
+ * The movement is a tiny steering simulation rather than a keyframed path: the animal carries a
+ * velocity, gets steering accelerations (a tangential component that keeps it circling, a weak radial
+ * component that lets the radius breathe, and drag), and occasionally commits to an attack where it
+ * accelerates straight at the hole, chomps when close enough, recoils off the impulse and then goes
+ * back to circling. Randomness is injected into the orbit direction, the attack timings and a small
+ * wander force, so no two laps look the same.
  *
- * Idle until the user slices a model ({@link OrcaNotchState}). Minimal palette: grey water, black
- * body, white flanks, eye patches and mouth.
+ * The sprite is drawn from above with the nose at the origin and the body along -X, so rotating the
+ * canvas by the velocity heading pivots the animal around its mouth. Idle until the first slice.
  */
 public class OrcaNotchView extends View {
-    private static final long LAP_MS = 30_000L;
+    private enum Phase { CIRCLE, ATTACK, CHOMP, COOLDOWN }
 
     private static WeakReference<OrcaNotchView> active;
     private static boolean unlocked = false;
@@ -42,11 +43,20 @@ public class OrcaNotchView extends View {
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private ValueAnimator animator;
-    private float phase;
-    private float radiusTarget = 0.55f;
-    private float radiusCurrent = 0.55f;
-    private float[] biteTimes = new float[0];
-    private int lastLap = -1;
+    private long lastFrameNs;
+
+    // ---- simulation state ----
+    private float x, y;                 // mouth position
+    private float vx, vy;               // velocity, px/s
+    private float heading;              // degrees, smoothed
+    private float orbitAngle;
+    private int orbitDir = 1;
+    private float radius;               // current orbit radius
+    private Phase phase = Phase.CIRCLE;
+    private float phaseTime;            // seconds spent in the current phase
+    private float attackDelay;          // seconds until the next attack is allowed
+    private float jaw;                  // 0 closed .. 1 wide
+    private float simTime;
 
     public OrcaNotchView(Context context, Rect cutout, int stripHeight) {
         super(context);
@@ -104,12 +114,16 @@ public class OrcaNotchView extends View {
             ru.ytkab0bp.slicebeam.utils.ViewUtils.postOnMainThread(this::start);
             return;
         }
+        lastFrameNs = 0L;
         animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(LAP_MS);
+        animator.setDuration(1000L);
         animator.setRepeatCount(ValueAnimator.INFINITE);
-        animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(a -> {
-            phase = (float) a.getAnimatedValue();
+            long now = System.nanoTime();
+            if (lastFrameNs == 0L) lastFrameNs = now;
+            float dt = (now - lastFrameNs) / 1_000_000_000f;
+            lastFrameNs = now;
+            step(Math.min(dt, 0.05f));
             invalidate();
         });
         try {
@@ -126,74 +140,161 @@ public class OrcaNotchView extends View {
         }
     }
 
+    // ------------------------------------------------------------------ simulation
+
+    private float holeCx() { return cutout.centerX(); }
+    private float holeCy() { return cutout.centerY(); }
+    private float holeR() { return Math.max(cutout.width(), cutout.height()) * 0.5f; }
+    private float scale() { return Math.max(0.9f, stripHeight / 40f); }
+    private float bodyLen() { return 26f * scale(); }
+
+    private void step(float dt) {
+        if (dt <= 0f) return;
+        simTime += dt;
+        phaseTime += dt;
+
+        float bx = holeCx(), by = holeCy(), br = holeR();
+        float len = bodyLen();
+        float minR = br + len * 0.22f;
+        float maxR = Math.max(minR + len * 0.3f, Math.min(stripHeight * 0.45f + br,
+                Math.min(bx, getWidth() - bx) - len * 0.45f));
+
+        if (x == 0f && y == 0f) {
+            radius = (minR + maxR) * 0.5f;
+            x = bx + radius;
+            y = by;
+            orbitAngle = 0f;
+            attackDelay = 1.5f + random.nextFloat() * 2f;
+            vx = 0f;
+            vy = 0f;
+        }
+
+        float steerX = 0f, steerY = 0f;
+        float drag = 1.2f;          // per second
+
+        switch (phase) {
+            case CIRCLE: {
+                orbitAngle += dt * 0.55f * orbitDir;
+                radius += (maxR - minR) * 0.12f * (float) Math.sin(simTime * 0.4f) * dt;
+                radius = Math.max(minR, Math.min(maxR, radius));
+
+                float tx = bx + (float) Math.cos(orbitAngle) * radius;
+                float ty = by + (float) Math.sin(orbitAngle) * radius * 0.42f;
+
+                float dx = tx - x, dy = ty - y;
+                float dist = (float) Math.hypot(dx, dy) + 0.001f;
+                float speed = len * 0.85f;
+                steerX = dx / dist * speed - vx;
+                steerY = dy / dist * speed - vy;
+                steerX *= 2.4f;
+                steerY *= 2.4f;
+
+                attackDelay -= dt;
+                float mouthToEdge = (float) Math.hypot(x - bx, y - by) - br;
+                if (attackDelay <= 0f && mouthToEdge < len * 0.9f && random.nextFloat() < dt * 1.2f) {
+                    phase = Phase.ATTACK;
+                    phaseTime = 0f;
+                }
+                break;
+            }
+            case ATTACK: {
+                // Straight at the hole, hard acceleration.
+                float dx = bx - x, dy = by - y;
+                float dist = (float) Math.hypot(dx, dy) + 0.001f;
+                float speed = len * 2.6f;
+                steerX = (dx / dist * speed - vx) * 6f;
+                steerY = (dy / dist * speed - vy) * 6f;
+                if (dist < br + len * 0.30f || phaseTime > 1.6f) {
+                    phase = Phase.CHOMP;
+                    phaseTime = 0f;
+                    jaw = 1f;
+                }
+                break;
+            }
+            case CHOMP: {
+                // Three violent snaps, then shove off the hole.
+                float t = phaseTime / 0.55f;
+                jaw = Math.abs((float) Math.sin(Math.min(1f, t) * Math.PI * 3f));
+                if (t >= 1f) {
+                    float dx = x - bx, dy = y - by;
+                    float dist = (float) Math.hypot(dx, dy) + 0.001f;
+                    vx = dx / dist * len * 2.0f + (random.nextFloat() - 0.5f) * len;
+                    vy = dy / dist * len * 2.0f + (random.nextFloat() - 0.5f) * len * 0.6f;
+                    phase = Phase.COOLDOWN;
+                    phaseTime = 0f;
+                    attackDelay = 2.5f + random.nextFloat() * 3.5f;
+                    jaw = 0f;
+                }
+                break;
+            }
+            case COOLDOWN: {
+                drag = 2.6f;
+                jaw *= Math.max(0f, 1f - dt * 6f);
+                if (phaseTime > 0.7f + random.nextFloat() * 0.9f) {
+                    phase = Phase.CIRCLE;
+                    phaseTime = 0f;
+                    orbitDir = random.nextBoolean() ? 1 : -1;
+                    orbitAngle = (float) Math.atan2((y - by) / 0.42f, x - bx);
+                    radius = Math.max(minR, Math.min(maxR, (float) Math.hypot(x - bx, (y - by) / 0.42f)));
+                }
+                break;
+            }
+        }
+
+        // integrate with drag and a little wander
+        vx += steerX * dt;
+        vy += steerY * dt;
+        float damp = (float) Math.exp(-drag * dt);
+        vx *= damp;
+        vy *= damp;
+
+        x += vx * dt;
+        y += vy * dt;
+
+        // soft bounds so it never leaves the strip
+        float margin = len * 0.2f;
+        if (x < margin) { x = margin; vx = Math.abs(vx) * 0.5f; }
+        if (x > getWidth() - margin) { x = getWidth() - margin; vx = -Math.abs(vx) * 0.5f; }
+        if (y < margin) { y = margin; vy = Math.abs(vy) * 0.5f; }
+        if (y > stripHeight - margin) { y = stripHeight - margin; vy = -Math.abs(vy) * 0.5f; }
+
+        // heading follows the velocity, smoothed so turns look like swimming, not snapping
+        if (vx * vx + vy * vy > 4f) {
+            float target = (float) Math.toDegrees(Math.atan2(vy, vx));
+            float diff = ((target - heading + 540f) % 360f) - 180f;
+            heading += diff * Math.min(1f, dt * 9f);
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         float w = getWidth();
         if (w <= 0 || cutout.isEmpty()) return;
 
-        float holeCx = cutout.centerX();
-        float holeCy = cutout.centerY();
-        float holeR = Math.max(cutout.width(), cutout.height()) * 0.5f;
-        float scale = Math.max(0.9f, stripHeight / 40f);
-        float bodyLen = 26f * scale;
-
+        float bx = holeCx(), by = holeCy(), br = holeR();
         canvas.drawRect(0, 0, w, stripHeight, water);
 
-        float minR = holeR + bodyLen * 0.20f;
-        float maxR = Math.min(holeCx, w - holeCx) - bodyLen * 0.55f;
-        maxR = Math.max(minR + bodyLen * 0.30f, maxR);
-        maxR = Math.min(maxR, stripHeight * 0.45f + holeR);
-
         if (!unlocked) {
-            drawOrca(canvas, holeCx - holeR - bodyLen * 0.55f, holeCy, 0f, 0f, scale);
+            drawOrca(canvas, bx - br - bodyLen() * 0.6f, by, 0f, 0f, scale());
             return;
         }
 
-        // Radius wanders: a new random target a few times per lap, followed smoothly.
-        int lap = (int) (phase * 4f);
-        if (lap != lastLap) {
-            lastLap = lap;
-            radiusTarget = random.nextFloat();
-            int count = 2 + random.nextInt(3);
-            biteTimes = new float[count];
-            for (int i = 0; i < count; i++) biteTimes[i] = random.nextFloat();
-        }
-        radiusCurrent += (radiusTarget - radiusCurrent) * 0.05f;
-
-        float jaw = 0f;
-        for (float bite : biteTimes) {
-            float dt = phase - bite;
-            if (dt >= 0f && dt < 0.05f) {
-                jaw = Math.max(jaw, Math.abs((float) Math.sin(dt / 0.05f * Math.PI * 3f)));
-            }
-        }
-
-        float radius = minR + (maxR - minR) * radiusCurrent;
-        radius -= bodyLen * 0.12f * jaw;                     // lunge while biting
-
-        double theta = phase * Math.PI * 2.0;
-        float cx = holeCx + (float) Math.cos(theta) * radius;
-        float cy = holeCy + (float) Math.sin(theta) * radius * 0.42f;
-
-        // Mouth points along the tangent; the body pivots behind it.
-        float heading = (float) Math.toDegrees(Math.atan2(
-                Math.cos(theta) * radius * 0.42f, -Math.sin(theta) * radius));
-
+        // rings around the hole, slowly breathing
         for (int i = 0; i < 3; i++) {
-            float rp = (phase * 3f + i / 3f) % 1f;
+            float rp = (simTime * 0.35f + i / 3f) % 1f;
             ring.setAlpha((int) (55 * (1f - rp)));
-            canvas.drawCircle(holeCx, holeCy, holeR + rp * (maxR - holeR), ring);
+            canvas.drawCircle(bx, by, br + rp * (bodyLen() * 1.2f), ring);
         }
 
-        drawOrca(canvas, cx, cy, heading, jaw, scale);
+        drawOrca(canvas, x, y, heading, jaw, scale());
 
-        if (jaw > 0.5f) {
-            ring.setAlpha((int) (140 * jaw));
+        if (jaw > 0.4f) {
+            ring.setAlpha((int) (150 * jaw));
             float dir = (float) Math.toRadians(heading);
             for (int i = 0; i < 3; i++) {
-                canvas.drawCircle(cx + (float) Math.cos(dir) * (i + 1) * 2.4f * scale,
-                        cy + (float) Math.sin(dir) * (i + 1) * 2.4f * scale,
-                        (0.8f + i * 0.4f) * scale, ring);
+                canvas.drawCircle(x + (float) Math.cos(dir) * (i + 1) * 2.4f * scale(),
+                        y + (float) Math.sin(dir) * (i + 1) * 2.4f * scale(),
+                        (0.8f + i * 0.4f) * scale(), ring);
             }
         }
     }
@@ -248,7 +349,6 @@ public class OrcaNotchView extends View {
         canvas.drawPath(pec, outline);
         canvas.restore();
 
-        // White flanks: belly showing along the sides, chin to tail root.
         Path flank = new Path();
         flank.moveTo(-1.6f, -3.4f);
         flank.cubicTo(-7f, -5.0f, -14f, -3.4f, -19.6f, -0.9f);
@@ -260,7 +360,6 @@ public class OrcaNotchView extends View {
         canvas.drawPath(flank, white);
         canvas.restore();
 
-        // Eye patches.
         canvas.drawOval(-5.6f, -4.4f, -1.8f, -2.2f, white);
         canvas.save();
         canvas.scale(1f, -1f);
@@ -273,7 +372,6 @@ public class OrcaNotchView extends View {
         canvas.drawCircle(-3.4f, -3.2f, 0.42f, black);
         canvas.restore();
 
-        // Jaws: snout halves hinged at the mouth.
         float open = 3f + jaw * 17f;
         Path jawUp = new Path();
         jawUp.moveTo(0f, 0f);
