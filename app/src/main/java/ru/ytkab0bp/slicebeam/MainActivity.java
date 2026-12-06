@@ -1336,8 +1336,9 @@ public class MainActivity extends AppCompatActivity {
 
         int statusBar = getResources().getIdentifier("status_bar_height", "dimen", "android");
         int strip = statusBar > 0 ? getResources().getDimensionPixelSize(statusBar) : ViewUtils.dp(28);
-        // A little extra vertical room so the animal can circle the hole without clipping.
-        int height = Math.max(strip, hole.bottom + ViewUtils.dp(20));
+        // Exactly the status bar: the animation is cropped to that strip, so it must not eat into
+        // the app content (it used to reach 20dp below the cutout and clipped the tab bar).
+        int height = Math.max(1, strip);
 
         ru.ytkab0bp.slicebeam.view.OrcaNotchView orca =
                 new ru.ytkab0bp.slicebeam.view.OrcaNotchView(this, hole, height);
