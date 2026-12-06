@@ -2,17 +2,21 @@ package ru.ytkab0bp.slicebeam.view;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+
+import ru.ytkab0bp.slicebeam.R;
 
 /**
  * A pod of top-down orcas that patrols the status-bar strip and hunts its pinhole camera cutout.
@@ -24,12 +28,12 @@ import java.util.Random;
  * instead of a straight run. When it happens to pass close to the notch it may commit to an attack,
  * accelerate straight in, chomp, recoil off the impulse and then bolt back out to roam.
  * <p>
- * The body itself is a spine, not a rigid sprite. {@link #SPINE} nodes hang behind the mouth, spaced
- * by a fixed length; every node is rotated off the heading by a travelling sine wave whose phase
- * advances with speed (so it beats faster the harder it swims) and whose amplitude tapers from a
- * stiff head to a loose tail, plus a bend term proportional to the heading's angular velocity so the
- * body leans into turns. The skin is a smoothed polygon sampled from a width profile along that
- * spine, which makes the whole animal flex and recoil instead of gliding like a sticker.
+ * The animal is posed by a spine, not a rigid bitmap. {@link #SPINE} joints hang behind the mouth,
+ * spaced by a fixed length; every joint is rotated off the heading by a travelling sine wave whose
+ * phase advances with speed (so it beats faster the harder it swims) and whose amplitude tapers from
+ * a stiff head to a loose tail, plus a bend term proportional to the heading's angular velocity so
+ * the body leans into turns. The artwork is then drawn as short horizontal slices of the sprite,
+ * each hinged on the spine and slightly overlapped, which bends the whole body along the wave.
  */
 public class OrcaNotchView extends View {
     private enum Phase {TRAVEL, LOOP, ATTACK, CHOMP, COOLDOWN}
@@ -37,18 +41,20 @@ public class OrcaNotchView extends View {
     private static WeakReference<OrcaNotchView> active;
     private static boolean unlocked = false;
 
-    /** Spine nodes, head (0) to tail ({@code SPINE - 1}). */
+    /** Spine joints, head (0) to tail ({@code SPINE - 1}). */
     private static final int SPINE = 9;
+    /** Sprite slices cut along the body; each is one hinged segment. */
+    private static final int BANDS = 8;
+    /** Fraction of the sprite that is the head, drawn as two pivoting jaws. */
+    private static final float HEAD_FRAC = 0.20f;
     /** Tail-beat angular frequency at rest, radians per second. */
     private static final float BASE_FREQ = 7f;
     /** Extra beat frequency per px/s of swim speed. */
     private static final float SPEED_FREQ = 0.035f;
-    /** Phase lag between two neighbouring spine nodes, radians. */
+    /** Phase lag between two neighbouring spine joints, radians. */
     private static final float WAVE_STEP = 0.72f;
     /** How strongly the heading's angular velocity curls the spine. */
     private static final float TURN_BEND = 0.05f;
-    /** Half width of the body, in sprite units, sampled at each spine node. */
-    private static final float[] HALF_WIDTH = {0f, 4.55f, 5.15f, 4.95f, 4.35f, 3.55f, 2.55f, 1.6f, 0.9f};
 
     private final Rect cutout;
     private final int stripHeight;
@@ -56,33 +62,16 @@ public class OrcaNotchView extends View {
     private final List<Orca> orcas = new ArrayList<>();
 
     private final Paint water = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint black = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mouth = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ridge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint spritePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Bitmap sprite;
 
-    private final Path bodyPath = new Path();
-    private final Path bandPath = new Path();
-    private final Path ridgePath = new Path();
-    private final Path pecPath = new Path();
-    private final Path flukePath = new Path();
-    private final Path jawUpPath = new Path();
-    private final Path jawDownPath = new Path();
+    private final Rect srcRect = new Rect();
+    private final RectF dstRect = new RectF();
 
     private final float[] spineX = new float[SPINE];
     private final float[] spineY = new float[SPINE];
-    private final float[] spineA = new float[SPINE];   // absolute angle of each node, radians
-    private final float[] halfW = new float[SPINE];    // half width in px, already scaled
-    private final float[] skinLx = new float[SPINE];
-    private final float[] skinLy = new float[SPINE];
-    private final float[] skinRx = new float[SPINE];
-    private final float[] skinRy = new float[SPINE];
-    private final float[] scratchAx = new float[SPINE];
-    private final float[] scratchAy = new float[SPINE];
-    private final float[] scratchBx = new float[SPINE];
-    private final float[] scratchBy = new float[SPINE];
+    private final float[] spineA = new float[SPINE];   // absolute angle of each joint, radians
 
     private ValueAnimator animator;
     private long lastFrameNs;
@@ -94,20 +83,13 @@ public class OrcaNotchView extends View {
         this.stripHeight = stripHeight;
 
         water.setColor(Color.argb(32, 128, 128, 128));
-        black.setColor(Color.BLACK);
-        white.setColor(Color.WHITE);
-        outline.setColor(Color.WHITE);
-        outline.setStyle(Paint.Style.STROKE);
-        outline.setStrokeWidth(0.4f);
-        mouth.setColor(Color.argb(255, 25, 25, 25));
         ring.setColor(Color.argb(90, 200, 200, 200));
         ring.setStyle(Paint.Style.STROKE);
-        ridge.setColor(Color.argb(110, 255, 255, 255));
-        ridge.setStyle(Paint.Style.STROKE);
-        ridge.setStrokeWidth(0.45f);
 
-        unlocked = OrcaNotchState.isSliced();
+        sprite = BitmapFactory.decodeResource(getResources(), R.drawable.orca_topview);
+
         restorePod();
+        unlocked = !orcas.isEmpty();
 
         setClickable(false);
         setFocusable(false);
@@ -117,8 +99,7 @@ public class OrcaNotchView extends View {
     /** Rebuilds the pod the user has already earned; positions are resolved on the first frame. */
     private void restorePod() {
         orcas.clear();
-        if (!unlocked) return;
-        int n = Math.max(1, OrcaNotchState.count());
+        int n = OrcaNotchState.count();
         for (int i = 0; i < n; i++) {
             orcas.add(new Orca(false));
         }
@@ -143,16 +124,17 @@ public class OrcaNotchView extends View {
     private void addOrca() {
         if (orcas.size() >= OrcaNotchState.MAX_ORCAS) return;
         orcas.add(new Orca(true));
+        unlocked = true;
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         active = new WeakReference<>(this);
-        if (!unlocked && OrcaNotchState.isSliced()) {
+        if (orcas.isEmpty() && OrcaNotchState.count() > 0) {
             // sliced while this view did not exist
-            unlocked = true;
             restorePod();
+            unlocked = true;
         }
         if (unlocked) start();
     }
@@ -265,6 +247,7 @@ public class OrcaNotchView extends View {
         float roamTimer;            // give up on an unreachable target after a while
         float cruiseMul;            // personal speed
         float arc;                  // -1..1, how much the path curves
+        float maxTurn;              // deg/s; keeps a course change from turning into a pirouette
 
         // wide flat loop
         float loopCx, loopCy, loopRx, loopRy;
@@ -279,8 +262,9 @@ public class OrcaNotchView extends View {
             this.bornAtHole = bornAtHole;
             // stagger the beat so the pod does not pulse in unison
             swimPhase = random.nextFloat() * (float) (Math.PI * 2);
-            cruiseMul = 3.0f + random.nextFloat() * 1.2f;
+            cruiseMul = 1.7f + random.nextFloat() * 0.7f;
             arc = (random.nextFloat() - 0.5f) * 1.6f;
+            maxTurn = 150f + random.nextFloat() * 70f;
             attackDelay = 1.5f + random.nextFloat() * 2.5f;
         }
 
@@ -299,7 +283,7 @@ public class OrcaNotchView extends View {
                 float a = random.nextFloat() * (float) (Math.PI * 2);
                 x = bx + (float) Math.cos(a) * (br + len * 0.45f);
                 y = by + (float) Math.sin(a) * (br + len * 0.45f);
-                vx = (float) Math.cos(a) * len * 3.5f;
+                vx = (float) Math.cos(a) * len * 2.2f;
                 vy = (float) Math.sin(a) * len * 0.9f;
                 heading = (float) Math.toDegrees(a);
                 attackDelay = 3f + random.nextFloat() * 3f;
@@ -312,32 +296,32 @@ public class OrcaNotchView extends View {
                 }
                 y = roamMinY() + random.nextFloat() * (roamMaxY() - roamMinY());
                 heading = random.nextFloat() * 360f;
-                vx = (float) Math.cos(Math.toRadians(heading)) * len * 3.0f;
-                vy = (float) Math.sin(Math.toRadians(heading)) * len * 1.2f;
+                vx = (float) Math.cos(Math.toRadians(heading)) * len * 2.0f;
+                vy = (float) Math.sin(Math.toRadians(heading)) * len * 0.9f;
             }
             pickTravelTarget();
         }
 
-        /** Somewhere across the strip, deliberately not on top of the hole. */
+        /**
+         * Somewhere ahead of the nose, deliberately not on top of the hole. Targets are drawn from a
+         * forward cone rather than from the whole strip, because asking for a point behind the animal
+         * is what used to make it whip round.
+         */
         private void pickTravelTarget() {
             float len = bodyLen();
             float bx = holeCx();
             float minX = roamMinX(), maxX = roamMaxX();
             float minY = roamMinY(), maxY = roamMaxY();
+            float reach = Math.max(len * 6f, getWidth() * 0.45f);
 
-            float tx = minX + random.nextFloat() * (maxX - minX);
-            float ty = minY + random.nextFloat() * (maxY - minY);
-
-            // keep a clear berth around the notch, otherwise the pod parks on it
-            if (Math.abs(tx - bx) < len * 3f) {
-                float side = tx < bx ? -1f : 1f;
-                tx = bx + side * (len * 3f + random.nextFloat() * len * 2f);
-                tx = Math.max(minX, Math.min(maxX, tx));
-                if (Math.abs(tx - bx) < len * 1.6f) {
-                    // no room on that side, flip to the other one
-                    tx = bx - side * (len * 3f + random.nextFloat() * len * 2f);
-                    tx = Math.max(minX, Math.min(maxX, tx));
-                }
+            float tx = x, ty = y;
+            for (int attempt = 0; attempt < 8; attempt++) {
+                float a = (float) Math.toRadians(heading + (random.nextFloat() - 0.5f) * 150f);
+                float d = len * 3f + random.nextFloat() * reach;
+                tx = Math.max(minX, Math.min(maxX, x + (float) Math.cos(a) * d));
+                ty = Math.max(minY, Math.min(maxY, y + (float) Math.sin(a) * d * 0.4f));
+                // keep a clear berth around the notch, otherwise the pod parks on it
+                if (Math.hypot(tx - bx, ty - holeCy()) > len * 2.5f) break;
             }
             targetX = tx;
             targetY = ty;
@@ -358,7 +342,9 @@ public class OrcaNotchView extends View {
             loopCy = Math.max(roamMinY() + loopRy, Math.min(roamMaxY() - loopRy, loopCy));
             loopAngle = (float) Math.atan2((y - loopCy) / Math.max(1f, loopRy), x - loopCx);
             loopStart = loopAngle;
-            loopDir = random.nextBoolean() ? 1 : -1;
+            // keep turning the way it is already going, otherwise entering a loop looks like a snap
+            float cross = (x - loopCx) * vy - (y - loopCy) * vx;
+            loopDir = cross >= 0f ? 1 : -1;
             loopTurns = 1f + random.nextFloat() * 1.5f;
             phase = Phase.LOOP;
             phaseTime = 0f;
@@ -437,7 +423,7 @@ public class OrcaNotchView extends View {
                     // Straight at the hole, hard acceleration.
                     float dx = bx - x, dy = by - y;
                     float dist = (float) Math.hypot(dx, dy) + 0.001f;
-                    float rush = len * 6f;
+                    float rush = len * 4f;
                     steerX = (dx / dist * rush - vx) * 6f;
                     steerY = (dy / dist * rush - vy) * 6f;
                     if (dist < br + len * 0.30f || phaseTime > 1.6f) {
@@ -454,8 +440,8 @@ public class OrcaNotchView extends View {
                     if (t >= 1f) {
                         float dx = x - bx, dy = y - by;
                         float dist = (float) Math.hypot(dx, dy) + 0.001f;
-                        vx = dx / dist * len * 4.5f + (random.nextFloat() - 0.5f) * len;
-                        vy = dy / dist * len * 4.5f + (random.nextFloat() - 0.5f) * len * 0.6f;
+                        vx = dx / dist * len * 3.2f + (random.nextFloat() - 0.5f) * len;
+                        vy = dy / dist * len * 3.2f + (random.nextFloat() - 0.5f) * len * 0.6f;
                         phase = Phase.COOLDOWN;
                         phaseTime = 0f;
                         attackDelay = 3f + random.nextFloat() * 4f;
@@ -483,6 +469,16 @@ public class OrcaNotchView extends View {
             vx *= damp;
             vy *= damp;
 
+            // a fish cannot slide sideways: bleed off the component of velocity across the body, so
+            // the path follows the (rate limited) heading instead of the other way round
+            float hRad = (float) Math.toRadians(heading);
+            float hx = (float) Math.cos(hRad), hy = (float) Math.sin(hRad);
+            float fwd = vx * hx + vy * hy;
+            float lat = -vx * hy + vy * hx;
+            lat *= (float) Math.exp(-6f * dt);
+            vx = hx * fwd - hy * lat;
+            vy = hy * fwd + hx * lat;
+
             x += vx * dt;
             y += vy * dt;
 
@@ -505,12 +501,18 @@ public class OrcaNotchView extends View {
                 vy = -Math.abs(vy) * 0.5f;
             }
 
-            // heading follows the velocity, smoothed so turns look like swimming, not snapping
+            // heading follows the velocity, but with a rate limit and a soft gain: a course change
+            // eases round instead of spinning on the spot
             float prevHeading = heading;
             if (vx * vx + vy * vy > 4f) {
                 float target = (float) Math.toDegrees(Math.atan2(vy, vx));
                 float diff = ((target - heading + 540f) % 360f) - 180f;
-                heading += diff * Math.min(1f, dt * 9f);
+                float stepDeg = diff * Math.min(1f, dt * 5f);
+                // a dive may bank harder than a cruise
+                float capDeg = (phase == Phase.ATTACK ? maxTurn * 1.8f : maxTurn) * dt;
+                if (stepDeg > capDeg) stepDeg = capDeg;
+                else if (stepDeg < -capDeg) stepDeg = -capDeg;
+                heading += stepDeg;
             }
 
             // angular velocity of the heading, low-passed; the spine bends with it
@@ -533,7 +535,7 @@ public class OrcaNotchView extends View {
         void draw(Canvas canvas) {
             if (!placed) return;
             computeSpine(x, y, heading, amplitudeScale() + jaw * 0.45f, swimPhase, omega);
-            paintBody(canvas, jaw, swimPhase);
+            paintSprite(canvas, jaw);
 
             if (jaw > 0.4f) {
                 ring.setAlpha((int) (150 * jaw));
@@ -551,14 +553,13 @@ public class OrcaNotchView extends View {
     // ------------------------------------------------------------------ spine
 
     /**
-     * Walks the spine from the mouth backward. Node {@code i} is placed along the direction of node
+     * Walks the spine from the mouth backward. Joint {@code i} is placed along the direction of joint
      * {@code i - 1}, so each hinge inherits the rotation the wave gave to the one in front of it.
      */
     private void computeSpine(float headX, float headY, float headingDeg, float ampScale,
                              float phaseRad, float omegaRad) {
         float segLen = bodyLen() / (SPINE - 1);
         float hRad = (float) Math.toRadians(headingDeg);
-        float s = scale();
 
         spineX[0] = headX;
         spineY[0] = headY;
@@ -569,7 +570,6 @@ public class OrcaNotchView extends View {
             float amp = (0.05f + 0.37f * (float) Math.pow(u, 1.5)) * ampScale;
             // the travelling wave, plus the turn bend which grows toward the tail
             spineA[i] = hRad + amp * (float) Math.sin(phaseRad - i * WAVE_STEP) + omegaRad * TURN_BEND * u;
-            halfW[i] = HALF_WIDTH[i] * s;
             if (i > 0) {
                 spineX[i] = spineX[i - 1] - (float) Math.cos(spineA[i - 1]) * segLen;
                 spineY[i] = spineY[i - 1] - (float) Math.sin(spineA[i - 1]) * segLen;
@@ -577,62 +577,17 @@ public class OrcaNotchView extends View {
         }
     }
 
-    /** Appends a smooth chain (quadratics through the midpoints) from {@code from} to {@code to}. */
-    private static void appendQuadChain(Path p, float[] xs, float[] ys, int from, int to) {
-        if (from == to) {
-            p.lineTo(xs[to], ys[to]);
-            return;
-        }
-        int step = to > from ? 1 : -1;
-        int i = from;
-        while (i != to) {
-            int next = i + step;
-            p.quadTo(xs[i], ys[i], (xs[i] + xs[next]) * 0.5f, (ys[i] + ys[next]) * 0.5f);
-            i = next;
-        }
-        p.lineTo(xs[to], ys[to]);
-    }
+    // position and angle of the spine at a normalised distance down the body
+    private float spinePx, spinePy, spinePA;
 
-    /** Closed polygon between two offset factors on one side of the spine, used for the flank. */
-    private void buildBand(Path p, float side, float innerF, float outerF, int from, int to) {
-        int n = to - from + 1;
-        if (n < 2) {
-            p.reset();
-            return;
-        }
-        for (int k = 0; k < n; k++) {
-            int i = from + k;
-            float px = -(float) Math.sin(spineA[i]) * side;
-            float py = (float) Math.cos(spineA[i]) * side;
-            float w = halfW[i];
-            scratchAx[k] = spineX[i] + px * w * outerF;
-            scratchAy[k] = spineY[i] + py * w * outerF;
-            scratchBx[k] = spineX[i] + px * w * innerF;
-            scratchBy[k] = spineY[i] + py * w * innerF;
-        }
-        p.reset();
-        p.moveTo(scratchAx[0], scratchAy[0]);
-        appendQuadChain(p, scratchAx, scratchAy, 1, n - 1);
-        p.lineTo(scratchBx[n - 1], scratchBy[n - 1]);
-        appendQuadChain(p, scratchBx, scratchBy, n - 2, 0);
-        p.close();
-    }
-
-    /**
-     * Pushes a canvas frame onto node {@code i}, offset to one side of the spine and oriented along
-     * that node, in sprite units. Callers must {@code restore()}. Mirrored frames flip local Y so the
-     * same artwork can be reused for the other flank.
-     */
-    private void nodeFrame(Canvas canvas, int i, float side, float offsetF, float extraDeg, boolean mirror) {
-        float px = -(float) Math.sin(spineA[i]) * side;
-        float py = (float) Math.cos(spineA[i]) * side;
-        float ox = spineX[i] + px * halfW[i] * offsetF;
-        float oy = spineY[i] + py * halfW[i] * offsetF;
-        float s = scale();
-        canvas.save();
-        canvas.translate(ox, oy);
-        canvas.rotate((float) Math.toDegrees(spineA[i]) + extraDeg);
-        canvas.scale(s, mirror ? -s : s);
+    private void spineAt(float v) {
+        float f = Math.max(0f, Math.min(1f, v)) * (SPINE - 1);
+        int i = (int) f;
+        if (i > SPINE - 2) i = SPINE - 2;
+        float t = f - i;
+        spinePx = spineX[i] + (spineX[i + 1] - spineX[i]) * t;
+        spinePy = spineY[i] + (spineY[i + 1] - spineY[i]) * t;
+        spinePA = spineA[i] + (spineA[i + 1] - spineA[i]) * t;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -645,12 +600,7 @@ public class OrcaNotchView extends View {
         float bx = holeCx(), by = holeCy(), br = holeR();
         canvas.drawRect(0, 0, w, stripHeight, water);
 
-        if (!unlocked) {
-            // parked just left of the hole, straight and still
-            computeSpine(bx - br - bodyLen() * 0.6f, by, 0f, 0f, 0f, 0f);
-            paintBody(canvas, 0f, 0f);
-            return;
-        }
+        if (orcas.isEmpty()) return;   // nothing earned yet: just the water wash
 
         // rings around the hole, slowly breathing
         for (int i = 0; i < 3; i++) {
@@ -664,94 +614,57 @@ public class OrcaNotchView extends View {
         }
     }
 
-    /** Draws the skin and all the details of the animal described by the current spine state. */
-    private void paintBody(Canvas canvas, float jaw, float phaseRad) {
-        // ---- skin polygon: nose tip -> left flank -> tail -> right flank -> nose
-        for (int i = 0; i < SPINE; i++) {
-            float px = -(float) Math.sin(spineA[i]);
-            float py = (float) Math.cos(spineA[i]);
-            float w = halfW[i];
-            skinLx[i] = spineX[i] + px * w;
-            skinLy[i] = spineY[i] + py * w;
-            skinRx[i] = spineX[i] - px * w;
-            skinRy[i] = spineY[i] - py * w;
-        }
-        bodyPath.reset();
-        bodyPath.moveTo(spineX[0], spineY[0]);
-        appendQuadChain(bodyPath, skinLx, skinLy, 1, SPINE - 1);
-        bodyPath.lineTo(skinRx[SPINE - 1], skinRy[SPINE - 1]);
-        appendQuadChain(bodyPath, skinRx, skinRy, SPINE - 2, 1);
-        bodyPath.close();
+    /**
+     * Draws the sprite as slices hinged on the spine. In the sprite the nose is at the top, so local
+     * +Y is "backward"; the canvas is rotated by {@code angle + 90} to map that onto the spine.
+     */
+    private void paintSprite(Canvas canvas, float jaw) {
+        if (sprite == null) return;
+        int sw = sprite.getWidth();
+        int sh = sprite.getHeight();
+        float s = bodyLen() / sh;
+        float wpx = sw * s;
 
-        // ---- tail flukes, hinged on the last node so they trail the wave
-        nodeFrame(canvas, SPINE - 1, 1f, 0f, 0f, false);
-        flukePath.reset();
-        flukePath.moveTo(0f, 0f);
-        flukePath.lineTo(-4.9f, -3.4f);
-        flukePath.quadTo(-2.6f, 0f, -4.9f, 3.4f);
-        flukePath.close();
-        canvas.drawPath(flukePath, black);
-        canvas.drawPath(flukePath, outline);
-        canvas.restore();
-
-        canvas.drawPath(bodyPath, black);
-        canvas.drawPath(bodyPath, outline);
-
-        // ---- white flanks, following the curve instead of a straight streak
-        for (int sidePass = 0; sidePass < 2; sidePass++) {
-            buildBand(bandPath, sidePass == 0 ? 1f : -1f, 0.44f, 0.97f, 1, 6);
-            canvas.drawPath(bandPath, white);
-        }
-
-        // ---- dorsal ridge along the spine
-        ridgePath.reset();
-        ridgePath.moveTo(spineX[3], spineY[3]);
-        appendQuadChain(ridgePath, spineX, spineY, 4, 6);
-        canvas.drawPath(ridgePath, ridge);
-
-        // ---- pectoral fins, fluttering a little with the beat
-        float flap = 9f * (float) Math.sin(phaseRad * 0.9f);
-        for (int sidePass = 0; sidePass < 2; sidePass++) {
-            nodeFrame(canvas, 2, sidePass == 0 ? 1f : -1f, 0.6f, flap, sidePass == 1);
-            pecPath.reset();
-            pecPath.moveTo(0f, 0f);
-            pecPath.cubicTo(-3.0f, -3.4f, -6.0f, -4.2f, -7.2f, -3.2f);
-            pecPath.cubicTo(-5.5f, -1.6f, -3.0f, 0.4f, -1.4f, 1.6f);
-            pecPath.close();
-            canvas.drawPath(pecPath, black);
-            canvas.drawPath(pecPath, outline);
+        // ---- head: two jaws pivoting about the nose
+        int headRows = Math.max(1, Math.round(HEAD_FRAC * sh));
+        float headLen = HEAD_FRAC * bodyLen() * 1.06f;
+        float open = jaw * 16f;              // zero at rest, so the two jaws tile seamlessly
+        float baseDeg = (float) Math.toDegrees(spineA[0]) + 90f;
+        int halfSw = sw / 2;
+        for (int side = 0; side < 2; side++) {
+            canvas.save();
+            canvas.translate(spineX[0], spineY[0]);
+            canvas.rotate(baseDeg + (side == 0 ? open : -open));
+            if (side == 0) {
+                srcRect.set(0, 0, halfSw, headRows);
+                dstRect.set(-wpx * 0.5f, 0f, 0f, headLen);
+            } else {
+                srcRect.set(halfSw, 0, sw, headRows);
+                dstRect.set(0f, 0f, wpx * 0.5f, headLen);
+            }
+            canvas.drawBitmap(sprite, srcRect, dstRect, spritePaint);
             canvas.restore();
         }
 
-        // ---- eye patches and eyes
-        for (int sidePass = 0; sidePass < 2; sidePass++) {
-            nodeFrame(canvas, 1, sidePass == 0 ? 1f : -1f, 0f, 0f, sidePass == 1);
-            canvas.drawOval(-2.35f, -4.4f, 1.45f, -2.2f, white);
-            canvas.drawCircle(-2.05f, -3.2f, 0.45f, black);
+        // ---- body: overlapping slices from just behind the head to the flukes
+        float bodyFrac = 1f - HEAD_FRAC;
+        float sliceLen = bodyFrac * bodyLen() / BANDS;
+        for (int k = 0; k < BANDS; k++) {
+            float v0 = HEAD_FRAC + bodyFrac * (k + 0.5f) / BANDS;   // centre of this slice
+            int y0 = Math.round((HEAD_FRAC + bodyFrac * k / BANDS) * sh);
+            int y1 = Math.round((HEAD_FRAC + bodyFrac * (k + 1) / BANDS) * sh);
+            if (y1 <= y0) continue;
+
+            spineAt(v0);
+            canvas.save();
+            canvas.translate(spinePx, spinePy);
+            canvas.rotate((float) Math.toDegrees(spinePA) + 90f);
+            // overlap a little so the outside of a bend does not tear open
+            float halfH = sliceLen * 0.5f * 1.16f;
+            srcRect.set(0, y0, sw, y1);
+            dstRect.set(-wpx * 0.5f, -halfH, wpx * 0.5f, halfH);
+            canvas.drawBitmap(sprite, srcRect, dstRect, spritePaint);
             canvas.restore();
         }
-
-        // ---- jaws, pivoting on the mouth node
-        float open = 3f + jaw * 17f;
-        nodeFrame(canvas, 0, 1f, 0f, 0f, false);
-        jawUpPath.reset();
-        jawUpPath.moveTo(0f, 0f);
-        jawUpPath.cubicTo(-1.6f, -2.6f, -2.4f, -3.6f, -3.4f, -3.9f);
-        jawUpPath.lineTo(-2.2f, -0.4f);
-        jawUpPath.close();
-        jawDownPath.reset();
-        jawDownPath.moveTo(0f, 0f);
-        jawDownPath.cubicTo(-1.6f, 2.6f, -2.4f, 3.6f, -3.4f, 3.9f);
-        jawDownPath.lineTo(-2.2f, 0.4f);
-        jawDownPath.close();
-        canvas.save();
-        canvas.rotate(-open);
-        canvas.drawPath(jawUpPath, mouth);
-        canvas.restore();
-        canvas.save();
-        canvas.rotate(open);
-        canvas.drawPath(jawDownPath, mouth);
-        canvas.restore();
-        canvas.restore();
     }
 }
