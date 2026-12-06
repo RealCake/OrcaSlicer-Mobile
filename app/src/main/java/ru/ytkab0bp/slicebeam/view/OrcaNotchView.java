@@ -15,15 +15,14 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A pod of top-down orcas that hunts a pinhole camera cutout. Every successful slice adds one more
- * animal ({@link OrcaNotchState#markSliced()}).
+ * A pod of top-down orcas that patrols the status-bar strip and hunts its pinhole camera cutout.
+ * Every successful slice adds one more animal ({@link OrcaNotchState#markSliced()}).
  * <p>
- * Each orca's movement is a tiny steering simulation rather than a keyframed path: it carries a
- * velocity, gets steering accelerations (a tangential component that keeps it circling, a weak radial
- * component that lets the radius breathe, and drag), and occasionally commits to an attack where it
- * accelerates straight at the hole, chomps when close enough, recoils off the impulse and then goes
- * back to circling. Randomness is injected into the orbit direction, the radius band, the attack
- * timings and a small wander force, so the animals drift apart instead of moving in lockstep.
+ * Each orca runs a small steering simulation. It mostly <em>roams</em>: it picks a target somewhere
+ * across the whole strip (never right on top of the hole, so the pod does not pile up there), dashes
+ * at it with a personal cruise speed and a slight arc, and sometimes breaks into wide flat loops
+ * instead of a straight run. When it happens to pass close to the notch it may commit to an attack,
+ * accelerate straight in, chomp, recoil off the impulse and then bolt back out to roam.
  * <p>
  * The body itself is a spine, not a rigid sprite. {@link #SPINE} nodes hang behind the mouth, spaced
  * by a fixed length; every node is rotated off the heading by a travelling sine wave whose phase
@@ -33,7 +32,7 @@ import java.util.Random;
  * spine, which makes the whole animal flex and recoil instead of gliding like a sticker.
  */
 public class OrcaNotchView extends View {
-    private enum Phase {CIRCLE, ATTACK, CHOMP, COOLDOWN}
+    private enum Phase {TRAVEL, LOOP, ATTACK, CHOMP, COOLDOWN}
 
     private static WeakReference<OrcaNotchView> active;
     private static boolean unlocked = false;
@@ -219,15 +218,22 @@ public class OrcaNotchView extends View {
         return 26f * scale();
     }
 
-    private float minRadius(float len) {
-        return holeR() + len * 0.22f;
+    /** Left/right limit for a mouth: the body may hang off the edge a little, not completely. */
+    private float roamMinX() {
+        return bodyLen() * 0.35f;
     }
 
-    private float maxRadius(float len) {
-        float bx = holeCx();
-        float min = minRadius(len);
-        return Math.max(min + len * 0.3f, Math.min(stripHeight * 0.45f + holeR(),
-                Math.min(bx, getWidth() - bx) - len * 0.45f));
+    private float roamMaxX() {
+        return Math.max(roamMinX() + 1f, getWidth() - bodyLen() * 0.35f);
+    }
+
+    /** The strip is short, so the vertical band a body can occupy is narrow. */
+    private float roamMinY() {
+        return Math.min(stripHeight * 0.5f, bodyLen() * 0.3f);
+    }
+
+    private float roamMaxY() {
+        return Math.max(roamMinY() + 1f, stripHeight - bodyLen() * 0.3f);
     }
 
     private void step(float dt) {
@@ -248,16 +254,23 @@ public class OrcaNotchView extends View {
         float heading;              // degrees, smoothed
         float omega;                // smoothed heading angular velocity, rad/s
         float swimPhase;            // radians, drives the travelling wave
-        float orbitAngle;
-        int orbitDir = 1;
-        float radius;               // current orbit radius
-        float radiusHome;           // the orbit band this animal prefers
-        float radiusSwing;          // how far the radius is allowed to breathe
-        Phase phase = Phase.CIRCLE;
+        Phase phase = Phase.TRAVEL;
         float age;
         float phaseTime;            // seconds spent in the current phase
         float attackDelay;          // seconds until the next attack is allowed
         float jaw;                  // 0 closed .. 1 wide
+
+        // roaming
+        float targetX, targetY;
+        float roamTimer;            // give up on an unreachable target after a while
+        float cruiseMul;            // personal speed
+        float arc;                  // -1..1, how much the path curves
+
+        // wide flat loop
+        float loopCx, loopCy, loopRx, loopRy;
+        float loopAngle, loopStart;
+        int loopDir = 1;
+        float loopTurns;
 
         final boolean bornAtHole;
         boolean placed;
@@ -266,7 +279,8 @@ public class OrcaNotchView extends View {
             this.bornAtHole = bornAtHole;
             // stagger the beat so the pod does not pulse in unison
             swimPhase = random.nextFloat() * (float) (Math.PI * 2);
-            orbitDir = random.nextBoolean() ? 1 : -1;
+            cruiseMul = 3.0f + random.nextFloat() * 1.2f;
+            arc = (random.nextFloat() - 0.5f) * 1.6f;
             attackDelay = 1.5f + random.nextFloat() * 2.5f;
         }
 
@@ -279,27 +293,85 @@ public class OrcaNotchView extends View {
 
             float len = bodyLen();
             float bx = holeCx(), by = holeCy(), br = holeR();
-            float minR = minRadius(len), maxR = maxRadius(len);
-            // each animal owns a concentric band, so a big pod spreads out instead of piling up
-            radiusHome = minR + (maxR - minR) * random.nextFloat();
-            radiusSwing = (maxR - minR) * 0.15f + len * 0.05f;
-            radius = radiusHome;
 
             if (bornAtHole) {
-                // just released from the hole: start right next to it and swim away
+                // just released from the hole: start right next to it and shoot away
                 float a = random.nextFloat() * (float) (Math.PI * 2);
                 x = bx + (float) Math.cos(a) * (br + len * 0.45f);
                 y = by + (float) Math.sin(a) * (br + len * 0.45f);
-                vx = (float) Math.cos(a) * len * 1.8f;
-                vy = (float) Math.sin(a) * len * 1.8f * 0.6f;
+                vx = (float) Math.cos(a) * len * 3.5f;
+                vy = (float) Math.sin(a) * len * 0.9f;
                 heading = (float) Math.toDegrees(a);
-                orbitAngle = a;
-                attackDelay = 2.5f + random.nextFloat() * 2.5f;
+                attackDelay = 3f + random.nextFloat() * 3f;
             } else {
-                orbitAngle = random.nextFloat() * (float) (Math.PI * 2);
-                x = bx + (float) Math.cos(orbitAngle) * radius;
-                y = by + (float) Math.sin(orbitAngle) * radius * 0.42f;
-                y = Math.max(len * 0.25f, Math.min(stripHeight - len * 0.25f, y));
+                // spread the pod across the strip, away from the notch
+                x = roamMinX() + random.nextFloat() * (roamMaxX() - roamMinX());
+                if (Math.abs(x - bx) < len * 2.5f) {
+                    x = bx + (x < bx ? -1f : 1f) * len * 2.5f;
+                    x = Math.max(roamMinX(), Math.min(roamMaxX(), x));
+                }
+                y = roamMinY() + random.nextFloat() * (roamMaxY() - roamMinY());
+                heading = random.nextFloat() * 360f;
+                vx = (float) Math.cos(Math.toRadians(heading)) * len * 3.0f;
+                vy = (float) Math.sin(Math.toRadians(heading)) * len * 1.2f;
+            }
+            pickTravelTarget();
+        }
+
+        /** Somewhere across the strip, deliberately not on top of the hole. */
+        private void pickTravelTarget() {
+            float len = bodyLen();
+            float bx = holeCx();
+            float minX = roamMinX(), maxX = roamMaxX();
+            float minY = roamMinY(), maxY = roamMaxY();
+
+            float tx = minX + random.nextFloat() * (maxX - minX);
+            float ty = minY + random.nextFloat() * (maxY - minY);
+
+            // keep a clear berth around the notch, otherwise the pod parks on it
+            if (Math.abs(tx - bx) < len * 3f) {
+                float side = tx < bx ? -1f : 1f;
+                tx = bx + side * (len * 3f + random.nextFloat() * len * 2f);
+                tx = Math.max(minX, Math.min(maxX, tx));
+                if (Math.abs(tx - bx) < len * 1.6f) {
+                    // no room on that side, flip to the other one
+                    tx = bx - side * (len * 3f + random.nextFloat() * len * 2f);
+                    tx = Math.max(minX, Math.min(maxX, tx));
+                }
+            }
+            targetX = tx;
+            targetY = ty;
+            roamTimer = 5f + random.nextFloat() * 4f;
+        }
+
+        /** A wide, very flat ellipse: the strip has no vertical room for a round circle. */
+        private void pickLoop() {
+            float len = bodyLen();
+            float margin = len * 0.5f;
+            float maxRx = Math.max(len, getWidth() * 0.5f - margin);
+            // roughly one to three body lengths across, much bigger than a tight orbit
+            loopRx = Math.min(maxRx, getWidth() * (0.08f + random.nextFloat() * 0.10f));
+            loopRy = Math.max(2f, Math.min(loopRx * 0.45f,
+                    (roamMaxY() - roamMinY()) * 0.5f));
+            loopCx = margin + loopRx + random.nextFloat() * Math.max(1f, getWidth() - 2f * (margin + loopRx));
+            loopCy = (roamMinY() + roamMaxY()) * 0.5f;
+            loopCy = Math.max(roamMinY() + loopRy, Math.min(roamMaxY() - loopRy, loopCy));
+            loopAngle = (float) Math.atan2((y - loopCy) / Math.max(1f, loopRy), x - loopCx);
+            loopStart = loopAngle;
+            loopDir = random.nextBoolean() ? 1 : -1;
+            loopTurns = 1f + random.nextFloat() * 1.5f;
+            phase = Phase.LOOP;
+            phaseTime = 0f;
+        }
+
+        /** If the animal happens to be near the notch, it may dive in. */
+        private void maybeAttack(float dt) {
+            if (attackDelay > 0f) return;
+            float d = (float) Math.hypot(x - holeCx(), y - holeCy());
+            if (d > bodyLen() * 2.8f) return;
+            if (random.nextFloat() < dt * 1.5f) {
+                phase = Phase.ATTACK;
+                phaseTime = 0f;
             }
         }
 
@@ -312,40 +384,60 @@ public class OrcaNotchView extends View {
 
             float bx = holeCx(), by = holeCy(), br = holeR();
             float len = bodyLen();
+            float cruise = len * cruiseMul;
 
             float steerX = 0f, steerY = 0f;
-            float drag = 1.2f;          // per second
+            float drag = 1.1f;          // per second
 
             switch (phase) {
-                case CIRCLE: {
-                    orbitAngle += dt * 0.55f * orbitDir;
-                    radius += radiusSwing * (float) Math.sin(age * 0.4f) * dt;
-                    radius = Math.max(radiusHome - radiusSwing, Math.min(radiusHome + radiusSwing, radius));
-
-                    float tx = bx + (float) Math.cos(orbitAngle) * radius;
-                    float ty = by + (float) Math.sin(orbitAngle) * radius * 0.42f;
-
-                    float dx = tx - x, dy = ty - y;
+                case TRAVEL: {
+                    float dx = targetX - x, dy = targetY - y;
                     float dist = (float) Math.hypot(dx, dy) + 0.001f;
-                    float cruise = len * 0.85f;
                     steerX = dx / dist * cruise - vx;
                     steerY = dy / dist * cruise - vy;
-                    steerX *= 2.4f;
-                    steerY *= 2.4f;
+                    steerX *= 5f;
+                    steerY *= 5f;
 
-                    attackDelay -= dt;
-                    float mouthToEdge = (float) Math.hypot(x - bx, y - by) - br;
-                    if (attackDelay <= 0f && mouthToEdge < len * 0.9f && random.nextFloat() < dt * 0.9f) {
-                        phase = Phase.ATTACK;
-                        phaseTime = 0f;
+                    // a constant sideways force gives sweeping arcs instead of laser lines
+                    steerX += -dy / dist * arc * cruise * 0.7f;
+                    steerY += dx / dist * arc * cruise * 0.7f;
+
+                    roamTimer -= dt;
+                    if (dist < len * 0.6f || roamTimer <= 0f) {
+                        if (random.nextFloat() < 0.45f) {
+                            pickLoop();
+                        } else {
+                            pickTravelTarget();
+                        }
                     }
+                    maybeAttack(dt);
+                    break;
+                }
+                case LOOP: {
+                    float spin = cruise / Math.max(len, loopRx) * 1.2f;
+                    loopAngle += dt * spin * loopDir;
+
+                    float tx = loopCx + (float) Math.cos(loopAngle) * loopRx;
+                    float ty = loopCy + (float) Math.sin(loopAngle) * loopRy;
+                    float dx = tx - x, dy = ty - y;
+                    float dist = (float) Math.hypot(dx, dy) + 0.001f;
+                    steerX = (dx / dist * cruise - vx) * 5f;
+                    steerY = (dy / dist * cruise - vy) * 5f;
+
+                    float swept = Math.abs(loopAngle - loopStart);
+                    if (swept > (float) (Math.PI * 2) * loopTurns || phaseTime > 8f) {
+                        phase = Phase.TRAVEL;
+                        phaseTime = 0f;
+                        pickTravelTarget();
+                    }
+                    maybeAttack(dt);
                     break;
                 }
                 case ATTACK: {
                     // Straight at the hole, hard acceleration.
                     float dx = bx - x, dy = by - y;
                     float dist = (float) Math.hypot(dx, dy) + 0.001f;
-                    float rush = len * 2.6f;
+                    float rush = len * 6f;
                     steerX = (dx / dist * rush - vx) * 6f;
                     steerY = (dy / dist * rush - vy) * 6f;
                     if (dist < br + len * 0.30f || phaseTime > 1.6f) {
@@ -362,32 +454,29 @@ public class OrcaNotchView extends View {
                     if (t >= 1f) {
                         float dx = x - bx, dy = y - by;
                         float dist = (float) Math.hypot(dx, dy) + 0.001f;
-                        vx = dx / dist * len * 2.0f + (random.nextFloat() - 0.5f) * len;
-                        vy = dy / dist * len * 2.0f + (random.nextFloat() - 0.5f) * len * 0.6f;
+                        vx = dx / dist * len * 4.5f + (random.nextFloat() - 0.5f) * len;
+                        vy = dy / dist * len * 4.5f + (random.nextFloat() - 0.5f) * len * 0.6f;
                         phase = Phase.COOLDOWN;
                         phaseTime = 0f;
-                        attackDelay = 2.5f + random.nextFloat() * 3.5f;
+                        attackDelay = 3f + random.nextFloat() * 4f;
                         jaw = 0f;
                     }
                     break;
                 }
                 case COOLDOWN: {
-                    drag = 2.6f;
+                    // brief: it has somewhere else to be
+                    drag = 2.2f;
                     jaw *= Math.max(0f, 1f - dt * 6f);
-                    if (phaseTime > 0.7f + random.nextFloat() * 0.9f) {
-                        phase = Phase.CIRCLE;
+                    if (phaseTime > 0.45f + random.nextFloat() * 0.5f) {
+                        phase = Phase.TRAVEL;
                         phaseTime = 0f;
-                        orbitDir = random.nextBoolean() ? 1 : -1;
-                        orbitAngle = (float) Math.atan2((y - by) / 0.42f, x - bx);
-                        radius = Math.max(minRadius(len), Math.min(maxRadius(len),
-                                (float) Math.hypot(x - bx, (y - by) / 0.42f)));
-                        radiusHome = radius;
+                        pickTravelTarget();
                     }
                     break;
                 }
             }
 
-            // integrate with drag and a little wander
+            // integrate with drag
             vx += steerX * dt;
             vy += steerY * dt;
             float damp = (float) Math.exp(-drag * dt);
