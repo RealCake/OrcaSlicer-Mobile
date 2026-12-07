@@ -860,6 +860,13 @@ public abstract class ProfileListFragment extends Fragment {
                             if (def.min < 0) {
                                 text.setInputType(text.getInputType() | InputType.TYPE_NUMBER_FLAG_SIGNED);
                             }
+                        } else if (def.type == ConfigOptionDef.ConfigOptionType.PERCENT) {
+                            // A percentage is a plain number to the user: the "%" is added when the
+                            // value is stored, so the keypad never has to offer it.
+                            text.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                            if (def.min < 0) {
+                                text.setInputType(text.getInputType() | InputType.TYPE_NUMBER_FLAG_SIGNED);
+                            }
                         } else {
                             text.setInputType(InputType.TYPE_CLASS_TEXT);
                         }
@@ -893,7 +900,8 @@ public abstract class ProfileListFragment extends Fragment {
                                 if (def.type == ConfigOptionDef.ConfigOptionType.FLOAT_OR_PERCENT) {
                                     valid = msg.endsWith("%") ? validateFloat(msg.substring(0, msg.length() - 1).trim()) : validateFloat(msg.trim());
                                 } else if (def.type == ConfigOptionDef.ConfigOptionType.PERCENT) {
-                                    valid = msg.endsWith("%") && validateFloat(msg.substring(0, msg.length() - 1).trim());
+                                    // "50" and "50%" are both accepted; the "%" is restored on save.
+                                    valid = validateFloat(msg.endsWith("%") ? msg.substring(0, msg.length() - 1).trim() : msg.trim());
                                 } else if (def.type == ConfigOptionDef.ConfigOptionType.FLOAT || def.type == ConfigOptionDef.ConfigOptionType.INT) {
                                     valid = validateFloat(msg.trim());
                                 } else if (def.type == ConfigOptionDef.ConfigOptionType.FLOATS || def.type == ConfigOptionDef.ConfigOptionType.INTS) {
@@ -916,13 +924,23 @@ public abstract class ProfileListFragment extends Fragment {
                                 }
                             }
                         });
-                        text.setText(opt(def, eIndex));
+                        String initial = opt(def, eIndex);
+                        if (def.type == ConfigOptionDef.ConfigOptionType.PERCENT) {
+                            initial = initial == null ? "" : initial.trim();
+                            if (initial.endsWith("%")) initial = initial.substring(0, initial.length() - 1).trim();
+                        }
+                        text.setText(initial);
                         ll.addView(text, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) {{
                             leftMargin = rightMargin = ViewUtils.dp(21);
                         }});
 
                         builder.setView(ll).setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                            String str = text.getText().toString();
+                            String str = text.getText().toString().trim();
+                            if (def.type == ConfigOptionDef.ConfigOptionType.PERCENT
+                                    && !str.isEmpty() && !str.endsWith("%")) {
+                                // the engine stores these as "20%"; the user only typed the number
+                                str = str + "%";
+                            }
                             updateConfigField(def, eIndex, str);
                             // TODO: Update only value
                             recyclerView.getAdapter().notifyItemChanged(boundIndex);
