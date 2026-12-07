@@ -317,14 +317,17 @@ public class TransformMenu extends ListBedMenu {
             model.scale(j, sx, sy, sz);
         }
 
-        private void showManualEditor(int title, boolean x, boolean y, boolean z) {
+        private void showManualEditor(android.view.View source, int title, boolean x, boolean y, boolean z) {
             int j = fragment.getGlView().getRenderer().getSelectedObject();
             if (j == -1) return;
 
             Model model = fragment.getGlView().getRenderer().getModel();
             model.getScale(j, tempVec);
 
-            Context ctx = getView().getContext();
+            // Same trap as the orientation menu: the fragment view can already be gone when a label
+            // that is still on screen delivers the click, so take the context from that view.
+            Context ctx = source != null ? source.getContext() : (fragment != null ? fragment.getContext() : null);
+            if (ctx == null) return;
             LinearLayout ll = new LinearLayout(ctx);
             ll.setOrientation(LinearLayout.VERTICAL);
 
@@ -457,7 +460,7 @@ public class TransformMenu extends ListBedMenu {
             xTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             xTitle.setTextColor(ThemesRepo.getColor(R.attr.xTrackColor));
             xTitle.setGravity(Gravity.CENTER);
-            xTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationPositionX, true, false, false));
+            xTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationPositionX, true, false, false));
             ll.addView(xTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -474,7 +477,7 @@ public class TransformMenu extends ListBedMenu {
             yTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             yTitle.setTextColor(ThemesRepo.getColor(R.attr.yTrackColor));
             yTitle.setGravity(Gravity.CENTER);
-            yTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationPositionY, false, true, false));
+            yTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationPositionY, false, true, false));
             ll.addView(yTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -491,7 +494,7 @@ public class TransformMenu extends ListBedMenu {
             zTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             zTitle.setTextColor(ThemesRepo.getColor(R.attr.zTrackColor));
             zTitle.setGravity(Gravity.CENTER);
-            zTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationPositionZ, false, false, true));
+            zTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationPositionZ, false, false, true));
             ll.addView(zTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});

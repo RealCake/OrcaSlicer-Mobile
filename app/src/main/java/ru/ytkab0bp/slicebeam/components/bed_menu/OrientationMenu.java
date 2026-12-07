@@ -215,7 +215,7 @@ public class OrientationMenu extends ListBedMenu {
             return sb;
         }
 
-        private void showManualEditor(int title, boolean x, boolean y, boolean z) {
+        private void showManualEditor(android.view.View source, int title, boolean x, boolean y, boolean z) {
             int j = fragment.getGlView().getRenderer().getSelectedObject();
             if (j == -1) return;
 
@@ -231,7 +231,11 @@ public class OrientationMenu extends ListBedMenu {
                 current = tempVec.z;
             }
 
-            Context ctx = getView().getContext();
+            // The label can be clicked while the fragment's view is already gone (the unfold menu
+            // recreates it), and getView() then returns null. The view that delivered the click is
+            // always alive, so take the context from it.
+            Context ctx = source != null ? source.getContext() : (fragment != null ? fragment.getContext() : null);
+            if (ctx == null) return;
             FrameLayout fl = new FrameLayout(ctx);
             EditText text = new EditText(ctx);
             text.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
@@ -279,7 +283,7 @@ public class OrientationMenu extends ListBedMenu {
             xTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             xTitle.setTextColor(ThemesRepo.getColor(R.attr.xTrackColor));
             xTitle.setGravity(Gravity.CENTER);
-            xTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationPositionX, true, false, false));
+            xTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationPositionX, true, false, false));
             ll.addView(xTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -295,7 +299,7 @@ public class OrientationMenu extends ListBedMenu {
             yTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             yTitle.setTextColor(ThemesRepo.getColor(R.attr.yTrackColor));
             yTitle.setGravity(Gravity.CENTER);
-            yTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationPositionY, false, true, false));
+            yTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationPositionY, false, true, false));
             ll.addView(yTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -516,7 +520,7 @@ public class OrientationMenu extends ListBedMenu {
             return sb;
         }
 
-        private void showManualEditor(int title, boolean x, boolean y, boolean z) {
+        private void showManualEditor(android.view.View source, int title, boolean x, boolean y, boolean z) {
             int j = fragment.getGlView().getRenderer().getSelectedObject();
             if (j == -1) return;
 
@@ -529,7 +533,11 @@ public class OrientationMenu extends ListBedMenu {
                 current = zTrack.getCurrentPosition();
             }
 
-            Context ctx = getView().getContext();
+            // The label can be clicked while the fragment's view is already gone (the unfold menu
+            // recreates it), and getView() then returns null. The view that delivered the click is
+            // always alive, so take the context from it.
+            Context ctx = source != null ? source.getContext() : (fragment != null ? fragment.getContext() : null);
+            if (ctx == null) return;
             FrameLayout fl = new FrameLayout(ctx);
             EditText text = new EditText(ctx);
             text.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
@@ -577,7 +585,7 @@ public class OrientationMenu extends ListBedMenu {
             xTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             xTitle.setTextColor(ThemesRepo.getColor(R.attr.xTrackColor));
             xTitle.setGravity(Gravity.CENTER);
-            xTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationRotationX, true, false, false));
+            xTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationRotationX, true, false, false));
             ll.addView(xTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -592,7 +600,7 @@ public class OrientationMenu extends ListBedMenu {
             yTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             yTitle.setTextColor(ThemesRepo.getColor(R.attr.yTrackColor));
             yTitle.setGravity(Gravity.CENTER);
-            yTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationRotationY, false, true, false));
+            yTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationRotationY, false, true, false));
             ll.addView(yTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
@@ -607,7 +615,7 @@ public class OrientationMenu extends ListBedMenu {
             zTitle.setTypeface(ViewUtils.getTypeface(ViewUtils.ROBOTO_MEDIUM));
             zTitle.setTextColor(ThemesRepo.getColor(R.attr.zTrackColor));
             zTitle.setGravity(Gravity.CENTER);
-            zTitle.setOnClickListener(v -> showManualEditor(R.string.MenuOrientationRotationZ, false, false, true));
+            zTitle.setOnClickListener(v -> showManualEditor(v, R.string.MenuOrientationRotationZ, false, false, true));
             ll.addView(zTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewUtils.dp(20)) {{
                 bottomMargin = ViewUtils.dp(4);
             }});
