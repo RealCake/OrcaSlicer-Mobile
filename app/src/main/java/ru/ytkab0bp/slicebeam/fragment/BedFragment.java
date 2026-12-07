@@ -672,6 +672,8 @@ public class BedFragment extends Fragment {
                         new SliceProgressBottomSheet(ctx).show();
                     }
                     new Thread(()->{
+                        // Result replaced by post-processing, freed once the renderer has moved on.
+                        GCodeProcessorResult stale = null;
                         try {
                             Process.setThreadPriority(-20);
 
@@ -724,11 +726,20 @@ public class BedFragment extends Fragment {
                                                 .setPositiveButton(android.R.string.ok, null)
                                                 .show());
                                     } else {
-                                        // Post-processing rewrites the exported file; the preview keeps
-                                        // the result produced by the slicer. Re-parsing the modified file
-                                        // was tried and produced bare results (Layers 1 - 1) because the
-                                        // processor only gets what the script left on disk, so the slice
-                                        // data stays authoritative for what the user sees.
+                                        // The script rewrote the file, so the viewer has to be rebuilt
+                                        // from what is actually on disk: Brick Layers turns every layer
+                                        // into two half-height ones and the preview must show that.
+                                        GCodeProcessorResult sliced = gCodeResult;
+                                        GCodeProcessorResult reprocessed = null;
+                                        try {
+                                            reprocessed = new GCodeProcessorResult(gcode,
+                                                    sliced.getRecommendedName());
+                                            gCodeResult = reprocessed;
+                                        } catch (Throwable t) {
+                                            Log.w("BedFragment",
+                                                    "Could not re-read the post-processed g-code; keeping the slicer preview", t);
+                                        }
+                                        stale = reprocessed == null ? null : sliced;
                                     }
                                     //noinspection ResultOfMethodCallIgnored
                                     ppBackup.delete();
@@ -737,9 +748,15 @@ public class BedFragment extends Fragment {
                             } else {
                                 gCodeResult = new GCodeProcessorResult(gcode);
                             }
+                            final GCodeProcessorResult displayResult = gCodeResult;
+                            final GCodeProcessorResult toRelease = stale;
                             ViewUtils.postOnMainThread(()-> {
                                 glView.queueEvent(()->{
-                                    glView.getRenderer().setGCodeViewer(gCodeResult);
+                                    glView.getRenderer().setGCodeViewer(displayResult);
+                                    // The replaced result is unused once the renderer holds the new
+                                    // one, and only after setGCodeViewer: freeing it earlier would
+                                    // pull it from under a frame that is still using it.
+                                    if (toRelease != null) toRelease.release();
                                     glView.requestRender();
                                 });
 

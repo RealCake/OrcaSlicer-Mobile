@@ -1514,7 +1514,9 @@ extern "C" {
             ref->name = std::string(nameChars);
 
             // process_file()'s second argument is now a cancel callback (std::function<void()>),
-            // not a float progress callback.
+            // not a float progress callback. It also picks the tag table from the tags in the file
+            // (see GCodeProcessor::process_file), which is what makes a re-parsed export land on the
+            // right layers.
             processor.process_file(chars, []() {
                 // TODO: Support cancellation
             });

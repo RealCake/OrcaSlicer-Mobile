@@ -3901,6 +3901,24 @@ void GCodeProcessor::process_file(const std::string& filename, std::function<voi
                 GCodeProcessor::s_IsBBLPrinter = boost::starts_with(printer_model_opt->value, "Bambu Lab");
             }
 
+            // SLICE BEAM: the tag table has to follow the tags that are actually in the file. A file
+            // whose body was written with the compatible ";LAYER_CHANGE" marker while its trailing
+            // config block claims a Bambu printer would otherwise be parsed with the BBL table
+            // (" CHANGE_LAYER"), no layer change would ever match, and every move would land on
+            // layer 0 — collapsing the whole preview into a single layer.
+            {
+                std::ifstream tags_file(filename, std::ios::binary);
+                if (tags_file.good()) {
+                    std::string head(1024 * 1024, '\0');
+                    tags_file.read(&head[0], head.size());
+                    head.resize(static_cast<size_t>(tags_file.gcount()));
+                    if (head.find(";LAYER_CHANGE") != std::string::npos)
+                        GCodeProcessor::s_IsBBLPrinter = false;
+                    else if (head.find("; CHANGE_LAYER") != std::string::npos)
+                        GCodeProcessor::s_IsBBLPrinter = true;
+                }
+            }
+
             ConfigOptionStrings *filament_color = config.opt<ConfigOptionStrings>("filament_colour");
             ConfigOptionInts    *filament_map   = config.opt<ConfigOptionInts>("filament_map", true);
             if (filament_color && filament_color->size() != filament_map->size()) {

@@ -9,6 +9,15 @@ public class GCodeProcessorResult {
         pointer = Native.gcoderesult_load_file(f.getAbsolutePath(), f.getName());
     }
 
+    /**
+     * Reads a g-code file that is not the slicer's own output — for example the file a
+     * post-processing script rewrote — while keeping the display/export name of the original slice.
+     */
+    public GCodeProcessorResult(File f, String name) {
+        pointer = Native.gcoderesult_load_file(f.getAbsolutePath(),
+                name == null || name.isEmpty() ? f.getName() : name);
+    }
+
     GCodeProcessorResult(long ptr) {
         pointer = ptr;
     }
