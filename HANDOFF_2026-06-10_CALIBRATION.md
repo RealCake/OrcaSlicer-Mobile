@@ -2,7 +2,7 @@
 
 > Continues the work. Also read the older `HANDOFF.md` (multi-color details from the prior AI). This file is the **current** state.
 
-Android slicer (Java + native JNI libslic3r) based on SliceBeam, Prusa engine swapped for **OrcaSlicer's**. Package `com.rlck.orcaslicermobile`.
+Android slicer (Java + native JNI libslic3r) based on SliceBeam, Prusa engine swapped for **OrcaSlicer's**. Package `com.rlck.orcaslicer`.
 
 ## ⚠️ Critical ground rules
 

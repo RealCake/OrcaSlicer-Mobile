@@ -11,7 +11,7 @@ export PATH=/home/cody/android-sdk/platform-tools:$PATH
 ./gradlew assembleDebug   # native (jni/**) changes recompile via :app:buildCMakeRelease[arm64-v8a] ~35s
 adb -s R5CR60DKJGB install -r "$(ls -t app/build/outputs/apk/debug/*.apk | head -1)"
 ```
-APK filename embeds the LAST COMMIT hash — it does not change until you commit. Native lib = `libslic3r.so` (beam_native.cpp compiles into it). Crash logs: `adb logcat -b crash -d`. The slice config INI the app feeds the engine: `adb exec-out run-as com.rlck.orcaslicermobile cat files/slic3r_current.ini` — pulling this is how the last crash was solved; prefer it over guessing.
+APK filename embeds the LAST COMMIT hash — it does not change until you commit. Native lib = `libslic3r.so` (beam_native.cpp compiles into it). Crash logs: `adb logcat -b crash -d`. The slice config INI the app feeds the engine: `adb exec-out run-as com.rlck.orcaslicer cat files/slic3r_current.ini` — pulling this is how the last crash was solved; prefer it over guessing.
 
 ## Where things stand
 
@@ -34,7 +34,7 @@ Committed + released through **v0.4.3** (`e9c0a20`): Toolbar tab (renamed from T
 User: "seams dont show in print info so i cant tell if paint on seams are actually working."
 - The engine's SeamPlacer DOES consume `seam_facets` (enforcer pulls seam there, blocker repels). The G-code itself is the proof: seam = start point of each outer wall loop.
 - Mobile's G-code preview is libvgcode, same as desktop. Desktop shows seams as dots via the **Seams option toggle — libvgcode `EOptionType::Seams`**. Mobile likely never exposes that toggle. TODO: add a "Show seams" toggle to the preview/Print info UI → `vgcode_*` JNI (see existing `vgcode_toggle_extrusion_role_visibility` etc. in beam_native.cpp; check libvgcode ViewerImpl for `toggle_option_visibility`/`is_option_visible` with `EOptionType::Seams`) and surface it next to the existing view-type/role toggles (GCodeViewer.java / Print info menu in SliceMenu.java or wherever role toggles live).
-- Cheaper interim verification: pull the G-code (`adb exec-out run-as com.rlck.orcaslicermobile cat cache/temp.gcode > /tmp/t.gcode`) and check outer-wall loop start points cluster at the painted spot vs. scattered without paint. Or open the same G-code in desktop OrcaSlicer with its Seams toggle.
+- Cheaper interim verification: pull the G-code (`adb exec-out run-as com.rlck.orcaslicer cat cache/temp.gcode > /tmp/t.gcode`) and check outer-wall loop start points cluster at the painted spot vs. scattered without paint. Or open the same G-code in desktop OrcaSlicer with its Seams toggle.
 
 ## After that
 - Commit everything: suggested message "Add split tool, support/seam/fuzzy painting, fix multi-filament config wipe-tower crash". Then a release (v0.4.4) if user wants.
