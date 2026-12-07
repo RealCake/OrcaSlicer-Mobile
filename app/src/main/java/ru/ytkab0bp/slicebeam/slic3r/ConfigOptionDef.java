@@ -4,8 +4,156 @@ import android.text.TextUtils;
 
 import androidx.annotation.Keep;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Keep
 public class ConfigOptionDef {
+    /**
+     * Options whose engine label is deliberately short, because on the desktop the field sits inside a
+     * group whose title supplies the missing word ("Fan speed" under "Cooling", "Outer wall" under
+     * "Speed"). The phone lays every option out as a flat row with no group header, so those rows read
+     * as bare "Fan speed", "Outer wall" or "First layer" and cannot be told apart.
+     * <p>
+     * These are the same names the desktop shows once the group is accounted for; only the ambiguous
+     * ones are listed, everything else keeps the engine label.
+     */
+    private static final Map<String, String> DISAMBIGUATED = buildDisambiguated();
+
+    private static Map<String, String> buildDisambiguated() {
+        Map<String, String> m = new HashMap<>();
+
+        // ---- part cooling / fans (the engine labels six different options "Fan speed") ----
+        m.put("fan_min_speed", "Min fan speed");
+        m.put("fan_max_speed", "Max fan speed");
+        m.put("additional_cooling_fan_speed", "Auxiliary fan speed");
+        m.put("first_x_layer_fan_speed", "Auxiliary fan speed, first layers");
+        m.put("during_print_exhaust_fan_speed", "Exhaust fan speed, while printing");
+        m.put("complete_print_exhaust_fan_speed", "Exhaust fan speed, after printing");
+        m.put("full_fan_speed_layer", "Full fan speed at layer");
+        m.put("additional_fan_full_speed_layer", "Full auxiliary fan speed at layer");
+
+        // ---- first layer / other layers ----
+        m.put("initial_layer_speed", "First layer speed");
+        m.put("initial_layer_acceleration", "First layer acceleration");
+        m.put("initial_layer_jerk", "First layer jerk");
+        m.put("initial_layer_line_width", "First layer line width");
+        m.put("initial_layer_travel_acceleration", "First layer travel acceleration");
+        m.put("initial_layer_travel_jerk", "First layer travel jerk");
+
+        // ---- per-feature rows that all share their feature name as the label ----
+        m.put("outer_wall_line_width", "Outer wall line width");
+        m.put("outer_wall_speed", "Outer wall speed");
+        m.put("outer_wall_acceleration", "Outer wall acceleration");
+        m.put("outer_wall_jerk", "Outer wall jerk");
+        m.put("inner_wall_line_width", "Inner wall line width");
+        m.put("inner_wall_speed", "Inner wall speed");
+        m.put("inner_wall_acceleration", "Inner wall acceleration");
+        m.put("inner_wall_jerk", "Inner wall jerk");
+        m.put("top_surface_line_width", "Top surface line width");
+        m.put("top_surface_speed", "Top surface speed");
+        m.put("top_surface_acceleration", "Top surface acceleration");
+        m.put("top_surface_jerk", "Top surface jerk");
+        m.put("top_surface_filament_id", "Top surface filament");
+        m.put("internal_solid_infill_line_width", "Internal solid infill line width");
+        m.put("internal_solid_infill_speed", "Internal solid infill speed");
+        m.put("internal_solid_infill_acceleration", "Internal solid infill acceleration");
+        m.put("internal_solid_filament_id", "Internal solid infill filament");
+        m.put("sparse_infill_line_width", "Sparse infill line width");
+        m.put("sparse_infill_speed", "Sparse infill speed");
+        m.put("sparse_infill_acceleration", "Sparse infill acceleration");
+        m.put("sparse_infill_filament_id", "Sparse infill filament");
+        m.put("infill_jerk", "Infill jerk");
+        m.put("travel_speed", "Travel speed");
+        m.put("travel_acceleration", "Travel acceleration");
+        m.put("travel_jerk", "Travel jerk");
+        m.put("bridge_line_width", "Bridge line width");
+        m.put("bridge_acceleration", "Bridge acceleration");
+        m.put("support_line_width", "Support line width");
+        m.put("support_speed", "Support speed");
+
+        // ---- heights, temperatures, limits ----
+        m.put("min_layer_height", "Min layer height");
+        m.put("max_layer_height", "Max layer height");
+        m.put("nozzle_temperature_range_low", "Min nozzle temperature");
+        m.put("nozzle_temperature_range_high", "Max nozzle temperature");
+        m.put("min_resonance_avoidance_speed", "Min speed of resonance avoidance");
+        m.put("max_resonance_avoidance_speed", "Max speed of resonance avoidance");
+        m.put("line_width", "Default line width");
+        m.put("default_jerk", "Default jerk");
+        m.put("brim_width", "Brim width");
+        m.put("prime_tower_brim_width", "Prime tower brim width");
+
+        // ---- bed temperatures, one pair per plate type ----
+        m.put("hot_plate_temp", "Hot plate temperature");
+        m.put("hot_plate_temp_initial_layer", "Hot plate temperature, first layer");
+        m.put("cool_plate_temp", "Cool plate temperature");
+        m.put("cool_plate_temp_initial_layer", "Cool plate temperature, first layer");
+        m.put("eng_plate_temp", "Engineering plate temperature");
+        m.put("eng_plate_temp_initial_layer", "Engineering plate temperature, first layer");
+        m.put("textured_plate_temp", "Textured PEI plate temperature");
+        m.put("textured_plate_temp_initial_layer", "Textured PEI plate temperature, first layer");
+        m.put("textured_cool_plate_temp", "Textured cool plate temperature");
+        m.put("textured_cool_plate_temp_initial_layer", "Textured cool plate temperature, first layer");
+        m.put("supertack_plate_temp", "Supertack plate temperature");
+        m.put("supertack_plate_temp_initial_layer", "Supertack plate temperature, first layer");
+
+        // ---- cooling / layer time ----
+        m.put("fan_cooling_layer_time", "Layer time for the cooling fan");
+        m.put("slow_down_layer_time", "Layer time to slow down");
+        m.put("filament_flush_temp", "Flush temperature");
+        m.put("filament_flush_temp_fast", "Flush temperature, fast purge");
+
+        // ---- flow, ironing, overrides ----
+        m.put("filament_flow_ratio", "Filament flow ratio");
+        m.put("print_flow_ratio", "Print flow ratio");
+        m.put("filament_ironing_flow", "Ironing flow, filament override");
+        m.put("filament_ironing_spacing", "Ironing line spacing, filament override");
+        m.put("filament_ironing_inset", "Ironing inset, filament override");
+        m.put("filament_ironing_speed", "Ironing speed, filament override");
+
+        // ---- g-code, presets, misc ----
+        m.put("machine_start_gcode", "Machine start G-code");
+        m.put("machine_end_gcode", "Machine end G-code");
+        m.put("filament_start_gcode", "Filament start G-code");
+        m.put("filament_end_gcode", "Filament end G-code");
+        m.put("compatible_printers_condition", "Compatible printers condition");
+        m.put("compatible_prints_condition", "Compatible prints condition");
+        m.put("filament_type", "Filament type");
+        m.put("support_type", "Support type");
+        m.put("ooze_prevention", "Ooze prevention");
+        m.put("enable_prime_tower", "Enable prime tower");
+        m.put("preset_names", "Printer preset names");
+        m.put("print_time", "Estimated print time");
+        m.put("extruded_weight_total", "Total filament weight");
+
+        // ---- tool changes ----
+        m.put("filament_change_length_nc", "Hotend change: filament length");
+        m.put("filament_ramming_travel_time_nc", "Hotend change: ramming travel time");
+        m.put("filament_pre_cooling_temperature_nc", "Hotend change: pre-cooling temperature");
+        m.put("filament_ramming_volumetric_speed_nc", "Hotend change: ramming volumetric speed");
+        m.put("filament_prime_volume_nc", "Hotend change: prime volume");
+        m.put("filament_ramming_travel_time", "Extruder change: ramming travel time");
+        m.put("filament_pre_cooling_temperature", "Extruder change: pre-cooling temperature");
+        m.put("filament_ramming_volumetric_speed", "Extruder change: ramming volumetric speed");
+
+        // ---- tree support variants ----
+        m.put("tree_support_branch_angle", "Tree support branch angle");
+        m.put("tree_support_branch_angle_organic", "Tree support branch angle, organic");
+        m.put("tree_support_branch_distance", "Tree support branch distance");
+        m.put("tree_support_branch_distance_organic", "Tree support branch distance, organic");
+        m.put("tree_support_branch_diameter", "Tree support branch diameter");
+        m.put("tree_support_branch_diameter_organic", "Tree support branch diameter, organic");
+
+        // ---- cut tool ----
+        m.put("cut", "Cut at Z");
+        m.put("cut_x", "Cut at X");
+        m.put("cut_y", "Cut at Y");
+        m.put("cut_grid", "Cut into grid");
+
+        return m;
+    }
+
     public String key;
 
     // What type? bool, int, string etc.
@@ -65,11 +213,19 @@ public class ConfigOptionDef {
     public String[] enumValues;
 
     public String getLabel() {
-        return TextUtils.isEmpty(label) ? fullLabel : label;
+        String explicit = key == null ? null : DISAMBIGUATED.get(key);
+        if (!TextUtils.isEmpty(explicit)) return explicit;
+        // The engine's full label is the stand-alone name the desktop shows for a field taken out of
+        // its group ("Nozzle temperature" rather than the grouped "Other layers").
+        if (!TextUtils.isEmpty(fullLabel)) return fullLabel;
+        return TextUtils.isEmpty(label) ? key : label;
     }
 
     public String getFullLabel() {
-        return TextUtils.isEmpty(fullLabel) ? label : fullLabel;
+        String explicit = key == null ? null : DISAMBIGUATED.get(key);
+        if (!TextUtils.isEmpty(explicit)) return explicit;
+        if (!TextUtils.isEmpty(fullLabel)) return fullLabel;
+        return TextUtils.isEmpty(label) ? key : label;
     }
 
     ConfigOptionDef() {}

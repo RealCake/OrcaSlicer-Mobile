@@ -971,7 +971,7 @@ public abstract class ProfileListFragment extends Fragment {
             switch (def.type) {
                 case BOOL:
                 case BOOLS:
-                    simpleItem = new PreferenceSwitchItem().setTitle(Slic3rLocalization.getString(def.label))
+                    simpleItem = new PreferenceSwitchItem().setTitle(Slic3rLocalization.getString(def.getLabel()))
                             .setValueProvider(() -> "1".equals(opt(def, eIndex)))
                             .setChangeListener((buttonView, isChecked) -> updateConfigField(def, eIndex, String.valueOf(isChecked ? 1 : 0)))
                             .setLongClickListener(v -> {
