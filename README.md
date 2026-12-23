@@ -1,11 +1,6 @@
 # OrcaSlicer Mobile
 
-Please consider donating.
-
-[Donate to OrcaSlicer Mobile for Android Via PayPal](https://www.paypal.com/donate/?business=E37Z2QEXT7AQW&no_recurring=0&item_name=I+have+built+orcaslicer+mobile+for+Android.+I+need+your+help+to+keep+paying+for+my+ai+tools+to+keep+providing+bug+fixes.+Thanks&currency_code=USD)
-
-
-[Donate to OrcaSlicer Mobile for Android Via Patreon](https://www.patreon.com/cw/CodeMasterCody3D)
+[Donate to OG developer](https://www.patreon.com/cw/CodeMasterCody3D)
 
 [Donate to OrcaSlicer Mobile for Android Via Cash app](https://cash.app/$codyddixon)
 
@@ -17,13 +12,19 @@ OrcaSlicer Mobile takes the excellent Android slicer shell from [Slice Beam](htt
 
 ## Features
 
-- **Full OrcaSlicer slicing engine** running natively on-device: Arachne wall generator, tree supports, seam control, adaptive layers, and the rest of the Orca feature set
+- **OrcaSlicer 2.5.3 slicing engine** running natively on-device: Arachne wall generator, tree supports, seam control, adaptive layers, and the rest of the Orca feature set
 - **OrcaSlicer profile import** — load `.orca_printer` / `.orca_filament` config bundles, including profile inheritance resolution and automatic download of vendor base profiles
 - **Multi-color painting** — paint models with brush, bucket-fill, and height-range tools from a palette of up to 16 filaments; sliced output gets proper tool changes, a prime tower, and per-filament flush volumes
 - **G-code preview** with feature-type and filament/tool color views
 - **Profile editor** with OrcaSlicer setting names and categories
 - **3MF / STL / STEP / OBJ model import**, transform tools, auto-arrange, cut tool, auto-orient
-- **Fully offline** — no account, no cloud, no telemetry
+- **Bambu Lab remote control** — a Remote tab that talks to Bambu Lab printers over the LAN (MQTT over TLS with the printer's access code) or through a Bambu account: live nozzle and bed temperatures, fans, chamber light, pause/resume/stop, and filament presets. The tab is shown only when the selected printer preset is a Bambu Lab printer
+- **Post-processing pipeline** — run Python post-processing scripts (for example BrickLayers) on the sliced G-code, with a CPython bundled for Android
+- **Calibration** — built-in Pressure Advance (PA) line calibration
+- **Extra model tools** — Emboss text, variable layer height, measure and split tools, plus support / seam / fuzzy-skin painting
+- **Multi-plate 3MF projects** — load multi-plate 3MF files, switch plates, and see all plates in a grid
+- **Fill bed and auto-orient** — clone models to fill the plate and orient them automatically
+- **Offline by default** — no account, no cloud, no telemetry is required; the Bambu account sign-in is optional and only used by the Remote tab
 
 ## Install
 
