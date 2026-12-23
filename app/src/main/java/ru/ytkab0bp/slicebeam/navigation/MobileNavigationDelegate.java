@@ -10,6 +10,7 @@ import android.text.Spanned;
 import android.text.style.ReplacementSpan;
 import android.util.DisplayMetrics;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -24,6 +25,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 
 import ru.ytkab0bp.slicebeam.R;
+import ru.ytkab0bp.slicebeam.remote.RemotePrinterProfile;
 import ru.ytkab0bp.slicebeam.theme.ThemesRepo;
 import ru.ytkab0bp.slicebeam.utils.ViewUtils;
 import ru.ytkab0bp.slicebeam.view.TextColorImageSpan;
@@ -104,7 +106,50 @@ public class MobileNavigationDelegate extends DelegateSlotImpl {
 
         fl.setBackgroundColor(ThemesRepo.getColor(android.R.attr.windowBackground));
         fl.addView(ll);
+        refreshBambuTab();
         return root = fl;
+    }
+
+    /**
+     * The Remote tab is the Bambu Lab device panel, so it is only meaningful for a project whose
+     * selected printer preset is a Bambu Lab machine.  Other ecosystems keep the existing generic
+     * behaviour, which is why the slot is hidden instead of removed: slot indices stay stable.
+     */
+    private boolean refreshingBambuTab;
+
+    public static final int SLOT_REMOTE = 4;
+
+    private void refreshBambuTab() {
+        if (refreshingBambuTab || navigationView == null) return;
+        refreshingBambuTab = true;
+        try {
+            boolean bamboo;
+            try {
+                RemotePrinterProfile profile = RemotePrinterProfile.loadCurrent(context);
+                bamboo = profile != null && profile.isBambu();
+            } catch (Throwable t) {
+                bamboo = false;
+            }
+            MenuItem item = navigationView.getMenu().findItem(SLOT_REMOTE);
+            if (item != null) item.setVisible(bamboo);
+            if (!bamboo && currentSlot == SLOT_REMOTE) {
+                switchSlot(0, () -> navigationView.setSelectedItemId(0));
+            }
+        } finally {
+            refreshingBambuTab = false;
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshBambuTab();
+    }
+
+    @Override
+    public void switchSlot(int slot, Runnable onInterfaceChange) {
+        super.switchSlot(slot, onInterfaceChange);
+        refreshBambuTab();
     }
 
     @Override
